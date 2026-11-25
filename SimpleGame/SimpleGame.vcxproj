@@ -192,6 +192,13 @@
 	<None Include="Assets\Models\PrimitiveModels.cache" />
 	<None Include="Assets\Monitoring\index.html" />
 	<None Include="Shaders\Effect.fs" />
+        <None Include="Shaders\Sprite.vs" />
+    <None Include="Shaders\Sprite.fs" />
+    <None Include="Shaders\Meadow.fs" />
+    <None Include="Assets\Frontier2D\characters.png" />
+    <None Include="Assets\Frontier2D\environment.png" />
+    <None Include="Assets\Frontier2D\meadow.png" />
+    <None Include="Assets\Frontier2D\manifest.json" />
     <None Include="Shaders\SkinnedMesh.vs" />
     <None Include="Shaders\SkinnedMesh.fs" />
 	<None Include="Shaders\Effect.vs" />

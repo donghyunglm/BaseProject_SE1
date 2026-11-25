@@ -34,10 +34,10 @@ void main()
 		float waveA = sin(uv.x * 35.0 + uv.y * 15.0 + u_Time * 2.4);
 		float waveB = sin(uv.x * 19.0 - uv.y * 27.0 - u_Time * 1.7);
 		float crest = smoothstep(0.72, 1.0, waveA * 0.62 + waveB * 0.38);
-		vec3 polluted = vec3(0.64, 0.04, 0.10);
-		vec3 restored = vec3(0.06, 0.62, 0.72);
+		vec3 polluted = vec3(0.28, 0.31, 0.44);
+		vec3 restored = vec3(0.12, 0.65, 0.76);
 		vec3 color = mix(polluted, restored, u_State);
-		color += crest * mix(vec3(0.32, 0.04, 0.03), vec3(0.32, 0.58, 0.62), u_State);
-		FragColor = vec4(color, lakeMask * (0.18 + crest * 0.34));
+		color += crest * mix(vec3(0.18, 0.16, 0.26), vec3(0.30, 0.35, 0.30), u_State);
+		FragColor = vec4(color, lakeMask * 0.92);
 	}
 }

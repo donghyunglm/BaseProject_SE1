@@ -1,9 +1,15 @@
 #include "stdafx.h"
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include "Renderer.h"
 #include <algorithm>
 #include <climits>
 #include <cstring>
 #include <vector>
+#include <wincodec.h>
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ole32.lib")
 
 void Renderer::DrawIndexedTriangles(unsigned int indexCount)
 {
@@ -21,6 +27,15 @@ Renderer::Renderer(int windowSizeX, int windowSizeY)
 
 Renderer::~Renderer()
 {
+	glDeleteTextures(3, m_ArtTextures);
+	if (m_SpriteShader != 0)
+	{
+		glDeleteProgram(m_SpriteShader);
+	}
+	if (m_MeadowShader != 0)
+	{
+		glDeleteProgram(m_MeadowShader);
+	}
 	if (m_GpuTimingSupported)
 	{
 		glDeleteQueries(GPU_QUERY_COUNT, m_GpuTimeQueries);
@@ -64,12 +79,196 @@ void Renderer::Initialize(int windowSizeX, int windowSizeY)
 	m_SolidRectShader = CompileShaders("./Shaders/SolidRect.vs", "./Shaders/SolidRect.fs");
 	m_PostProcessShader = CompileShaders("./Shaders/PostProcess.vs", "./Shaders/PostProcess.fs");
 	m_EffectShader = CompileShaders("./Shaders/Effect.vs", "./Shaders/Effect.fs");
+	m_SpriteShader = CompileShaders("./Shaders/Sprite.vs", "./Shaders/Sprite.fs");
+	m_MeadowShader = CompileShaders("./Shaders/Effect.vs", "./Shaders/Meadow.fs");
 	CreateVertexBufferObjects();
 	bool framebufferReady = CreateSceneFramebuffer();
 	InitializeGpuTiming();
 	m_Initialized = m_SolidRectShader != 0 && m_PostProcessShader != 0 && m_EffectShader != 0 &&
 	                m_VBORect != 0 && m_VBODynamic != 0 && m_ScreenQuadVBO != 0 && m_EffectQuadVBO != 0 &&
-	                framebufferReady;
+	                framebufferReady && m_SpriteShader != 0 && m_MeadowShader != 0;
+}
+
+bool Renderer::LoadFrontierArt()
+{
+	const wchar_t* paths[] = {L"Assets/Frontier2D/characters.png",
+	                          L"Assets/Frontier2D/environment.png",
+	                          L"Assets/Frontier2D/meadow.png"};
+	HRESULT comResult = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+	if (FAILED(comResult) && comResult != RPC_E_CHANGED_MODE)
+	{
+		return false;
+	}
+	bool loaded = true;
+	for (int index = 0; index < 3 && loaded; ++index)
+	{
+		IWICImagingFactory* factory = NULL;
+		IWICBitmapDecoder* decoder = NULL;
+		IWICBitmapFrameDecode* frame = NULL;
+		IWICFormatConverter* converter = NULL;
+		HRESULT result =
+		    CoCreateInstance(CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory));
+		if (SUCCEEDED(result))
+		{
+			result = factory->CreateDecoderFromFilename(
+			    paths[index], NULL, GENERIC_READ, WICDecodeMetadataCacheOnLoad, &decoder);
+		}
+		if (SUCCEEDED(result))
+		{
+			result = decoder->GetFrame(0, &frame);
+		}
+		if (SUCCEEDED(result))
+		{
+			result = factory->CreateFormatConverter(&converter);
+		}
+		if (SUCCEEDED(result))
+		{
+			result = converter->Initialize(frame,
+			                               GUID_WICPixelFormat32bppRGBA,
+			                               WICBitmapDitherTypeNone,
+			                               NULL,
+			                               0.0,
+			                               WICBitmapPaletteTypeCustom);
+		}
+		UINT width = 0, height = 0;
+		if (SUCCEEDED(result))
+		{
+			result = converter->GetSize(&width, &height);
+		}
+		if (SUCCEEDED(result) && width > 0 && height > 0 && width <= 4096 && height <= 4096)
+		{
+			std::vector<unsigned char> pixels(width * height * 4);
+			result = converter->CopyPixels(NULL, width * 4, static_cast<UINT>(pixels.size()), pixels.data());
+			if (SUCCEEDED(result))
+			{
+				if (index < 2)
+				{
+					for (int cell = 0; cell < 16; ++cell)
+					{
+						UINT x0 = width * (cell % 4) / 4;
+						UINT x1 = width * (cell % 4 + 1) / 4;
+						UINT y0 = height * (cell / 4) / 4;
+						UINT y1 = height * (cell / 4 + 1) / 4;
+						UINT foot = y0;
+						for (UINT y = y0; y < y1; ++y)
+						{
+							UINT opaque = 0;
+							for (UINT x = x0; x < x1; ++x)
+							{
+								opaque += pixels[(y * width + x) * 4 + 3] > 160 ? 1 : 0;
+							}
+							if (opaque > (x1 - x0) / 40)
+							{
+								foot = y + 1;
+							}
+						}
+						m_SpriteBaselines[index][cell] = static_cast<float>(foot - y0) / (y1 - y0);
+					}
+				}
+				glGenTextures(1, &m_ArtTextures[index]);
+				glBindTexture(GL_TEXTURE_2D, m_ArtTextures[index]);
+				glTexImage2D(
+				    GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, index == 2 ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, index == 2 ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+			}
+		}
+		loaded = SUCCEEDED(result) && m_ArtTextures[index] != 0;
+		if (converter)
+		{
+			converter->Release();
+		}
+		if (frame)
+		{
+			frame->Release();
+		}
+		if (decoder)
+		{
+			decoder->Release();
+		}
+		if (factory)
+		{
+			factory->Release();
+		}
+	}
+	if (SUCCEEDED(comResult))
+	{
+		CoUninitialize();
+	}
+	if (!loaded)
+	{
+		std::cerr << "[art] Failed to load frontier PNG atlases." << std::endl;
+	}
+	return loaded;
+}
+
+void Renderer::DrawSprite(
+    int atlas, int frame, float x, float y, float width, float height, bool mirror, float alpha, float flash)
+{
+	if (atlas < 0 || atlas > 1 || frame < 0 || frame >= 16 || m_ArtTextures[atlas] == 0)
+	{
+		return;
+	}
+	glDisable(GL_DEPTH_TEST);
+	glUseProgram(m_SpriteShader);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, m_ArtTextures[atlas]);
+	glUniform1i(glGetUniformLocation(m_SpriteShader, "u_Atlas"), 0);
+	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Center"),
+	            2.f * x / m_WindowSizeX,
+	            2.f * (y + height * (m_SpriteBaselines[atlas][frame] - 0.5f)) / m_WindowSizeY);
+	glUniform2f(
+	    glGetUniformLocation(m_SpriteShader, "u_Size"), width / m_WindowSizeX, height / m_WindowSizeY);
+	float u = static_cast<float>(frame % 4) * 0.25f;
+	float v = static_cast<float>(frame / 4) * 0.25f;
+	glUniform4f(glGetUniformLocation(m_SpriteShader, "u_UvRect"),
+	            u + (mirror ? 0.25f - 0.0005f : 0.0005f),
+	            v + 0.0005f,
+	            mirror ? -0.249f : 0.249f,
+	            0.249f);
+	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Alpha"), alpha);
+	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Flash"), flash);
+	int position = glGetAttribLocation(m_SpriteShader, "a_Position");
+	int uv = glGetAttribLocation(m_SpriteShader, "a_TexCoord");
+	glBindBuffer(GL_ARRAY_BUFFER, m_ScreenQuadVBO);
+	glEnableVertexAttribArray(position);
+	glEnableVertexAttribArray(uv);
+	glVertexAttribPointer(position, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, NULL);
+	glVertexAttribPointer(
+	    uv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, reinterpret_cast<void*>(sizeof(float) * 2));
+	IssueDrawArrays(GL_TRIANGLES, 0, 6);
+	glDisableVertexAttribArray(position);
+	glDisableVertexAttribArray(uv);
+}
+
+void Renderer::DrawMeadow(float cameraX, float cameraZ, float time, const float* townCenters)
+{
+	glDisable(GL_DEPTH_TEST);
+	glUseProgram(m_MeadowShader);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, m_ArtTextures[2]);
+	glUniform1i(glGetUniformLocation(m_MeadowShader, "u_Grass"), 0);
+	glUniform2f(glGetUniformLocation(m_MeadowShader, "u_Camera"), cameraX, cameraZ);
+	glUniform2f(glGetUniformLocation(m_MeadowShader, "u_Resolution"),
+	            static_cast<float>(m_WindowSizeX),
+	            static_cast<float>(m_WindowSizeY));
+	glUniform2f(glGetUniformLocation(m_MeadowShader, "u_Center"), 0.f, 0.f);
+	glUniform2f(glGetUniformLocation(m_MeadowShader, "u_Size"), 1.f, 1.f);
+	glUniform2fv(glGetUniformLocation(m_MeadowShader, "u_Towns"), 5, townCenters);
+	glUniform1f(glGetUniformLocation(m_MeadowShader, "u_Time"), time);
+	int position = glGetAttribLocation(m_MeadowShader, "a_Position");
+	int uv = glGetAttribLocation(m_MeadowShader, "a_TexCoord");
+	glBindBuffer(GL_ARRAY_BUFFER, m_ScreenQuadVBO);
+	glEnableVertexAttribArray(position);
+	glEnableVertexAttribArray(uv);
+	glVertexAttribPointer(position, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, NULL);
+	glVertexAttribPointer(
+	    uv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, reinterpret_cast<void*>(sizeof(float) * 2));
+	IssueDrawArrays(GL_TRIANGLES, 0, 6);
+	glDisableVertexAttribArray(position);
+	glDisableVertexAttribArray(uv);
 }
 
 bool Renderer::IsInitialized() const

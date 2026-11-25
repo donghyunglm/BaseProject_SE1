@@ -71,6 +71,17 @@ class Renderer
 	void SetDrawCallCategory(DrawCallCategory category);
 	void RecordExternalDrawCall();
 	void DrawIndexedTriangles(unsigned int indexCount);
+	bool LoadFrontierArt();
+	void DrawSprite(int atlas,
+	                int frame,
+	                float x,
+	                float y,
+	                float width,
+	                float height,
+	                bool mirror = false,
+	                float alpha = 1.f,
+	                float flash = 0.f);
+	void DrawMeadow(float cameraX, float cameraZ, float time, const float* townCenters);
 	unsigned int GetDrawCallCount() const;
 	RendererProfileSnapshot GetProfileSnapshot() const;
 
@@ -108,6 +119,10 @@ class Renderer
 	GLuint m_SolidRectShader = 0;
 	GLuint m_PostProcessShader = 0;
 	GLuint m_EffectShader = 0;
+	GLuint m_SpriteShader = 0;
+	GLuint m_MeadowShader = 0;
+	GLuint m_ArtTextures[3] = {0};
+	float m_SpriteBaselines[2][16] = {};
 	GLuint m_SceneFramebuffer = 0;
 	GLuint m_SceneTexture = 0;
 	GLuint m_SceneDepthBuffer = 0;

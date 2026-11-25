@@ -21,8 +21,8 @@
 
 namespace
 {
-	const int INITIAL_WIDTH = 960;
-	const int INITIAL_HEIGHT = 640;
+	const int INITIAL_WIDTH = 1280;
+	const int INITIAL_HEIGHT = 800;
 	const float TILE_HALF_WIDTH = 30.f;
 	const float TILE_HALF_HEIGHT = 15.f;
 	const float INTERACTION_DISTANCE = 1.45f;
@@ -96,6 +96,8 @@ namespace
 		float attackStateTimer;
 		float slowTimer;
 		float hitFlash;
+		float damageTextTimer = 0.f;
+		int lastDamage = 0;
 		float scale;
 		int experienceReward;
 		EnemyArchetype archetype;
@@ -165,8 +167,11 @@ namespace
 	float g_PlayerJumpStart = -100.f;
 	float g_PlayerAttackStart = -100.f;
 	bool g_ShowWorldMap = true;
+	bool g_TrackBoss = false;
 	bool g_ResourceSmokeTest = false;
 	bool g_WildlifeSmokeTest = false;
+	bool g_LakeSmokeTest = false;
+	bool g_SmallSmokeTest = false;
 	int g_ResourceSmokeFrames = 0;
 	Actor* g_WildernessRoot = NULL;
 	Actor* g_ProjectileRoot = NULL;
@@ -430,7 +435,7 @@ namespace
 	                                           L"마을 순찰 지휘",
 	                                           L"장치 부품 정비",
 	                                           L"약초 분류",
-	                                           L"야생 짐승 추적",
+	                                           L"자동 병기 추적",
 	                                           L"구조 신호 청취",
 	                                           L"호숫가 관찰",
 	                                           L"성간문 흔적 조사"};
@@ -586,35 +591,24 @@ namespace
 		{
 			villageRoots.push_back(g_SceneGraph.CreateActor(town.id, ACTOR_ROOT, root));
 		}
-		for (size_t i = 0; i < g_World.placements.size(); ++i)
+		auto layout = JsonData::Load("./Assets/ModularWorld/Definitions/world_layout.json");
+		for (size_t townIndex = 0; townIndex < layout["towns"].array.size(); ++townIndex)
 		{
-			const auto& placement = g_World.placements[i];
-			int town = g_World.TownAt(placement.position);
-			Actor* parent = town >= 0 ? villageRoots[town] : g_WildernessRoot;
-			Actor* actor = CreateIndexedActor("BuildingPart",
-			                                  i,
-			                                  ACTOR_BUILDING,
-			                                  parent,
-			                                  {placement.position.x, placement.position.z},
-			                                  placement.model.c_str());
-			ActorTransform transform = actor->GetLocalTransform();
-			transform.y = placement.height;
-			actor->SetLocalTransform(transform);
-			g_BuildingActors.push_back(actor);
-		}
-		for (int x = -12; x <= 12; ++x)
-		{
-			for (int z = -12; z <= 12; ++z)
+			const auto& houses = layout["towns"][townIndex]["houses"].array;
+			for (size_t houseIndex = 0; houseIndex < houses.size(); ++houseIndex)
 			{
-				Actor* tile = CreatePlacedActor("GroundTile",
-				                                ACTOR_VILLAGE_PROP,
-				                                root,
-				                                {static_cast<float>(x * 2), static_cast<float>(z * 2)},
-				                                "ground_grass",
-				                                -100);
-				g_TerrainTiles.push_back(tile);
+				const auto& house = houses[houseIndex];
+				Actor* actor =
+				    CreateIndexedActor("ColonyModule",
+				                       houseIndex % 4,
+				                       ACTOR_BUILDING,
+				                       villageRoots[townIndex],
+				                       {house["position_xz_m"][0].Float(), house["position_xz_m"][1].Float()},
+				                       "colony_module");
+				g_BuildingActors.push_back(actor);
 			}
 		}
+		CreatePlacedActor("LivingMeadow", ACTOR_TERRAIN, root, PLAYER_START, "frontier_meadow", -100);
 		for (size_t i = 0; i < g_World.npcs.size(); ++i)
 		{
 			const auto& npc = g_World.npcs[i];
@@ -637,7 +631,6 @@ namespace
 		}
 		for (size_t i = 0; i < g_RandomTrees.size(); ++i)
 		{
-			CreateIndexedActor("TreeTrunk", i, ACTOR_TREE, g_WildernessRoot, g_RandomTrees[i], "tree_trunk");
 			CreateIndexedActor("TreeCrown",
 			                   i,
 			                   ACTOR_TREE,
@@ -656,13 +649,14 @@ namespace
 		for (size_t townIndex = 0; townIndex < g_World.towns.size(); ++townIndex)
 		{
 			const auto& center = g_World.towns[townIndex].center;
-			const char* props[] = {"table", "chair", "crate", "lantern", "barrel", "shelf"};
-			for (int i = 0; i < 6; ++i)
+			const char* props[] = {"village_sign", "village_well", "market_stall"};
+			const Vec2 offsets[] = {{-5.f, 0.f}, {1.f, -5.f}, {4.f, 3.f}};
+			for (int i = 0; i < 3; ++i)
 			{
 				CreatePlacedActor("VillageProp",
 				                  ACTOR_VILLAGE_PROP,
 				                  villageRoots[townIndex],
-				                  {center.x - 3.f + i, center.z - 3.f},
+				                  {center.x + offsets[i].x, center.z + offsets[i].z},
 				                  props[i]);
 			}
 			CreatePlacedActor(
@@ -857,6 +851,7 @@ namespace
 		enemy->attackCooldown = 0.f;
 		enemy->slowTimer = 0.f;
 		enemy->hitFlash = 0.f;
+		enemy->damageTextTimer = 0.f;
 		enemy->attackTarget = enemy->spawnPosition;
 		enemy->alive = true;
 
@@ -895,9 +890,11 @@ namespace
 		g_WorldSeed = static_cast<unsigned int>(time(NULL));
 		g_RandomState = g_WorldSeed;
 		PLAYER_START = {g_World.start.x, g_World.start.z};
+		const Vec2 coreOffsets[] = {{-19.f, -8.f}, {-18.f, -12.f}, {-13.f, -17.f}};
 		for (int i = 0; i < 3; ++i)
 		{
-			CORE_POSITIONS[i] = {g_World.towns[0].center.x - 4.f + i * 3.f, g_World.towns[0].center.z - 7.f};
+			CORE_POSITIONS[i] = {g_World.towns[0].center.x + coreOffsets[i].x,
+			                     g_World.towns[0].center.z + coreOffsets[i].z};
 		}
 		g_RandomTrees.clear();
 		g_Enemies.clear();
@@ -979,15 +976,15 @@ namespace
 		if (g_FirstLevelComplete)
 		{
 			return g_DawnOutpostDiscovered ? L"새벽 초소 발견 - 주민들과 대화"
-			                               : L"동쪽 길을 따라 다음 마을 새벽 초소 탐색";
+			                               : L"표시된 항로를 따라 새벽 초소 탐색";
 		}
 
 		if (g_SelectedCoreAbility == CORE_ABILITY_NONE)
 		{
-			return L"서로 다른 야생 짐승을 사냥해 코어 능력 획득";
+			return L"서로 다른 자동 병기을 사냥해 코어 능력 획득";
 		}
 
-		return L"코어 능력을 활용해 북동쪽 오염된 우두머리 처치";
+		return L"코어 능력으로 봉인 수호기 A-03 제압 [T 위치 추적]";
 	}
 
 	const wchar_t* GetCoreAbilityName(CoreAbility ability)
@@ -1436,6 +1433,18 @@ namespace
 			return;
 		}
 
+		if (enemy.damageTextTimer > 0.f)
+		{
+			float rise = (1.f - enemy.damageTextTimer / 0.7f) * 28.f;
+			int x = static_cast<int>(screen.x + g_WindowWidth * 0.5f - 12.f);
+			int y = static_cast<int>(screen.z + g_WindowHeight * 0.5f + 92.f + rise);
+			DrawText(x + 1, y - 1, std::to_wstring(enemy.lastDamage), 0.15f, 0.20f, 0.22f);
+			DrawText(x, y, std::to_wstring(enemy.lastDamage), 1.f, 0.94f, 0.61f);
+		}
+		if (!enemy.alive)
+		{
+			return;
+		}
 		float red = 0.42f;
 		float green = 0.24f;
 		float blue = 0.26f;
@@ -1488,20 +1497,42 @@ namespace
 		float stride = sinf(g_WorldTime * 8.f + enemy.home.x);
 
 		DrawSoftShadow(screen, 18.f * scale, 5.f * scale);
-		std::string clip =
-		    enemy.attackState == ENEMY_ATTACK_WINDUP ? "attack" : (enemy.moving ? "run" : "idle");
-		DrawMesh(actor, clip, enemy.yaw, 1.f, enemy.hitFlash > 0.f ? 0.55f : 0.f);
+		bool boss = enemy.archetype == ENEMY_ALPHA;
+		int frame = boss ? 11 : 8 + static_cast<int>(enemy.archetype);
+		if (!boss && g_World.spawns[actor.GetDataIndex()].temperament == "gentle")
+		{
+			frame = 15;
+		}
+		float size = boss ? 150.f : 86.f;
+		float bounce = enemy.moving ? fabsf(stride) * 4.f : sinf(g_WorldTime * 2.f + enemy.home.x) * 1.2f;
+		g_Renderer->DrawSprite(0,
+		                       frame,
+		                       screen.x,
+		                       screen.z + bounce,
+		                       size,
+		                       size,
+		                       sinf(enemy.yaw) - cosf(enemy.yaw) < 0.f,
+		                       1.f,
+		                       enemy.hitFlash > 0.f ? 0.7f : 0.f);
+		if (boss)
+		{
+			DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - 50.f),
+			         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 136.f),
+			         L"봉인 수호기 A-03",
+			         0.30f,
+			         0.21f,
+			         0.12f);
+		}
+		if (enemy.health == enemy.maxHealth && !boss)
+		{
+			return;
+		}
 
 		float healthRatio = enemy.health / enemy.maxHealth;
-		g_Renderer->DrawSolidRect(screen.x, screen.z + 38.f * scale, 30.f, 4.f, 0.04f, 0.04f, 0.05f, 0.9f);
-		g_Renderer->DrawSolidRect(screen.x - 15.f * (1.f - healthRatio),
-		                          screen.z + 38.f * scale,
-		                          30.f * healthRatio,
-		                          2.f,
-		                          0.82f,
-		                          0.12f,
-		                          0.15f,
-		                          1.f);
+		float barY = screen.z + (boss ? 125.f : 79.f);
+		g_Renderer->DrawSolidRect(screen.x, barY, 30.f, 4.f, 0.25f, 0.18f, 0.12f, 0.8f);
+		g_Renderer->DrawSolidRect(
+		    screen.x - 15.f * (1.f - healthRatio), barY, 30.f * healthRatio, 2.f, 0.82f, 0.12f, 0.15f, 1.f);
 	}
 
 	void DrawLoot(const LootDrop& loot, Vec2 position, const char* modelName)
@@ -1777,23 +1808,77 @@ namespace
 		switch (actor.GetType())
 		{
 		case ACTOR_TERRAIN:
+		{
+			float centers[10] = {};
+			for (size_t i = 0; i < g_World.towns.size() && i < 5; ++i)
+			{
+				centers[i * 2] = g_World.towns[i].center.x;
+				centers[i * 2 + 1] = g_World.towns[i].center.z;
+			}
+			g_Renderer->DrawMeadow(g_CameraPosition.x, g_CameraPosition.z, g_WorldTime, centers);
 			break;
+		}
 
 		case ACTOR_BUILDING:
-			DrawMesh(actor, "idle", g_World.placements[dataIndex].yaw);
+		{
+			Vec2 screen = WorldToScreen(position.x, position.z);
+			Vec2 player = WorldToScreen(GetActorPosition(g_PlayerActor).x, GetActorPosition(g_PlayerActor).z);
+			bool obscures =
+			    fabsf(screen.x - player.x) < 84.f && player.z > screen.z && player.z < screen.z + 166.f;
+			DrawSoftShadow(screen, 65.f, 19.f);
+			g_Renderer->DrawSprite(
+			    1, dataIndex, screen.x, screen.z, 225.f, 215.f, false, obscures ? 0.48f : 1.f);
 			break;
+		}
 
 		case ACTOR_VILLAGE_PROP:
 		case ACTOR_TREE:
-			DrawMesh(actor);
+		{
+			Vec2 screen = WorldToScreen(position.x, position.z);
+			int frame = 13;
+			float size = 62.f;
+			if (actor.GetType() == ACTOR_TREE)
+			{
+				frame = 4 + (dataIndex % 9 == 0 ? 2 : dataIndex % 2);
+				size = 166.f + static_cast<float>(dataIndex % 4) * 9.f;
+			}
+			else if (actor.GetModelName() == "village_sign")
+			{
+				frame = 8;
+				size = 86.f;
+			}
+			else if (actor.GetModelName() == "village_well")
+			{
+				frame = 9;
+				size = 116.f;
+			}
+			else if (actor.GetModelName() == "market_stall")
+			{
+				frame = 11;
+				size = 122.f;
+			}
+			Vec2 player = WorldToScreen(GetActorPosition(g_PlayerActor).x, GetActorPosition(g_PlayerActor).z);
+			bool obscures = size > 150.f && fabsf(screen.x - player.x) < 58.f && player.z > screen.z &&
+			                player.z < screen.z + size * 0.75f;
+			g_Renderer->DrawSprite(1, frame, screen.x, screen.z, size, size, false, obscures ? 0.4f : 1.f);
 			break;
+		}
 
 		case ACTOR_NPC:
 			if (dataIndex >= 0 && dataIndex < static_cast<int>(g_World.npcs.size()))
 			{
 				const auto& npc = g_World.npcs[dataIndex];
 				DrawSoftShadow(WorldToScreen(position.x, position.z), 13.f, 4.f);
-				DrawMesh(actor, npc.traveling ? "walk" : "idle", npc.yaw, npc.speed / 1.6f);
+				Vec2 sprite = WorldToScreen(position.x, position.z);
+				int frame = dataIndex == 0 ? 4 : 4 + dataIndex % 4;
+				float bob = npc.traveling ? fabsf(sinf(g_WorldTime * 8.f + dataIndex)) * 3.f : 0.f;
+				g_Renderer->DrawSprite(0,
+				                       frame,
+				                       sprite.x,
+				                       sprite.z + bob,
+				                       83.f,
+				                       83.f,
+				                       npc.traveling && sinf(npc.yaw) - cosf(npc.yaw) < 0.f);
 				if (dataIndex == 0 &&
 				    (g_Quest == QUEST_MEET_ARCHIVIST || g_Quest == QUEST_RETURN_TO_ARCHIVIST))
 				{
@@ -1805,9 +1890,9 @@ namespace
 					DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - 40.f),
 					         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 82.f),
 					         Utf8ToWide(npc.role + " " + npc.name),
-					         0.8f,
-					         0.85f,
-					         0.9f);
+					         0.24f,
+					         0.23f,
+					         0.16f);
 				}
 			}
 			break;
@@ -1821,12 +1906,29 @@ namespace
 			               ? "attack"
 			               : (g_PlayerMoving ? (Length(g_PlayerVelocity) < 2.3f ? "walk" : "run") : "idle"));
 			DrawSoftShadow(WorldToScreen(position.x, position.z), 15.f, 4.f);
-			DrawMesh(actor,
-			         clip,
-			         atan2f(g_PlayerFacing.x, g_PlayerFacing.z),
-			         clip == "attack" ? 2.2f : 1.f,
-			         0.f,
-			         clip == "attack" ? g_PlayerAttackStart : (clip == "jump" ? g_PlayerJumpStart : -1.f));
+			Vec2 screen = WorldToScreen(position.x, position.z);
+			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 11.f)) % 4 : 0;
+			if (clip == "attack")
+			{
+				frame = 13;
+			}
+			else if (!g_PlayerMoving && g_PlayerFacing.x + g_PlayerFacing.z < -0.5f)
+			{
+				frame = 12;
+			}
+			float jump =
+			    clip == "jump" ? sinf((g_WorldTime - g_PlayerJumpStart) / 1.333f * 3.14159265f) * 30.f : 0.f;
+			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.f : 0.f;
+			bool blink = g_PlayerInvulnerabilityTimer > 0.f && sinf(g_WorldTime * 30.f) > 0.f;
+			g_Renderer->DrawEllipse(screen.x, screen.z, 21.f, 7.f, 0.95f, 0.91f, 0.51f, 0.45f, 24);
+			g_Renderer->DrawSprite(0,
+			                       frame,
+			                       screen.x,
+			                       screen.z + jump + bob,
+			                       95.f,
+			                       95.f,
+			                       g_PlayerFacing.x - g_PlayerFacing.z < 0.f,
+			                       blink ? 0.5f : 1.f);
 			DrawPlayerAttack(position);
 			break;
 		}
@@ -1867,14 +1969,7 @@ namespace
 		case ACTOR_PURIFIER:
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
-			g_Renderer->DrawSolidRect(screen.x,
-			                          screen.z + 16.f,
-			                          13.f,
-			                          25.f,
-			                          g_Quest >= QUEST_RETURN_TO_ARCHIVIST ? 0.20f : 0.50f,
-			                          g_Quest >= QUEST_RETURN_TO_ARCHIVIST ? 0.85f : 0.12f,
-			                          0.72f,
-			                          1.f);
+			g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 110.f, 110.f);
 
 			if ((&actor == g_PurifierActor && g_Quest == QUEST_CLEANSE_LAKE) ||
 			    (&actor == g_ExchangeActor && g_Quest == QUEST_EXCHANGE_CORES))
@@ -1888,13 +1983,14 @@ namespace
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
 			g_Renderer->DrawEllipse(screen.x, screen.z + 2.f, 14.f, 5.f, 0.75f, 0.18f, 0.05f, 0.18f, 18);
-			g_Renderer->DrawFireEffect(screen.x, screen.z + 24.f, 34.f, 54.f, g_WorldTime + dataIndex * 0.8f);
+			g_Renderer->DrawFireEffect(screen.x, screen.z + 10.f, 12.f, 20.f, g_WorldTime + dataIndex * 0.8f);
 			break;
 		}
 
 		case ACTOR_LAKE_EFFECT:
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
+			g_Renderer->DrawEllipse(screen.x, screen.z, 178.f, 63.f, 0.72f, 0.72f, 0.51f, 1.f, 48);
 			g_Renderer->DrawWaterEffect(
 			    screen.x, screen.z, 340.f, 170.f, g_WorldTime, g_Quest >= QUEST_RETURN_TO_ARCHIVIST);
 			break;
@@ -1930,128 +2026,300 @@ namespace
 		}
 	}
 
+	void UiPanel(float left, float top, float width, float height)
+	{
+		float x = left + width * 0.5f - g_WindowWidth * 0.5f;
+		float y = g_WindowHeight * 0.5f - top - height * 0.5f;
+		g_Renderer->DrawSolidRect(x + 3.f, y - 4.f, width, height, 0.015f, 0.035f, 0.045f, 0.22f);
+		g_Renderer->DrawSolidRect(x, y, width, height, 0.12f, 0.24f, 0.27f, 0.96f);
+		g_Renderer->DrawSolidRect(x, y, width - 3.f, height - 3.f, 0.97f, 0.95f, 0.87f, 0.96f);
+		g_Renderer->DrawSolidRect(x, y + height * 0.5f - 3.f, width - 6.f, 3.f, 0.27f, 0.69f, 0.69f, 1.f);
+	}
+
+	void UiText(float left,
+	            float top,
+	            const std::wstring& text,
+	            float red = 0.16f,
+	            float green = 0.25f,
+	            float blue = 0.26f)
+	{
+		DrawText(
+		    static_cast<int>(left), static_cast<int>(g_WindowHeight - top - 18.f), text, red, green, blue);
+	}
+
+	void UiWrappedText(float left, float top, float width, const std::wstring& text)
+	{
+		std::wstring line;
+		for (wchar_t letter : text)
+		{
+			std::wstring candidate = line + letter;
+			SIZE size = {};
+			GetTextExtentPoint32W(g_FontDC, candidate.c_str(), static_cast<int>(candidate.size()), &size);
+			if ((size.cx > width || letter == L'\n') && !line.empty())
+			{
+				UiText(left, top, line);
+				top += 24.f;
+				line.clear();
+			}
+			if (letter != L'\n')
+			{
+				line += letter;
+			}
+		}
+		if (!line.empty())
+		{
+			UiText(left, top, line);
+		}
+	}
+
+	bool GetTrackedObjective(Vec2& target, std::wstring& label)
+	{
+		if ((g_TrackBoss || g_Quest == QUEST_COMPLETE) && !g_BossDefeated)
+		{
+			for (size_t i = 0; i < g_Enemies.size() && i < g_EnemyActors.size(); ++i)
+			{
+				if (g_Enemies[i].alive && g_Enemies[i].archetype == ENEMY_ALPHA)
+				{
+					target = GetActorPosition(g_EnemyActors[i]);
+					label = L"봉인 수호기 A-03";
+					return true;
+				}
+			}
+		}
+		switch (g_Quest)
+		{
+		case QUEST_MEET_ARCHIVIST:
+		case QUEST_RETURN_TO_ARCHIVIST:
+			target = GetActorPosition(g_NpcActors[0]);
+			label = L"기록관 한서윤";
+			return true;
+		case QUEST_COLLECT_CORES:
+		{
+			float closest = 10000.f;
+			for (int i = 0; i < 3; ++i)
+			{
+				if (!g_CoreCollected[i])
+				{
+					Vec2 point = GetActorPosition(g_QuestCoreActors[i]);
+					float distance = Distance(point, GetActorPosition(g_PlayerActor));
+					if (distance < closest)
+					{
+						closest = distance;
+						target = point;
+					}
+				}
+			}
+			label = L"잔류 코어 " + std::to_wstring(g_CoreCount) + L" / 3";
+			return closest < 10000.f;
+		}
+		case QUEST_EXCHANGE_CORES:
+			target = GetActorPosition(g_ExchangeActor);
+			label = L"교환자 단말기";
+			return true;
+		case QUEST_CLEANSE_LAKE:
+			target = GetActorPosition(g_PurifierActor);
+			label = L"호숫가 정화 장치";
+			return true;
+		default:
+			target = {g_World.towns[1].center.x, g_World.towns[1].center.z};
+			label = L"다음 거점 · 새벽 초소";
+			return true;
+		}
+	}
+
+	Vec2 MapPosition(Vec2 point, float centerX, float centerY)
+	{
+		return {centerX + (point.x - point.z) * 0.50f, centerY - (point.x + point.z) * 0.25f};
+	}
+
 	void DrawHud()
 	{
-		Vec2 playerPosition = GetActorPosition(g_PlayerActor);
-		int region = g_World.TownAt(WorldPoint(playerPosition.x, playerPosition.z));
-		std::wstring currentRegion = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"거점 사이 황야";
-
 		g_Renderer->SetDrawCallCategory(DRAW_CATEGORY_UI);
+		glDisable(GL_DEPTH_TEST);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		g_Renderer->DrawSolidRect(0.f,
-		                          g_WindowHeight * 0.5f - 58.f,
-		                          static_cast<float>(g_WindowWidth),
-		                          116.f,
-		                          0.015f,
-		                          0.025f,
-		                          0.04f,
-		                          0.82f);
-		g_Renderer->DrawSolidRect(0.f,
-		                          -g_WindowHeight * 0.5f + 26.f,
-		                          static_cast<float>(g_WindowWidth),
-		                          52.f,
-		                          0.015f,
-		                          0.025f,
-		                          0.04f,
-		                          0.82f);
-		DrawText(22, g_WindowHeight - 25, std::wstring(currentRegion) + L" - 첫 레벨", 0.45f, 0.78f, 0.84f);
-		DrawText(22,
-		         g_WindowHeight - 48,
-		         std::wstring(L"지역 목표: ") + FirstLevelObjective(),
-		         0.95f,
-		         0.78f,
-		         0.35f);
-		DrawText(
-		    22, g_WindowHeight - 71, std::wstring(L"마을 임무: ") + QuestObjective(), 0.76f, 0.80f, 0.78f);
+		Vec2 player = GetActorPosition(g_PlayerActor);
+		int region = g_World.TownAt(WorldPoint(player.x, player.z));
+		std::wstring place = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"잊힌 항로 · 외곽 숲";
+		UiPanel(18.f, 18.f, 306.f, 69.f);
+		UiText(34.f, 28.f, L"잔광의 항로  /  AFTERLIGHT", 0.12f, 0.40f, 0.44f);
+		UiText(34.f, 56.f, place);
 
-		float healthRatio = g_PlayerStats.health / g_PlayerStats.maxHealth;
-		float experienceRatio =
-		    static_cast<float>(g_PlayerStats.experience) / g_PlayerStats.experienceToNextLevel;
-		float barX = -g_WindowWidth * 0.5f + 122.f;
-		float healthY = g_WindowHeight * 0.5f - 91.f;
-		float experienceY = g_WindowHeight * 0.5f - 105.f;
-		g_Renderer->DrawSolidRect(barX, healthY, 200.f, 9.f, 0.04f, 0.04f, 0.05f, 0.85f);
-		g_Renderer->DrawSolidRect(
-		    barX - 100.f * (1.f - healthRatio), healthY, 200.f * healthRatio, 6.f, 0.72f, 0.12f, 0.15f, 1.f);
-		g_Renderer->DrawSolidRect(barX, experienceY, 200.f, 7.f, 0.04f, 0.04f, 0.05f, 0.85f);
-		g_Renderer->DrawSolidRect(barX - 100.f * (1.f - experienceRatio),
-		                          experienceY,
-		                          200.f * experienceRatio,
-		                          4.f,
-		                          0.22f,
-		                          0.68f,
-		                          0.92f,
-		                          1.f);
+		Vec2 target;
+		std::wstring targetName;
+		bool tracked = GetTrackedObjective(target, targetName);
+		float distance = tracked ? Distance(player, target) : 0.f;
+		UiPanel(18.f, 102.f, 306.f, 153.f);
+		UiText(34.f, 113.f, g_TrackBoss ? L"추적 임무 · 봉인 수호기" : L"첫 번째 항로 · 되살아나는 물");
+		UiWrappedText(34.f,
+		              144.f,
+		              270.f,
+		              g_TrackBoss ? L"코어의 힘으로 수호기의 봉인을 해제하세요." : QuestObjective());
+		UiText(34.f,
+		       198.f,
+		       targetName + L" · " + std::to_wstring(static_cast<int>(ceilf(distance))) + L"m",
+		       0.11f,
+		       0.45f,
+		       0.49f);
+		UiText(34.f, 225.f, L"T 보스 추적 전환   E 대화 / 회수", 0.43f, 0.43f, 0.36f);
 
-		std::wostringstream status;
-		status << L"레벨 " << g_PlayerStats.level << L"  체력 " << static_cast<int>(g_PlayerStats.health)
-		       << L"/" << static_cast<int>(g_PlayerStats.maxHealth) << L"  경험치 "
-		       << g_PlayerStats.experience << L"/" << g_PlayerStats.experienceToNextLevel << L"  공격 "
-		       << static_cast<int>(g_PlayerStats.attackPower) << L"  방어 "
-		       << static_cast<int>(g_PlayerStats.defense) << L"  선택 "
-		       << GetCoreAbilityName(g_SelectedCoreAbility);
-		DrawText(22, g_WindowHeight - 98, status.str(), 0.72f, 0.82f, 0.85f);
-
-		for (const Enemy& enemy : g_Enemies)
+		if (tracked && distance > 1.5f)
 		{
-			if (!enemy.alive || enemy.archetype != ENEMY_ALPHA)
+			Vec2 screen = WorldToScreen(target.x, target.z);
+			float x =
+			    std::max(-g_WindowWidth * 0.5f + 347.f, std::min(g_WindowWidth * 0.5f - 310.f, screen.x));
+			float y = std::max(-g_WindowHeight * 0.5f + 160.f,
+			                   std::min(g_WindowHeight * 0.5f - 130.f, screen.z + 96.f));
+			float pulse = sinf(g_WorldTime * 3.f) * 2.f;
+			g_Renderer->DrawEllipse(x, y + pulse, 17.f, 17.f, 0.12f, 0.31f, 0.33f, 0.9f, 24);
+			float angle = atan2f(screen.z - y, screen.x - x);
+			g_Renderer->DrawSolidTriangle(x + cosf(angle) * 12.f,
+			                              y + sinf(angle) * 12.f + pulse,
+			                              x + cosf(angle + 2.4f) * 8.f,
+			                              y + sinf(angle + 2.4f) * 8.f + pulse,
+			                              x + cosf(angle - 2.4f) * 8.f,
+			                              y + sinf(angle - 2.4f) * 8.f + pulse,
+			                              1.f,
+			                              0.83f,
+			                              0.35f,
+			                              1.f);
+		}
+
+		if (g_ShowWorldMap)
+		{
+			float left = static_cast<float>(g_WindowWidth) - 286.f;
+			UiPanel(left, 18.f, 268.f, 218.f);
+			UiText(left + 15.f, 29.f, L"거점 지도                 M 접기");
+			float cx = left + 134.f - g_WindowWidth * 0.5f;
+			float cy = g_WindowHeight * 0.5f - 124.f;
+			for (size_t i = 0; i < g_World.towns.size(); ++i)
+			{
+				const auto& town = g_World.towns[i];
+				const auto& next = g_World.towns[(i + 1) % g_World.towns.size()];
+				Vec2 a = MapPosition({town.center.x, town.center.z}, cx, cy);
+				Vec2 b = MapPosition({next.center.x, next.center.z}, cx, cy);
+				Vec2 direction = Normalize({b.x - a.x, b.z - a.z});
+				g_Renderer->DrawSolidQuad(a.x - direction.z,
+				                          a.z + direction.x,
+				                          b.x - direction.z,
+				                          b.z + direction.x,
+				                          b.x + direction.z,
+				                          b.z - direction.x,
+				                          a.x + direction.z,
+				                          a.z - direction.x,
+				                          0.54f,
+				                          0.65f,
+				                          0.59f,
+				                          0.8f);
+			}
+			for (size_t i = 0; i < g_World.towns.size(); ++i)
+			{
+				const auto& town = g_World.towns[i];
+				Vec2 p = MapPosition({town.center.x, town.center.z}, cx, cy);
+				g_Renderer->DrawEllipse(p.x, p.z, 8.f, 6.f, 0.17f, 0.48f, 0.51f, 1.f, 16);
+				DrawText(static_cast<int>(p.x + g_WindowWidth * 0.5f - 4.f),
+				         static_cast<int>(p.z + g_WindowHeight * 0.5f + 10.f),
+				         std::to_wstring(i + 1),
+				         0.17f,
+				         0.28f,
+				         0.29f);
+			}
+			Vec2 lake = MapPosition({g_World.lake.x, g_World.lake.z}, cx, cy);
+			g_Renderer->DrawEllipse(lake.x, lake.z, 8.f, 4.f, 0.25f, 0.72f, 0.85f, 1.f, 20);
+			for (size_t i = 0; i < g_Enemies.size(); ++i)
+			{
+				if (g_Enemies[i].alive && g_Enemies[i].archetype == ENEMY_ALPHA)
+				{
+					Vec2 p = MapPosition(GetActorPosition(g_EnemyActors[i]), cx, cy);
+					g_Renderer->DrawSolidRect(p.x, p.z, 7.f, 7.f, 0.82f, 0.22f, 0.18f, 1.f);
+				}
+			}
+			Vec2 marker = MapPosition(player, cx, cy);
+			g_Renderer->DrawEllipse(marker.x, marker.z, 4.f, 4.f, 1.f, 0.68f, 0.11f, 1.f, 16);
+			if (tracked)
+			{
+				Vec2 p = MapPosition(target, cx, cy);
+				g_Renderer->DrawEllipse(p.x, p.z, 5.f, 5.f, 1.f, 0.77f, 0.23f, 0.65f, 16);
+			}
+			UiText(left + 14.f, 186.f, L"노랑 나 / 목표   빨강 보스");
+			UiText(left + 14.f, 209.f, L"1 잿빛 나루터   2 새벽 초소", 0.41f, 0.44f, 0.38f);
+		}
+
+		for (size_t i = 0; i < g_Enemies.size(); ++i)
+		{
+			const auto& enemy = g_Enemies[i];
+			if (!enemy.alive || enemy.archetype != ENEMY_ALPHA ||
+			    Distance(player, GetActorPosition(g_EnemyActors[i])) > 14.f)
 			{
 				continue;
 			}
-
-			float bossHealthRatio = std::max(0.f, enemy.health / enemy.maxHealth);
-			float bossBarY = g_WindowHeight * 0.5f - 132.f;
-			g_Renderer->DrawSolidRect(0.f, bossBarY, 330.f, 10.f, 0.04f, 0.04f, 0.05f, 0.88f);
-			g_Renderer->DrawSolidRect(-165.f * (1.f - bossHealthRatio),
-			                          bossBarY,
-			                          330.f * bossHealthRatio,
-			                          7.f,
-			                          0.82f,
-			                          0.10f,
-			                          0.08f,
-			                          1.f);
-			DrawText(g_WindowWidth / 2 - 72, g_WindowHeight - 128, L"오염된 우두머리", 0.94f, 0.48f, 0.30f);
-			break;
-		}
-
-		DrawText(22,
-		         18,
-		         L"WASD 이동  R 걷기/뛰기  Q 회피  Space 공격  J 점프  1~4 코어  E 대화  M 지도  ESC 종료",
-		         0.65f,
-		         0.72f,
-		         0.76f);
-		if (g_ShowWorldMap)
-		{
-			float left = g_WindowWidth * 0.5f - 180.f;
-			float bottom = -g_WindowHeight * 0.5f + 95.f;
+			UiPanel(g_WindowWidth * 0.5f - 171.f, 18.f, 342.f, 68.f);
+			UiText(g_WindowWidth * 0.5f - 95.f, 29.f, L"봉인 수호기 A-03", 0.58f, 0.20f, 0.16f);
+			float ratio = std::max(0.f, enemy.health / enemy.maxHealth);
+			float y = g_WindowHeight * 0.5f - 66.f;
+			g_Renderer->DrawSolidRect(0.f, y, 302.f, 8.f, 0.31f, 0.30f, 0.24f, 1.f);
 			g_Renderer->DrawSolidRect(
-			    left + 80.f, bottom + 70.f, 176.f, 164.f, 0.015f, 0.025f, 0.035f, 0.90f);
-			for (const auto& town : g_World.towns)
-			{
-				float x = left + 80.f + town.center.x * 0.6f;
-				float z = bottom + 70.f - town.center.z * 0.6f;
-				g_Renderer->DrawEllipse(x, z, 5.f, 5.f, 0.4f, 0.8f, 0.9f, 1.f, 12);
-				DrawText(static_cast<int>(std::min(g_WindowWidth - 110.f, x + g_WindowWidth * 0.5f - 32.f)),
-				         static_cast<int>(z + g_WindowHeight * 0.5f + 9.f),
-				         Utf8ToWide(town.name),
-				         0.7f,
-				         0.85f,
-				         0.9f);
-			}
-			g_Renderer->DrawEllipse(left + 80.f + playerPosition.x * 0.6f,
-			                        bottom + 70.f - playerPosition.z * 0.6f,
-			                        3.f,
-			                        3.f,
-			                        1.f,
-			                        0.65f,
-			                        0.2f,
-			                        1.f,
-			                        10);
+			    -151.f * (1.f - ratio), y, 302.f * ratio, 6.f, 0.87f, 0.34f, 0.24f, 1.f);
 		}
+
+		float bottom = static_cast<float>(g_WindowHeight) - 110.f;
+		float statusWidth = std::min(388.f, g_WindowWidth * 0.31f);
+		UiPanel(18.f, bottom, statusWidth, 74.f);
+		UiText(34.f, bottom + 8.f, L"LV." + std::to_wstring(g_PlayerStats.level) + L"  기억을 잃은 여행자");
+		float health = std::max(0.f, g_PlayerStats.health / g_PlayerStats.maxHealth);
+		float xp = static_cast<float>(g_PlayerStats.experience) / g_PlayerStats.experienceToNextLevel;
+		float barWidth = statusWidth - 38.f;
+		float barX = 18.f + statusWidth * 0.5f - g_WindowWidth * 0.5f;
+		float barY = g_WindowHeight * 0.5f - bottom - 40.f;
+		g_Renderer->DrawSolidRect(barX, barY, barWidth, 10.f, 0.30f, 0.33f, 0.28f, 1.f);
+		g_Renderer->DrawSolidRect(
+		    barX - barWidth * 0.5f * (1.f - health), barY, barWidth * health, 7.f, 0.89f, 0.39f, 0.31f, 1.f);
+		g_Renderer->DrawSolidRect(barX, barY - 17.f, barWidth, 5.f, 0.77f, 0.78f, 0.65f, 1.f);
+		g_Renderer->DrawSolidRect(
+		    barX - barWidth * 0.5f * (1.f - xp), barY - 17.f, barWidth * xp, 4.f, 0.18f, 0.62f, 0.67f, 1.f);
+
+		float slotLeft = std::max(statusWidth + 38.f, g_WindowWidth * 0.5f - 175.f);
+		const wchar_t* names[] = {L"관통", L"정지", L"흡수", L"과부하"};
+		for (int i = 0; i < 4; ++i)
+		{
+			CoreAbility ability = static_cast<CoreAbility>(i + 1);
+			float x = slotLeft + i * 82.f;
+			UiPanel(x, bottom, 73.f, 74.f);
+			if (g_SelectedCoreAbility == ability)
+			{
+				g_Renderer->DrawSolidRect(x + 36.f - g_WindowWidth * 0.5f,
+				                          g_WindowHeight * 0.5f - bottom - 3.f,
+				                          70.f,
+				                          5.f,
+				                          0.95f,
+				                          0.63f,
+				                          0.18f,
+				                          1.f);
+			}
+			UiText(x + 8.f, bottom + 8.f, std::to_wstring(i + 1), 0.47f, 0.43f, 0.34f);
+			UiText(x + 10.f,
+			       bottom + 36.f,
+			       g_UnlockedCoreAbilities[ability] ? names[i] : L"미발견",
+			       g_UnlockedCoreAbilities[ability] ? 0.12f : 0.60f,
+			       0.42f,
+			       0.43f);
+		}
+		UiPanel(static_cast<float>(g_WindowWidth) - 286.f, bottom, 268.f, 74.f);
+		UiText(static_cast<float>(g_WindowWidth) - 274.f, bottom + 10.f, L"Space 사격    Q 회피");
+		UiText(static_cast<float>(g_WindowWidth) - 274.f, bottom + 39.f, L"R 걷기/뛰기  J 점프");
+		UiText(22.f,
+		       static_cast<float>(g_WindowHeight) - 28.f,
+		       L"WASD 이동   E 상호작용   1~4 코어 교체   T 보스 추적   M 지도   ESC 종료",
+		       0.13f,
+		       0.24f,
+		       0.24f);
+
 		if (g_MessageTimer > 0.f)
 		{
-			DrawText(22, 45, g_Message, 0.92f, 0.92f, 0.86f);
+			float width = std::min(690.f, static_cast<float>(g_WindowWidth) - 40.f);
+			float left = (g_WindowWidth - width) * 0.5f;
+			UiPanel(left, bottom - 110.f, width, 94.f);
+			UiWrappedText(left + 18.f, bottom - 97.f, width - 36.f, g_Message);
 		}
 	}
 
@@ -2084,14 +2352,18 @@ namespace
 				std::vector<unsigned char> pixels(g_WindowWidth * g_WindowHeight * 3);
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
 				glReadPixels(0, 0, g_WindowWidth, g_WindowHeight, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
-				std::ofstream image(g_WildlifeSmokeTest ? "../output/integration/wildlife.ppm"
-				                                        : "../output/integration/runtime.ppm",
-				                    std::ios::binary);
+				const char* snapshot =
+				    g_LakeSmokeTest
+				        ? "../output/integration/lake.ppm"
+				        : (g_SmallSmokeTest ? "../output/integration/small.ppm"
+				                            : (g_WildlifeSmokeTest ? "../output/integration/wildlife.ppm"
+				                                                   : "../output/integration/runtime.ppm"));
+				std::ofstream image(snapshot, std::ios::binary);
 				image << "P6\n" << g_WindowWidth << " " << g_WindowHeight << "\n255\n";
 				image.write(reinterpret_cast<const char*>(pixels.data()), pixels.size());
 				GLenum error = glGetError();
 				std::cout << "\n[smoke] gl_error=" << error
-				          << " loaded_models=" << g_MeshAssets.LoadedModelCount()
+				          << " legacy_models=" << g_MeshAssets.LoadedModelCount()
 				          << " npcs=" << g_World.npcs.size() << " mobs=" << g_Enemies.size() << std::endl;
 				glutLeaveMainLoop();
 			}
@@ -2241,12 +2513,14 @@ namespace
 		enemy.provoked = true;
 		enemy.health -= damage;
 		enemy.hitFlash = 0.14f;
+		enemy.lastDamage = static_cast<int>(ceilf(damage));
+		enemy.damageTextTimer = 0.7f;
 
 		if (enemy.health > 0.f)
 		{
 			if (exposedBulwark)
 			{
-				SetMessage(L"방벽형 짐승의 공격 준비 틈을 찔렀습니다. 약점 피해!", 2.f);
+				SetMessage(L"방벽형 기체의 공격 준비 틈을 찔렀습니다. 약점 피해!", 2.f);
 			}
 			return;
 		}
@@ -2256,11 +2530,12 @@ namespace
 		g_World.spawns[enemyIndex].position = WorldPoint(enemyPosition.x, enemyPosition.z);
 		enemy.respawnTimer = RandomRange(g_World.respawnMinimumSeconds, g_World.respawnMaximumSeconds);
 		g_World.RecordEvent(enemy.archetype == ENEMY_ALPHA ? "boss_defeated" : "wildlife_hunted",
-		                    enemy.archetype == ENEMY_ALPHA ? "방랑자가 오염된 우두머리를 처치했습니다."
-		                                                   : "방랑자가 거점 사이의 야생 동물을 사냥했습니다.",
+		                    enemy.archetype == ENEMY_ALPHA
+		                        ? "방랑자가 봉인 수호기 A-03를 처치했습니다."
+		                        : "방랑자가 거점 사이의 자동 병기를 정지시켰습니다.",
 		                    WorldPoint(enemyPosition.x, enemyPosition.z),
 		                    g_WorldTime);
-		g_EnemyActors[enemyIndex]->SetActive(false);
+		g_EnemyActors[enemyIndex]->SetActive(true);
 		GainExperience(enemy.experienceReward);
 		CoreAbility rewardAbility = GetEnemyCoreAbility(enemy.archetype);
 		bool guaranteedCore = enemy.archetype == ENEMY_ALPHA || !g_UnlockedCoreAbilities[rewardAbility];
@@ -2270,7 +2545,7 @@ namespace
 		{
 			g_BossDefeated = true;
 			g_FirstLevelComplete = true;
-			SetMessage(L"오염된 우두머리를 처치했습니다. 과부하 코어를 회수하십시오.", 8.f);
+			SetMessage(L"봉인 수호기 A-03를 처치했습니다. 과부하 코어를 회수하십시오.", 8.f);
 		}
 		else
 		{
@@ -2581,7 +2856,7 @@ namespace
 			if (i == 0 && g_Quest == QUEST_MEET_ARCHIVIST)
 			{
 				g_Quest = QUEST_COLLECT_CORES;
-				SetMessage(L"한서윤: 마을 남쪽 외곽에서 코어 세 개를 회수해 주세요.", 6.f);
+				SetMessage(L"한서윤: 표시된 코어 세 개로 정화 장치를 복원해 주세요.", 6.f);
 			}
 			else if (i == 0 && g_Quest == QUEST_RETURN_TO_ARCHIVIST)
 			{
@@ -2690,7 +2965,7 @@ namespace
 		case ENEMY_BULWARK:
 			if (Distance(enemyPosition, playerPosition) <= 1.75f)
 			{
-				DamagePlayer(15.f, L"방벽형 짐승의 충격파에 맞았습니다.");
+				DamagePlayer(15.f, L"방벽형 기체의 충격파에 맞았습니다.");
 			}
 			break;
 
@@ -2703,7 +2978,7 @@ namespace
 
 			if (Distance(enemyPosition, playerPosition) <= 1.85f)
 			{
-				DamagePlayer(21.f, L"오염된 우두머리의 도약 공격에 맞았습니다.");
+				DamagePlayer(21.f, L"봉인 수호기 A-03의 도약 공격에 맞았습니다.");
 			}
 			break;
 		}
@@ -2719,6 +2994,7 @@ namespace
 		for (size_t index = 0; index < g_Enemies.size(); ++index)
 		{
 			Enemy& enemy = g_Enemies[index];
+			enemy.damageTextTimer = std::max(0.f, enemy.damageTextTimer - deltaTime);
 
 			enemy.moving = false;
 			if (index >= g_EnemyActors.size())
@@ -2895,7 +3171,7 @@ namespace
 	{
 		for (size_t index = 0; index < g_Enemies.size() && index < g_EnemyActors.size(); ++index)
 		{
-			g_EnemyActors[index]->SetActive(g_Enemies[index].alive);
+			g_EnemyActors[index]->SetActive(g_Enemies[index].alive || g_Enemies[index].damageTextTimer > 0.f);
 		}
 
 		for (size_t index = 0; index < g_LootDrops.size() && index < g_LootActors.size(); ++index)
@@ -3354,7 +3630,15 @@ namespace
 		g_LastTimeMs = currentTime;
 		deltaTime = std::min(deltaTime, 0.05f);
 		Update(deltaTime);
-		glutPostRedisplay();
+		if (g_ResourceSmokeTest)
+		{
+			// Hidden smoke-test windows do not receive normal expose events.
+			RenderScene();
+		}
+		else
+		{
+			glutPostRedisplay();
+		}
 	}
 
 	void KeyDown(unsigned char key, int, int)
@@ -3385,6 +3669,10 @@ namespace
 		if (key == 'r')
 		{
 			g_WalkMode = !g_WalkMode;
+		}
+		if (key == 't')
+		{
+			g_TrackBoss = !g_TrackBoss;
 		}
 		if (key == 'm')
 		{
@@ -3516,6 +3804,16 @@ int main(int argc, char** argv)
 		{
 			g_ResourceSmokeTest = true;
 		}
+		if (std::string(argv[index]) == "--smoke-test-lake")
+		{
+			g_ResourceSmokeTest = true;
+			g_LakeSmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-small")
+		{
+			g_ResourceSmokeTest = true;
+			g_SmallSmokeTest = true;
+		}
 		if (std::string(argv[index]) == "--smoke-test-wildlife")
 		{
 			g_ResourceSmokeTest = true;
@@ -3527,7 +3825,7 @@ int main(int argc, char** argv)
 	glutInitWindowPosition(80, 60);
 	glutInitWindowSize(INITIAL_WIDTH, INITIAL_HEIGHT);
 	glutCreateWindow("BaseProject_SE");
-	SetWindowTextW(GetActiveWindow(), L"잿빛 나루터 - 첫 레벨 프로토타입");
+	SetWindowTextW(GetActiveWindow(), L"잔광의 항로 - 전쟁 이후의 행성");
 	glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
 
 	GLenum glewResult = glewInit();
@@ -3556,7 +3854,7 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
-	if (!g_World.Load("./Assets/ModularWorld") || !g_MeshAssets.Initialize("./Assets/ModularWorld"))
+	if (!g_World.Load("./Assets/ModularWorld") || !g_Renderer->LoadFrontierArt())
 	{
 		DestroyKoreanFont();
 		g_MeshAssets.Shutdown();
@@ -3579,6 +3877,17 @@ int main(int argc, char** argv)
 		WorldPoint sample = g_World.spawns[3].position;
 		SetActorPosition(g_PlayerActor, {sample.x + 5.f, sample.z});
 		g_CameraPosition = {sample.x + 5.f, sample.z};
+	}
+	if (g_LakeSmokeTest)
+	{
+		SetActorPosition(g_PlayerActor, {g_World.lake.x - 6.f, g_World.lake.z + 2.f});
+		g_CameraPosition = {g_World.lake.x - 4.f, g_World.lake.z};
+		g_Quest = QUEST_CLEANSE_LAKE;
+	}
+	if (g_SmallSmokeTest)
+	{
+		glutReshapeWindow(960, 640);
+		Reshape(960, 640);
 	}
 	SyncSceneActors();
 	if (!g_PerformanceProfiler.Initialize("./Logs/Performance", INITIAL_WIDTH, INITIAL_HEIGHT))
