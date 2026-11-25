@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "grid_m": 1,
+  "wall_height_m": 2.8,
+  "parts": {
+    "floor_2m": {
+      "file": "Exports/floor_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0,
+        2.0,
+        0.20000000298023224
+      ],
+      "pivot": "ground_center"
+    },
+    "wall_solid_2m": {
+      "file": "Exports/wall_solid_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0,
+        0.20000000298023224,
+        2.799999952316284
+      ],
+      "pivot": "ground_center"
+    },
+    "wall_door_2m": {
+      "file": "Exports/wall_door_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0,
+        0.20000000298023224,
+        2.8000001907348633
+      ],
+      "pivot": "ground_center"
+    },
+    "wall_window_2m": {
+      "file": "Exports/wall_window_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0,
+        0.20000000298023224,
+        2.8000001907348633
+      ],
+      "pivot": "ground_center"
+    },
+    "door_leaf": {
+      "file": "Exports/door_leaf.glb",
+      "category": "architecture",
+      "size_m": [
+        0.9399999976158142,
+        0.16499999165534973,
+        2.119999885559082
+      ],
+      "pivot": "ground_center"
+    },
+    "window_frame": {
+      "file": "Exports/window_frame.glb",
+      "category": "architecture",
+      "size_m": [
+        1.1799999475479126,
+        0.10500000417232513,
+        1.0999999046325684
+      ],
+      "pivot": "ground_center"
+    },
+    "corner_post": {
+      "file": "Exports/corner_post.glb",
+      "category": "architecture",
+      "size_m": [
+        0.2199999988079071,
+        0.2199999988079071,
+        2.799999952316284
+      ],
+      "pivot": "ground_center"
+    },
+    "roof_flat_2m": {
+      "file": "Exports/roof_flat_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.200000047683716,
+        2.200000047683716,
+        0.20000000298023224
+      ],
+      "pivot": "ground_center"
+    },
+    "roof_gable_2m": {
+      "file": "Exports/roof_gable_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        1.944948434829712,
+        2.299999952316284,
+        1.1858329772949219
+      ],
+      "pivot": "ground_center"
+    },
+    "foundation_2m": {
+      "file": "Exports/foundation_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0999999046325684,
+        2.0999999046325684,
+        0.4000000059604645
+      ],
+      "pivot": "ground_center"
+    },
+    "stairs_1m": {
+      "file": "Exports/stairs_1m.glb",
+      "category": "architecture",
+      "size_m": [
+        1.0,
+        1.0,
+        0.6000000238418579
+      ],
+      "pivot": "ground_center"
+    },
+    "fence_2m": {
+      "file": "Exports/fence_2m.glb",
+      "category": "architecture",
+      "size_m": [
+        2.0,
+        0.14000000059604645,
+        1.0
+      ],
+      "pivot": "ground_center"
+    },
+    "table": {
+      "file": "Exports/table.glb",
+      "category": "furniture",
+      "size_m": [
+        1.399999976158142,
+        0.800000011920929,
+        0.8100000023841858
+      ],
+      "pivot": "ground_center"
+    },
+    "chair": {
+      "file": "Exports/chair.glb",
+      "category": "furniture",
+      "size_m": [
+        0.5,
+        0.5049999952316284,
+        1.005000114440918
+      ],
+      "pivot": "ground_center"
+    },
+    "bed": {
+      "file": "Exports/bed.glb",
+      "category": "furniture",
+      "size_m": [
+        1.0,
+        2.0,
+        0.559999942779541
+      ],
+      "pivot": "ground_center"
+    },
+    "shelf": {
+      "file": "Exports/shelf.glb",
+      "category": "furniture",
+      "size_m": [
+        1.1800000667572021,
+        0.4000000059604645,
+        1.6400001049041748
+      ],
+      "pivot": "ground_center"
+    },
+    "crate": {
+      "file": "Exports/crate.glb",
+      "category": "household",
+      "size_m": [
+        0.6000000238418579,
+        0.6225000023841858,
+        0.6000000238418579
+      ],
+      "pivot": "ground_center"
+    },
+    "barrel": {
+      "file": "Exports/barrel.glb",
+      "category": "household",
+      "size_m": [
+        0.6200000047683716,
+        0.6200000047683716,
+        0.800000011920929
+      ],
+      "pivot": "ground_center"
+    },
+    "pot": {
+      "file": "Exports/pot.glb",
+      "category": "household",
+      "size_m": [
+        0.4184654653072357,
+        0.4399999678134918,
+        0.36000001430511475
+      ],
+      "pivot": "ground_center"
+    },
+    "cup": {
+      "file": "Exports/cup.glb",
+      "category": "household",
+      "size_m": [
+        0.1287764459848404,
+        0.10000000149011612,
+        0.14000000059604645
+      ],
+      "pivot": "ground_center"
+    },
+    "pickaxe": {
+      "file": "Exports/pickaxe.glb",
+      "category": "tool",
+      "size_m": [
+        0.44999998807907104,
+        0.07000000029802322,
+        1.0
+      ],
+      "pivot": "ground_center"
+    },
+    "shovel": {
+      "file": "Exports/shovel.glb",
+      "category": "tool",
+      "size_m": [
+        0.2199999988079071,
+        0.03999999910593033,
+        1.149999976158142
+      ],
+      "pivot": "ground_center"
+    },
+    "lantern": {
+      "file": "Exports/lantern.glb",
+      "category": "household",
+      "size_m": [
+        0.23000000417232513,
+        0.23000000417232513,
+        0.39000001549720764
+      ],
+      "pivot": "ground_center"
+    },
+    "tree_trunk": {
+      "file": "Exports/tree_trunk.glb",
+      "category": "nature",
+      "size_m": [
+        0.4399999976158142,
+        0.4399999976158142,
+        3.200000047683716
+      ],
+      "pivot": "ground_center"
+    },
+    "tree_crown_broadleaf": {
+      "file": "Exports/tree_crown_broadleaf.glb",
+      "category": "nature",
+      "size_m": [
+        2.939880132675171,
+        2.3999998569488525,
+        2.700000286102295
+      ],
+      "pivot": "ground_center"
+    },
+    "tree_crown_pine": {
+      "file": "Exports/tree_crown_pine.glb",
+      "category": "nature",
+      "size_m": [
+        2.200000047683716,
+        2.200000047683716,
+        3.200000286102295
+      ],
+      "pivot": "ground_center"
+    },
+    "rock": {
+      "file": "Exports/rock.glb",
+      "category": "nature",
+      "size_m": [
+        1.5216926336288452,
+        1.2999998331069946,
+        1.100000023841858
+      ],
+      "pivot": "ground_center"
+    },
+    "bush": {
+      "file": "Exports/bush.glb",
+      "category": "nature",
+      "size_m": [
+        1.3314809799194336,
+        1.1999999284744263,
+        1.100000023841858
+      ],
+      "pivot": "ground_center"
+    },
+    "grass_tuft": {
+      "file": "Exports/grass_tuft.glb",
+      "category": "nature",
+      "size_m": [
+        0.3227750062942505,
+        0.3178190290927887,
+        0.36061668395996094
+      ],
+      "pivot": "ground_center"
+    },
+    "ground_soil": {
+      "file": "Exports/ground_soil.glb",
+      "category": "terrain",
+      "size_m": [
+        2.0,
+        2.0,
+        0.10000000149011612
+      ],
+      "pivot": "ground_center"
+    },
+    "ground_grass": {
+      "file": "Exports/ground_grass.glb",
+      "category": "terrain",
+      "size_m": [
+        2.0,
+        2.0,
+        0.10000000149011612
+      ],
+      "pivot": "ground_center"
+    },
+    "ground_stone": {
+      "file": "Exports/ground_stone.glb",
+      "category": "terrain",
+      "size_m": [
+        2.0,
+        2.0,
+        0.10000000149011612
+      ],
+      "pivot": "ground_center"
+    }
+  }
+}

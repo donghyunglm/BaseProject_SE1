@@ -1,0 +1,412 @@
+{
+  "schema_version": 1,
+  "height_m": 1.82,
+  "head_height_m": 0.26,
+  "bind_coordinate_system": "blender_z_up_negative_y_forward",
+  "profiles": {
+    "civilian": {
+      "file": "Exports/human_civilian.glb",
+      "rig": "humanoid_7h",
+      "parts": [
+        {
+          "object": "head.standard",
+          "slot": "head",
+          "joint": "head"
+        },
+        {
+          "object": "hair.civilian",
+          "slot": "hair",
+          "joint": "head"
+        },
+        {
+          "object": "eye.L",
+          "slot": "face_eyes.L",
+          "joint": "head"
+        },
+        {
+          "object": "eye.R",
+          "slot": "face_eyes.R",
+          "joint": "head"
+        },
+        {
+          "object": "nose",
+          "slot": "face_nose",
+          "joint": "head"
+        },
+        {
+          "object": "mouth",
+          "slot": "face_mouth",
+          "joint": "head"
+        },
+        {
+          "object": "neck",
+          "slot": "neck",
+          "joint": "neck"
+        },
+        {
+          "object": "torso.skin",
+          "slot": "torso",
+          "joint": "spine"
+        },
+        {
+          "object": "pelvis",
+          "slot": "pelvis",
+          "joint": "pelvis"
+        },
+        {
+          "object": "clothing.civilian",
+          "slot": "clothing_torso",
+          "joint": "spine"
+        },
+        {
+          "object": "belt",
+          "slot": "belt",
+          "joint": "pelvis"
+        },
+        {
+          "object": "chest_core",
+          "slot": "accessory_chest",
+          "joint": "spine"
+        },
+        {
+          "object": "upper_arm.L",
+          "slot": "upper_arm.L",
+          "joint": "upper_arm.L"
+        },
+        {
+          "object": "forearm.L",
+          "slot": "forearm.L",
+          "joint": "forearm.L"
+        },
+        {
+          "object": "hand.L",
+          "slot": "hand.L",
+          "joint": "hand.L"
+        },
+        {
+          "object": "thigh.L",
+          "slot": "thigh.L",
+          "joint": "thigh.L"
+        },
+        {
+          "object": "shin.L",
+          "slot": "shin.L",
+          "joint": "shin.L"
+        },
+        {
+          "object": "boot.L",
+          "slot": "foot.L",
+          "joint": "foot.L"
+        },
+        {
+          "object": "upper_arm.R",
+          "slot": "upper_arm.R",
+          "joint": "upper_arm.R"
+        },
+        {
+          "object": "forearm.R",
+          "slot": "forearm.R",
+          "joint": "forearm.R"
+        },
+        {
+          "object": "hand.R",
+          "slot": "hand.R",
+          "joint": "hand.R"
+        },
+        {
+          "object": "thigh.R",
+          "slot": "thigh.R",
+          "joint": "thigh.R"
+        },
+        {
+          "object": "shin.R",
+          "slot": "shin.R",
+          "joint": "shin.R"
+        },
+        {
+          "object": "boot.R",
+          "slot": "foot.R",
+          "joint": "foot.R"
+        }
+      ]
+    },
+    "guard": {
+      "file": "Exports/human_guard.glb",
+      "rig": "humanoid_7h",
+      "parts": [
+        {
+          "object": "head.standard",
+          "slot": "head",
+          "joint": "head"
+        },
+        {
+          "object": "hair.guard",
+          "slot": "hair",
+          "joint": "head"
+        },
+        {
+          "object": "eye.L",
+          "slot": "face_eyes.L",
+          "joint": "head"
+        },
+        {
+          "object": "eye.R",
+          "slot": "face_eyes.R",
+          "joint": "head"
+        },
+        {
+          "object": "nose",
+          "slot": "face_nose",
+          "joint": "head"
+        },
+        {
+          "object": "mouth",
+          "slot": "face_mouth",
+          "joint": "head"
+        },
+        {
+          "object": "neck",
+          "slot": "neck",
+          "joint": "neck"
+        },
+        {
+          "object": "torso.skin",
+          "slot": "torso",
+          "joint": "spine"
+        },
+        {
+          "object": "pelvis",
+          "slot": "pelvis",
+          "joint": "pelvis"
+        },
+        {
+          "object": "clothing.guard",
+          "slot": "clothing_torso",
+          "joint": "spine"
+        },
+        {
+          "object": "belt",
+          "slot": "belt",
+          "joint": "pelvis"
+        },
+        {
+          "object": "chest_core",
+          "slot": "accessory_chest",
+          "joint": "spine"
+        },
+        {
+          "object": "upper_arm.L",
+          "slot": "upper_arm.L",
+          "joint": "upper_arm.L"
+        },
+        {
+          "object": "forearm.L",
+          "slot": "forearm.L",
+          "joint": "forearm.L"
+        },
+        {
+          "object": "hand.L",
+          "slot": "hand.L",
+          "joint": "hand.L"
+        },
+        {
+          "object": "thigh.L",
+          "slot": "thigh.L",
+          "joint": "thigh.L"
+        },
+        {
+          "object": "shin.L",
+          "slot": "shin.L",
+          "joint": "shin.L"
+        },
+        {
+          "object": "boot.L",
+          "slot": "foot.L",
+          "joint": "foot.L"
+        },
+        {
+          "object": "upper_arm.R",
+          "slot": "upper_arm.R",
+          "joint": "upper_arm.R"
+        },
+        {
+          "object": "forearm.R",
+          "slot": "forearm.R",
+          "joint": "forearm.R"
+        },
+        {
+          "object": "hand.R",
+          "slot": "hand.R",
+          "joint": "hand.R"
+        },
+        {
+          "object": "thigh.R",
+          "slot": "thigh.R",
+          "joint": "thigh.R"
+        },
+        {
+          "object": "shin.R",
+          "slot": "shin.R",
+          "joint": "shin.R"
+        },
+        {
+          "object": "boot.R",
+          "slot": "foot.R",
+          "joint": "foot.R"
+        },
+        {
+          "object": "pauldron.L",
+          "slot": "shoulder_armor.L",
+          "joint": "upper_arm.L"
+        },
+        {
+          "object": "pauldron.R",
+          "slot": "shoulder_armor.R",
+          "joint": "upper_arm.R"
+        }
+      ]
+    },
+    "technician": {
+      "file": "Exports/human_technician.glb",
+      "rig": "humanoid_7h",
+      "parts": [
+        {
+          "object": "head.standard",
+          "slot": "head",
+          "joint": "head"
+        },
+        {
+          "object": "hair.technician",
+          "slot": "hair",
+          "joint": "head"
+        },
+        {
+          "object": "eye.L",
+          "slot": "face_eyes.L",
+          "joint": "head"
+        },
+        {
+          "object": "eye.R",
+          "slot": "face_eyes.R",
+          "joint": "head"
+        },
+        {
+          "object": "nose",
+          "slot": "face_nose",
+          "joint": "head"
+        },
+        {
+          "object": "mouth",
+          "slot": "face_mouth",
+          "joint": "head"
+        },
+        {
+          "object": "neck",
+          "slot": "neck",
+          "joint": "neck"
+        },
+        {
+          "object": "torso.skin",
+          "slot": "torso",
+          "joint": "spine"
+        },
+        {
+          "object": "pelvis",
+          "slot": "pelvis",
+          "joint": "pelvis"
+        },
+        {
+          "object": "clothing.technician",
+          "slot": "clothing_torso",
+          "joint": "spine"
+        },
+        {
+          "object": "belt",
+          "slot": "belt",
+          "joint": "pelvis"
+        },
+        {
+          "object": "chest_core",
+          "slot": "accessory_chest",
+          "joint": "spine"
+        },
+        {
+          "object": "upper_arm.L",
+          "slot": "upper_arm.L",
+          "joint": "upper_arm.L"
+        },
+        {
+          "object": "forearm.L",
+          "slot": "forearm.L",
+          "joint": "forearm.L"
+        },
+        {
+          "object": "hand.L",
+          "slot": "hand.L",
+          "joint": "hand.L"
+        },
+        {
+          "object": "thigh.L",
+          "slot": "thigh.L",
+          "joint": "thigh.L"
+        },
+        {
+          "object": "shin.L",
+          "slot": "shin.L",
+          "joint": "shin.L"
+        },
+        {
+          "object": "boot.L",
+          "slot": "foot.L",
+          "joint": "foot.L"
+        },
+        {
+          "object": "upper_arm.R",
+          "slot": "upper_arm.R",
+          "joint": "upper_arm.R"
+        },
+        {
+          "object": "forearm.R",
+          "slot": "forearm.R",
+          "joint": "forearm.R"
+        },
+        {
+          "object": "hand.R",
+          "slot": "hand.R",
+          "joint": "hand.R"
+        },
+        {
+          "object": "thigh.R",
+          "slot": "thigh.R",
+          "joint": "thigh.R"
+        },
+        {
+          "object": "shin.R",
+          "slot": "shin.R",
+          "joint": "shin.R"
+        },
+        {
+          "object": "boot.R",
+          "slot": "foot.R",
+          "joint": "foot.R"
+        },
+        {
+          "object": "backpack",
+          "slot": "backpack",
+          "joint": "spine"
+        }
+      ]
+    }
+  },
+  "swap_rules": {
+    "bind_transform": "preserve",
+    "skin_weights": "preserve_named_bone_groups",
+    "clothing_torso": {
+      "hide_slots": [
+        "torso"
+      ]
+    },
+    "face": "head_bone_attached",
+    "mirroring": "distinct_left_right_parts"
+  }
+}

@@ -1,0 +1,660 @@
+{
+  "schema_version": 1,
+  "coordinate_system": "blender_z_up",
+  "assemblies": [
+    {
+      "id": "small_house",
+      "parts": [
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_door_2m",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            3,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            3,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            3,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "door_leaf",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        }
+      ]
+    },
+    {
+      "id": "long_house",
+      "parts": [
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            4,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            4,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            4,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            4,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_door_2m",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            3,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            4,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            4,
+            3,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            5,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            5,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "door_leaf",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        }
+      ]
+    },
+    {
+      "id": "workshop",
+      "parts": [
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            0,
+            4,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            0,
+            4,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            2,
+            4,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            2,
+            4,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            4,
+            0,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            4,
+            0,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            4,
+            2,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            4,
+            2,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "floor_2m",
+          "position": [
+            4,
+            4,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "roof_flat_2m",
+          "position": [
+            4,
+            4,
+            2.8
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_door_2m",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            0,
+            5,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            2,
+            5,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            4,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_window_2m",
+          "position": [
+            4,
+            5,
+            0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            5,
+            0,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            5,
+            2,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            -1,
+            4,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "wall_solid_2m",
+          "position": [
+            5,
+            4,
+            0
+          ],
+          "yaw_degrees": 90
+        },
+        {
+          "part": "door_leaf",
+          "position": [
+            0,
+            -1,
+            0
+          ],
+          "yaw_degrees": 0
+        }
+      ]
+    }
+  ]
+}

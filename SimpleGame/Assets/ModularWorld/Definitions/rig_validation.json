@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "results": [
+    {
+      "source": "human_civilian.blend",
+      "mesh_count": 24,
+      "bone_count": 17,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true,
+      "head_height_m": 0.26,
+      "nominal_body_height_m": 1.82,
+      "head_ratio": 7
+    },
+    {
+      "source": "human_guard.blend",
+      "mesh_count": 26,
+      "bone_count": 17,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true,
+      "head_height_m": 0.26,
+      "nominal_body_height_m": 1.82,
+      "head_ratio": 7
+    },
+    {
+      "source": "human_technician.blend",
+      "mesh_count": 25,
+      "bone_count": 17,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true,
+      "head_height_m": 0.26,
+      "nominal_body_height_m": 1.82,
+      "head_ratio": 7
+    },
+    {
+      "source": "tiger.blend",
+      "mesh_count": 30,
+      "bone_count": 21,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true
+    },
+    {
+      "source": "canine.blend",
+      "mesh_count": 30,
+      "bone_count": 21,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true
+    },
+    {
+      "source": "deer.blend",
+      "mesh_count": 36,
+      "bone_count": 21,
+      "all_meshes_skinned": true,
+      "weights_normalized": true,
+      "all_groups_resolve_to_bones": true,
+      "action_count": 12,
+      "walk_pose_changes": true
+    }
+  ]
+}

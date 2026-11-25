@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "authoring_tool": "Blender 4.5.3 LTS",
+  "delivery_quality": "stylized_prototype",
+  "game_source_modified": true,
+  "game_runtime_connected": true,
+  "blend_source_count": 8,
+  "glb_count": 38,
+  "texture_png_count": 22,
+  "verification": {
+    "glb_headers": "pass",
+    "skeletal_mesh_attributes": "pass",
+    "animation_clip_inventory": "pass",
+    "npc_total": "100",
+    "mob_total": "100",
+    "village_total": "5",
+    "route_travel_estimate": "20_seconds_safe_edge_to_safe_edge",
+    "game_build": "debug_x64_verified",
+    "game_runtime": "glb_rendering_and_world_simulation_verified",
+    "world_navigation": "all_five_settlements_reachable",
+    "rumor_transport": "physical_arrival_and_conversation_verified",
+    "runtime_combat": "death_respawn_projectile_and_tutorial_verified",
+    "opengl_error_code": 0,
+    "gameplay_balance": "manual_play_review_needed"
+  },
+  "assets": [
+    {
+      "file": "barrel.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 170356
+    },
+    {
+      "file": "bed.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 165092
+    },
+    {
+      "file": "bush.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 9396
+    },
+    {
+      "file": "canine.glb",
+      "mesh_count": 30,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 416760
+    },
+    {
+      "file": "chair.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 166704
+    },
+    {
+      "file": "corner_post.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 162544
+    },
+    {
+      "file": "crate.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 164120
+    },
+    {
+      "file": "cup.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 11968
+    },
+    {
+      "file": "deer.glb",
+      "mesh_count": 36,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 472232
+    },
+    {
+      "file": "door_leaf.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 171648
+    },
+    {
+      "file": "fence_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 165016
+    },
+    {
+      "file": "floor_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 148776
+    },
+    {
+      "file": "foundation_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 148852
+    },
+    {
+      "file": "grass_tuft.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 201732
+    },
+    {
+      "file": "ground_grass.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 194912
+    },
+    {
+      "file": "ground_soil.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 137340
+    },
+    {
+      "file": "ground_stone.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 148784
+    },
+    {
+      "file": "human_civilian.glb",
+      "mesh_count": 24,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 348292
+    },
+    {
+      "file": "human_guard.glb",
+      "mesh_count": 26,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 366204
+    },
+    {
+      "file": "human_technician.glb",
+      "mesh_count": 25,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 360532
+    },
+    {
+      "file": "lantern.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 4668
+    },
+    {
+      "file": "pickaxe.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 164108
+    },
+    {
+      "file": "pot.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 11964
+    },
+    {
+      "file": "rock.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 156196
+    },
+    {
+      "file": "roof_flat_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 139440
+    },
+    {
+      "file": "roof_gable_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 140356
+    },
+    {
+      "file": "shelf.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 166748
+    },
+    {
+      "file": "shovel.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 164128
+    },
+    {
+      "file": "stairs_1m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 150472
+    },
+    {
+      "file": "table.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 165904
+    },
+    {
+      "file": "tiger.glb",
+      "mesh_count": 30,
+      "skin_count": 1,
+      "animations": [
+        "reference_pose",
+        "turn_base",
+        "idle",
+        "walk",
+        "run",
+        "turn_left",
+        "turn_right",
+        "attack",
+        "jump_start",
+        "jump_air",
+        "jump_land",
+        "jump"
+      ],
+      "bytes": 421428
+    },
+    {
+      "file": "tree_crown_broadleaf.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 17572
+    },
+    {
+      "file": "tree_crown_pine.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 6236
+    },
+    {
+      "file": "tree_trunk.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 153732
+    },
+    {
+      "file": "wall_door_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 145736
+    },
+    {
+      "file": "wall_solid_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 144048
+    },
+    {
+      "file": "wall_window_2m.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 146580
+    },
+    {
+      "file": "window_frame.glb",
+      "mesh_count": 1,
+      "skin_count": 0,
+      "animations": [],
+      "bytes": 164104
+    }
+  ]
+}

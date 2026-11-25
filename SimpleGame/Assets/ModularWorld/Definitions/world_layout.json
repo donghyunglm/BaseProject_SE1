@@ -1,0 +1,541 @@
+{
+  "schema_version": 1,
+  "status": "runtime_connected",
+  "units": "meters",
+  "coordinate_system": "game_xz_ground_y_up",
+  "map_bounds_xz_m": {
+    "minimum": [
+      -150,
+      -150
+    ],
+    "maximum": [
+      150,
+      150
+    ]
+  },
+  "village_count": 5,
+  "npc_per_village": 20,
+  "total_npc_count": 100,
+  "mob_count_interpretation": "100_total_between_all_villages",
+  "total_alive_mob_target": 100,
+  "towns": [
+    {
+      "id": "ash_harbor",
+      "name": "잿빛 나루터",
+      "center_xz_m": [
+        93.5716,
+        0.0
+      ],
+      "safe_radius_m": 18,
+      "population": 20,
+      "houses": [
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            105.5716,
+            0.0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            99.5716,
+            10.3923
+          ],
+          "yaw_degrees": 60
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            87.5716,
+            10.3923
+          ],
+          "yaw_degrees": 120
+        },
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            81.5716,
+            0.0
+          ],
+          "yaw_degrees": 180
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            87.5716,
+            -10.3923
+          ],
+          "yaw_degrees": 240
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            99.5716,
+            -10.3923
+          ],
+          "yaw_degrees": 300
+        }
+      ],
+      "initial_atmosphere": {
+        "dominant_mood": "불안",
+        "fear": 60,
+        "hope": 30,
+        "solidarity": 65,
+        "tension": 65,
+        "anger": 20,
+        "safety": 45,
+        "rumor_pressure": 0,
+        "mood_distribution": {
+          "불안": 8,
+          "보통": 8,
+          "희망": 4
+        },
+        "source": "initial_snapshot",
+        "sample_npc_count": 20
+      }
+    },
+    {
+      "id": "dawn_outpost",
+      "name": "새벽 초소",
+      "center_xz_m": [
+        28.9152,
+        88.9919
+      ],
+      "safe_radius_m": 18,
+      "population": 20,
+      "houses": [
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            40.9152,
+            88.9919
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            34.9152,
+            99.3842
+          ],
+          "yaw_degrees": 60
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            22.9152,
+            99.3842
+          ],
+          "yaw_degrees": 120
+        },
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            16.9152,
+            88.9919
+          ],
+          "yaw_degrees": 180
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            22.9152,
+            78.5996
+          ],
+          "yaw_degrees": 240
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            34.9152,
+            78.5996
+          ],
+          "yaw_degrees": 300
+        }
+      ],
+      "initial_atmosphere": {
+        "dominant_mood": "경계",
+        "fear": 53,
+        "hope": 39,
+        "solidarity": 68,
+        "tension": 59,
+        "anger": 23,
+        "safety": 52,
+        "rumor_pressure": 0,
+        "mood_distribution": {
+          "불안": 7,
+          "보통": 8,
+          "희망": 5
+        },
+        "source": "initial_snapshot",
+        "sample_npc_count": 20
+      }
+    },
+    {
+      "id": "iron_garden",
+      "name": "철의 정원",
+      "center_xz_m": [
+        -75.701,
+        55.0
+      ],
+      "safe_radius_m": 18,
+      "population": 20,
+      "houses": [
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            -63.701,
+            55.0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -69.701,
+            65.3923
+          ],
+          "yaw_degrees": 60
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -81.701,
+            65.3923
+          ],
+          "yaw_degrees": 120
+        },
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            -87.701,
+            55.0
+          ],
+          "yaw_degrees": 180
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -81.701,
+            44.6077
+          ],
+          "yaw_degrees": 240
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -69.701,
+            44.6077
+          ],
+          "yaw_degrees": 300
+        }
+      ],
+      "initial_atmosphere": {
+        "dominant_mood": "결속",
+        "fear": 46,
+        "hope": 48,
+        "solidarity": 71,
+        "tension": 53,
+        "anger": 26,
+        "safety": 59,
+        "rumor_pressure": 0,
+        "mood_distribution": {
+          "불안": 6,
+          "보통": 8,
+          "희망": 6
+        },
+        "source": "initial_snapshot",
+        "sample_npc_count": 20
+      }
+    },
+    {
+      "id": "mist_hollow",
+      "name": "안개 골짜기",
+      "center_xz_m": [
+        -75.701,
+        -55.0
+      ],
+      "safe_radius_m": 18,
+      "population": 20,
+      "houses": [
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            -63.701,
+            -55.0
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -69.701,
+            -44.6077
+          ],
+          "yaw_degrees": 60
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -81.701,
+            -44.6077
+          ],
+          "yaw_degrees": 120
+        },
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            -87.701,
+            -55.0
+          ],
+          "yaw_degrees": 180
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -81.701,
+            -65.3923
+          ],
+          "yaw_degrees": 240
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            -69.701,
+            -65.3923
+          ],
+          "yaw_degrees": 300
+        }
+      ],
+      "initial_atmosphere": {
+        "dominant_mood": "긴장",
+        "fear": 39,
+        "hope": 57,
+        "solidarity": 74,
+        "tension": 47,
+        "anger": 29,
+        "safety": 66,
+        "rumor_pressure": 0,
+        "mood_distribution": {
+          "불안": 5,
+          "보통": 8,
+          "희망": 7
+        },
+        "source": "initial_snapshot",
+        "sample_npc_count": 20
+      }
+    },
+    {
+      "id": "star_shelter",
+      "name": "별빛 피난처",
+      "center_xz_m": [
+        28.9152,
+        -88.9919
+      ],
+      "safe_radius_m": 18,
+      "population": 20,
+      "houses": [
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            40.9152,
+            -88.9919
+          ],
+          "yaw_degrees": 0
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            34.9152,
+            -78.5996
+          ],
+          "yaw_degrees": 60
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            22.9152,
+            -78.5996
+          ],
+          "yaw_degrees": 120
+        },
+        {
+          "assembly": "workshop",
+          "position_xz_m": [
+            16.9152,
+            -88.9919
+          ],
+          "yaw_degrees": 180
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            22.9152,
+            -99.3842
+          ],
+          "yaw_degrees": 240
+        },
+        {
+          "assembly": "small_house",
+          "position_xz_m": [
+            34.9152,
+            -99.3842
+          ],
+          "yaw_degrees": 300
+        }
+      ],
+      "initial_atmosphere": {
+        "dominant_mood": "희망",
+        "fear": 32,
+        "hope": 66,
+        "solidarity": 77,
+        "tension": 41,
+        "anger": 32,
+        "safety": 73,
+        "rumor_pressure": 0,
+        "mood_distribution": {
+          "불안": 4,
+          "보통": 8,
+          "희망": 8
+        },
+        "source": "initial_snapshot",
+        "sample_npc_count": 20
+      }
+    }
+  ],
+  "routes": [
+    {
+      "id": "route_01",
+      "from": "ash_harbor",
+      "to": "dawn_outpost",
+      "bidirectional": true,
+      "center_distance_m": 110.0,
+      "safe_edge_distance_m": 74.0,
+      "player_speed_reference_mps": 3.7,
+      "uninterrupted_travel_seconds": 20.0,
+      "travel_measurement": "safe_boundary_to_safe_boundary",
+      "road_half_width_m": 3,
+      "waypoints_xz_m": [
+        [
+          82.99146545852132,
+          14.562305898593449
+        ],
+        [
+          39.49533454147869,
+          74.42959410140655
+        ]
+      ],
+      "spawn_target": 20
+    },
+    {
+      "id": "route_02",
+      "from": "dawn_outpost",
+      "to": "iron_garden",
+      "bidirectional": true,
+      "center_distance_m": 110.0,
+      "safe_edge_distance_m": 74.0,
+      "player_speed_reference_mps": 3.7,
+      "uninterrupted_travel_seconds": 20.0,
+      "travel_measurement": "safe_boundary_to_safe_boundary",
+      "road_half_width_m": 3,
+      "waypoints_xz_m": [
+        [
+          11.796184441587805,
+          83.42958876177885
+        ],
+        [
+          -58.5819844415878,
+          60.56231123822115
+        ]
+      ],
+      "spawn_target": 20
+    },
+    {
+      "id": "route_03",
+      "from": "iron_garden",
+      "to": "mist_hollow",
+      "bidirectional": true,
+      "center_distance_m": 110.0,
+      "safe_edge_distance_m": 74.0,
+      "player_speed_reference_mps": 3.7,
+      "uninterrupted_travel_seconds": 20.0,
+      "travel_measurement": "safe_boundary_to_safe_boundary",
+      "road_half_width_m": 3,
+      "waypoints_xz_m": [
+        [
+          -75.701,
+          37.0
+        ],
+        [
+          -75.701,
+          -37.0
+        ]
+      ],
+      "spawn_target": 20
+    },
+    {
+      "id": "route_04",
+      "from": "mist_hollow",
+      "to": "star_shelter",
+      "bidirectional": true,
+      "center_distance_m": 110.0,
+      "safe_edge_distance_m": 74.0,
+      "player_speed_reference_mps": 3.7,
+      "uninterrupted_travel_seconds": 20.0,
+      "travel_measurement": "safe_boundary_to_safe_boundary",
+      "road_half_width_m": 3,
+      "waypoints_xz_m": [
+        [
+          -58.5819844415878,
+          -60.56231123822115
+        ],
+        [
+          11.796184441587805,
+          -83.42958876177885
+        ]
+      ],
+      "spawn_target": 20
+    },
+    {
+      "id": "route_05",
+      "from": "star_shelter",
+      "to": "ash_harbor",
+      "bidirectional": true,
+      "center_distance_m": 110.0,
+      "safe_edge_distance_m": 74.0,
+      "player_speed_reference_mps": 3.7,
+      "uninterrupted_travel_seconds": 20.0,
+      "travel_measurement": "safe_boundary_to_safe_boundary",
+      "road_half_width_m": 3,
+      "waypoints_xz_m": [
+        [
+          39.49533454147869,
+          -74.42959410140655
+        ],
+        [
+          82.99146545852132,
+          -14.562305898593449
+        ]
+      ],
+      "spawn_target": 20
+    }
+  ],
+  "npc_definitions": "npcs.json",
+  "spawn_definitions": "wildlife_spawns.json",
+  "obstacle_rules": {
+    "keep_safe_zones_clear": true,
+    "road_clear_half_width_m": 3,
+    "tree_minimum_spacing_m": 3.5,
+    "spawn_away_from_building_footprints_m": 1.0
+  },
+  "runtime_required": [
+    "world_data_loader",
+    "navigation_connectivity",
+    "npc_travel_simulation",
+    "remote_respawn_scheduler",
+    "rumor_carriers",
+    "atmosphere_aggregator"
+  ]
+}

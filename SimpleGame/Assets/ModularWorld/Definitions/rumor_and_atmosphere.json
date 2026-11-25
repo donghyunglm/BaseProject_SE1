@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "rumor_transport": {
+    "mode": "physical_npc_carrier",
+    "global_instant_broadcast": false,
+    "origin": "witnessed_world_event",
+    "carrier_memory": [
+      "event_id",
+      "witness_id",
+      "learned_time",
+      "source_chain",
+      "reliability",
+      "known_settlements"
+    ],
+    "cross_village_delivery": "carrier_arrives_in_target_settlement_and_converses",
+    "conversation_radius_m": 2,
+    "deduplicate_by": "event_id",
+    "ttl_world_seconds": 900,
+    "interrupted_trip": "information_remains_with_carrier",
+    "no_arrival_no_delivery": true,
+    "lod_requirement": "advance_carrier_route_distance_with_world_time_no_teleport_delivery"
+  },
+  "atmosphere_statistics": {
+    "interval_world_seconds": 1,
+    "scope": "per_settlement",
+    "population_fields": [
+      "resident_population",
+      "present_npc_count",
+      "traveling_resident_count"
+    ],
+    "scores_range": [
+      0,
+      100
+    ],
+    "score_fields": [
+      "fear",
+      "hope",
+      "solidarity",
+      "tension",
+      "anger",
+      "safety",
+      "rumor_pressure"
+    ],
+    "aggregation": "mean_of_present_npc_mood_samples",
+    "derived_fields": [
+      "dominant_mood",
+      "mood_distribution",
+      "sample_npc_count",
+      "last_aggregate_world_time_seconds",
+      "last_delivered_rumor_event_id"
+    ],
+    "empty_sample_policy": "retain_last_known_with_sample_npc_count_zero",
+    "monitoring_extension": {
+      "schema_version": 1,
+      "preserve_existing_fields": true,
+      "settlements_item_add_fields": [
+        "atmosphere",
+        "resident_population",
+        "present_npc_count",
+        "traveling_resident_count",
+        "last_rumor_delivery_world_time_seconds"
+      ]
+    }
+  }
+}

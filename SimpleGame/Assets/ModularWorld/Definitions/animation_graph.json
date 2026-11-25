@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "fps": 24,
+  "applies_to": [
+    "humanoid_7h",
+    "tiger_rig",
+    "canine_rig",
+    "deer_rig"
+  ],
+  "units": {
+    "speed": "meters_per_second",
+    "angles": "degrees",
+    "blend_time": "seconds"
+  },
+  "clips": {
+    "reference_pose": {
+      "loop": false,
+      "use": "bind_pose_validation"
+    },
+    "turn_base": {
+      "loop": false,
+      "use": "neutral_rotation_blend"
+    },
+    "idle": {
+      "loop": true,
+      "duration_seconds": 2
+    },
+    "walk": {
+      "loop": true,
+      "duration_seconds": 1.3333333333333333
+    },
+    "run": {
+      "loop": true,
+      "duration_seconds": 0.8333333333333334
+    },
+    "turn_left": {
+      "loop": false,
+      "duration_seconds": 0.75,
+      "yaw_degrees": 90
+    },
+    "turn_right": {
+      "loop": false,
+      "duration_seconds": 0.75,
+      "yaw_degrees": -90
+    },
+    "attack": {
+      "loop": false,
+      "duration_seconds": 0.75,
+      "hit_event_normalized": 0.5
+    },
+    "jump_start": {
+      "loop": false,
+      "duration_seconds": 0.3333333333333333
+    },
+    "jump_air": {
+      "loop": true,
+      "duration_seconds": 0.6666666666666666
+    },
+    "jump_land": {
+      "loop": false,
+      "duration_seconds": 0.3333333333333333
+    },
+    "jump": {
+      "loop": false,
+      "duration_seconds": 1.3333333333333333,
+      "root_height_peak_m": 0.65
+    }
+  },
+  "locomotion": {
+    "root_translation": "in_place_except_full_jump",
+    "human_walk_speed_mps": 1.6,
+    "human_run_speed_mps": 3.7,
+    "foot_phase_markers": {
+      "walk": {
+        "left_contact": 0,
+        "right_contact": 0.5
+      },
+      "run": {
+        "left_contact": 0,
+        "right_contact": 0.5
+      }
+    },
+    "speed_blend": {
+      "from": "walk",
+      "to": "run",
+      "method": "normalized_speed",
+      "phase_sync": true,
+      "fade_seconds": 0.2
+    }
+  },
+  "transitions": [
+    {
+      "from": "idle",
+      "to": "walk",
+      "fade_seconds": 0.18,
+      "when": "speed > 0.1"
+    },
+    {
+      "from": "walk",
+      "to": "run",
+      "fade_seconds": 0.2,
+      "when": "speed > 2.3",
+      "phase_sync": true
+    },
+    {
+      "from": "run",
+      "to": "walk",
+      "fade_seconds": 0.22,
+      "when": "speed < 2.0",
+      "phase_sync": true
+    },
+    {
+      "from": "walk_or_run",
+      "to": "idle",
+      "fade_seconds": 0.18,
+      "when": "speed < 0.1"
+    },
+    {
+      "from": "idle",
+      "via": "turn_base",
+      "to": "turn_left_or_right",
+      "fade_seconds": 0.12,
+      "when": "abs(yaw_delta) >= 45",
+      "root_rotation": "consume_once_then_remove_clip_yaw"
+    },
+    {
+      "from": "turn_left_or_right",
+      "via": "turn_base",
+      "to": "idle",
+      "fade_seconds": 0.15
+    },
+    {
+      "from": "locomotion",
+      "to": "attack",
+      "fade_seconds": 0.1,
+      "movement_weight": 0.25
+    },
+    {
+      "from": "attack",
+      "to": "locomotion",
+      "fade_seconds": 0.18
+    },
+    {
+      "from": "grounded",
+      "to": "jump_start",
+      "fade_seconds": 0.1
+    },
+    {
+      "from": "jump_start",
+      "to": "jump_air",
+      "fade_seconds": 0.08,
+      "when": "airborne"
+    },
+    {
+      "from": "jump_air",
+      "to": "jump_land",
+      "fade_seconds": 0.08,
+      "when": "ground_contact"
+    },
+    {
+      "from": "jump_land",
+      "to": "locomotion",
+      "fade_seconds": 0.16
+    }
+  ],
+  "rotation": {
+    "interpolation": "quaternion_slerp",
+    "moving_yaw_response_seconds": 0.16,
+    "base_pose": "turn_base",
+    "avoid_euler_wrap": true
+  },
+  "jump_integration": {
+    "full_clip": "visual_preview_uses_root_height",
+    "split_clips": "game_physics_owns_height",
+    "never_stack_full_and_split": true
+  },
+  "quality_status": "procedural_blockout_requires_in_engine_contact_and_blend_review"
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "humanoid_7h",
+  "units": "meters",
+  "height": 1.82,
+  "head_unit": 0.26,
+  "forward_axis": "+z",
+  "up_axis": "+y",
+  "joints": [
+    { "id": "root", "parent": null, "translation": [0.0, 0.0, 0.0] },
+    { "id": "pelvis", "parent": "root", "translation": [0.0, 0.94, 0.0] },
+    { "id": "spine_lower", "parent": "pelvis", "translation": [0.0, 0.10, 0.0] },
+    { "id": "spine_upper", "parent": "spine_lower", "translation": [0.0, 0.25, 0.0] },
+    { "id": "neck", "parent": "spine_upper", "translation": [0.0, 0.19, 0.0] },
+    { "id": "head", "parent": "neck", "translation": [0.0, 0.02, 0.0] },
+    { "id": "shoulder_l", "parent": "spine_upper", "translation": [-0.20, 0.13, 0.0] },
+    { "id": "elbow_l", "parent": "shoulder_l", "translation": [0.0, -0.28, 0.0] },
+    { "id": "wrist_l", "parent": "elbow_l", "translation": [0.0, -0.25, 0.0] },
+    { "id": "shoulder_r", "parent": "spine_upper", "translation": [0.20, 0.13, 0.0] },
+    { "id": "elbow_r", "parent": "shoulder_r", "translation": [0.0, -0.28, 0.0] },
+    { "id": "wrist_r", "parent": "elbow_r", "translation": [0.0, -0.25, 0.0] },
+    { "id": "hip_l", "parent": "pelvis", "translation": [-0.08, -0.04, 0.0] },
+    { "id": "knee_l", "parent": "hip_l", "translation": [0.0, -0.44, 0.0] },
+    { "id": "ankle_l", "parent": "knee_l", "translation": [0.0, -0.42, 0.0] },
+    { "id": "hip_r", "parent": "pelvis", "translation": [0.08, -0.04, 0.0] },
+    { "id": "knee_r", "parent": "hip_r", "translation": [0.0, -0.44, 0.0] },
+    { "id": "ankle_r", "parent": "knee_r", "translation": [0.0, -0.42, 0.0] }
+  ]
+}

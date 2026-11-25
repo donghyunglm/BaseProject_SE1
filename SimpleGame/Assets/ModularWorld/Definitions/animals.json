@@ -1,0 +1,944 @@
+{
+  "schema_version": 1,
+  "species": {
+    "tiger": {
+      "file": "Exports/tiger.glb",
+      "rig": "tiger_rig",
+      "diet": "carnivore",
+      "default_temperament": "dangerous",
+      "allowed_temperaments": [
+        "gentle",
+        "neutral",
+        "dangerous"
+      ],
+      "bind_bones": [
+        {
+          "id": "root",
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "tail": [
+            0,
+            0,
+            0.1
+          ],
+          "parent": null
+        },
+        {
+          "id": "pelvis",
+          "head": [
+            0,
+            0.55,
+            0.85
+          ],
+          "tail": [
+            0,
+            0.25,
+            0.85
+          ],
+          "parent": "root"
+        },
+        {
+          "id": "spine",
+          "head": [
+            0,
+            0.25,
+            0.85
+          ],
+          "tail": [
+            0,
+            -0.55,
+            0.85
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "neck",
+          "head": [
+            0,
+            -0.55,
+            0.85
+          ],
+          "tail": [
+            0,
+            -0.9,
+            0.98
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "head",
+          "head": [
+            0,
+            -0.9,
+            0.98
+          ],
+          "tail": [
+            0,
+            -1.22,
+            0.9299999999999999
+          ],
+          "parent": "neck"
+        },
+        {
+          "id": "jaw",
+          "head": [
+            0,
+            -1.0,
+            0.87
+          ],
+          "tail": [
+            0,
+            -1.23,
+            0.85
+          ],
+          "parent": "head"
+        },
+        {
+          "id": "tail",
+          "head": [
+            0,
+            0.65,
+            0.85
+          ],
+          "tail": [
+            0,
+            1.15,
+            0.9199999999999999
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "front_upper.L",
+          "head": [
+            -0.18,
+            -0.48,
+            0.85
+          ],
+          "tail": [
+            -0.18,
+            -0.38,
+            0.442
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.L",
+          "head": [
+            -0.18,
+            -0.38,
+            0.442
+          ],
+          "tail": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.L"
+        },
+        {
+          "id": "front_paw.L",
+          "head": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            -0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.L"
+        },
+        {
+          "id": "hind_upper.L",
+          "head": [
+            -0.18,
+            0.49,
+            0.85
+          ],
+          "tail": [
+            -0.18,
+            0.2,
+            0.527
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.L",
+          "head": [
+            -0.18,
+            0.2,
+            0.527
+          ],
+          "tail": [
+            -0.18,
+            0.66,
+            0.2295
+          ],
+          "parent": "hind_upper.L"
+        },
+        {
+          "id": "hock.L",
+          "head": [
+            -0.18,
+            0.66,
+            0.2295
+          ],
+          "tail": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.L"
+        },
+        {
+          "id": "hind_paw.L",
+          "head": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            -0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.L"
+        },
+        {
+          "id": "front_upper.R",
+          "head": [
+            0.18,
+            -0.48,
+            0.85
+          ],
+          "tail": [
+            0.18,
+            -0.38,
+            0.442
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.R",
+          "head": [
+            0.18,
+            -0.38,
+            0.442
+          ],
+          "tail": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.R"
+        },
+        {
+          "id": "front_paw.R",
+          "head": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.R"
+        },
+        {
+          "id": "hind_upper.R",
+          "head": [
+            0.18,
+            0.49,
+            0.85
+          ],
+          "tail": [
+            0.18,
+            0.2,
+            0.527
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.R",
+          "head": [
+            0.18,
+            0.2,
+            0.527
+          ],
+          "tail": [
+            0.18,
+            0.66,
+            0.2295
+          ],
+          "parent": "hind_upper.R"
+        },
+        {
+          "id": "hock.R",
+          "head": [
+            0.18,
+            0.66,
+            0.2295
+          ],
+          "tail": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.R"
+        },
+        {
+          "id": "hind_paw.R",
+          "head": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.R"
+        }
+      ],
+      "hind_leg_chain": [
+        "hind_upper",
+        "hind_lower",
+        "hock",
+        "hind_paw"
+      ]
+    },
+    "canine": {
+      "file": "Exports/canine.glb",
+      "rig": "canine_rig",
+      "diet": "carnivore",
+      "default_temperament": "neutral",
+      "allowed_temperaments": [
+        "gentle",
+        "neutral",
+        "dangerous"
+      ],
+      "bind_bones": [
+        {
+          "id": "root",
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "tail": [
+            0,
+            0,
+            0.1
+          ],
+          "parent": null
+        },
+        {
+          "id": "pelvis",
+          "head": [
+            0,
+            0.55,
+            0.72
+          ],
+          "tail": [
+            0,
+            0.25,
+            0.72
+          ],
+          "parent": "root"
+        },
+        {
+          "id": "spine",
+          "head": [
+            0,
+            0.25,
+            0.72
+          ],
+          "tail": [
+            0,
+            -0.55,
+            0.72
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "neck",
+          "head": [
+            0,
+            -0.55,
+            0.72
+          ],
+          "tail": [
+            0,
+            -0.9,
+            0.85
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "head",
+          "head": [
+            0,
+            -0.9,
+            0.85
+          ],
+          "tail": [
+            0,
+            -1.22,
+            0.7999999999999999
+          ],
+          "parent": "neck"
+        },
+        {
+          "id": "jaw",
+          "head": [
+            0,
+            -1.0,
+            0.74
+          ],
+          "tail": [
+            0,
+            -1.23,
+            0.72
+          ],
+          "parent": "head"
+        },
+        {
+          "id": "tail",
+          "head": [
+            0,
+            0.65,
+            0.72
+          ],
+          "tail": [
+            0,
+            1.15,
+            0.79
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "front_upper.L",
+          "head": [
+            -0.18,
+            -0.48,
+            0.72
+          ],
+          "tail": [
+            -0.18,
+            -0.38,
+            0.3744
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.L",
+          "head": [
+            -0.18,
+            -0.38,
+            0.3744
+          ],
+          "tail": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.L"
+        },
+        {
+          "id": "front_paw.L",
+          "head": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            -0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.L"
+        },
+        {
+          "id": "hind_upper.L",
+          "head": [
+            -0.18,
+            0.49,
+            0.72
+          ],
+          "tail": [
+            -0.18,
+            0.2,
+            0.44639999999999996
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.L",
+          "head": [
+            -0.18,
+            0.2,
+            0.44639999999999996
+          ],
+          "tail": [
+            -0.18,
+            0.66,
+            0.19440000000000002
+          ],
+          "parent": "hind_upper.L"
+        },
+        {
+          "id": "hock.L",
+          "head": [
+            -0.18,
+            0.66,
+            0.19440000000000002
+          ],
+          "tail": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.L"
+        },
+        {
+          "id": "hind_paw.L",
+          "head": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            -0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.L"
+        },
+        {
+          "id": "front_upper.R",
+          "head": [
+            0.18,
+            -0.48,
+            0.72
+          ],
+          "tail": [
+            0.18,
+            -0.38,
+            0.3744
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.R",
+          "head": [
+            0.18,
+            -0.38,
+            0.3744
+          ],
+          "tail": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.R"
+        },
+        {
+          "id": "front_paw.R",
+          "head": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.R"
+        },
+        {
+          "id": "hind_upper.R",
+          "head": [
+            0.18,
+            0.49,
+            0.72
+          ],
+          "tail": [
+            0.18,
+            0.2,
+            0.44639999999999996
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.R",
+          "head": [
+            0.18,
+            0.2,
+            0.44639999999999996
+          ],
+          "tail": [
+            0.18,
+            0.66,
+            0.19440000000000002
+          ],
+          "parent": "hind_upper.R"
+        },
+        {
+          "id": "hock.R",
+          "head": [
+            0.18,
+            0.66,
+            0.19440000000000002
+          ],
+          "tail": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.R"
+        },
+        {
+          "id": "hind_paw.R",
+          "head": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.R"
+        }
+      ],
+      "hind_leg_chain": [
+        "hind_upper",
+        "hind_lower",
+        "hock",
+        "hind_paw"
+      ]
+    },
+    "deer": {
+      "file": "Exports/deer.glb",
+      "rig": "deer_rig",
+      "diet": "herbivore",
+      "default_temperament": "gentle",
+      "allowed_temperaments": [
+        "gentle",
+        "neutral",
+        "dangerous"
+      ],
+      "bind_bones": [
+        {
+          "id": "root",
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "tail": [
+            0,
+            0,
+            0.1
+          ],
+          "parent": null
+        },
+        {
+          "id": "pelvis",
+          "head": [
+            0,
+            0.55,
+            1.14
+          ],
+          "tail": [
+            0,
+            0.25,
+            1.14
+          ],
+          "parent": "root"
+        },
+        {
+          "id": "spine",
+          "head": [
+            0,
+            0.25,
+            1.14
+          ],
+          "tail": [
+            0,
+            -0.55,
+            1.14
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "neck",
+          "head": [
+            0,
+            -0.55,
+            1.14
+          ],
+          "tail": [
+            0,
+            -0.9,
+            1.64
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "head",
+          "head": [
+            0,
+            -0.9,
+            1.64
+          ],
+          "tail": [
+            0,
+            -1.22,
+            1.5899999999999999
+          ],
+          "parent": "neck"
+        },
+        {
+          "id": "jaw",
+          "head": [
+            0,
+            -1.0,
+            1.5299999999999998
+          ],
+          "tail": [
+            0,
+            -1.23,
+            1.5099999999999998
+          ],
+          "parent": "head"
+        },
+        {
+          "id": "tail",
+          "head": [
+            0,
+            0.65,
+            1.14
+          ],
+          "tail": [
+            0,
+            1.15,
+            1.21
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "front_upper.L",
+          "head": [
+            -0.18,
+            -0.48,
+            1.14
+          ],
+          "tail": [
+            -0.18,
+            -0.38,
+            0.5928
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.L",
+          "head": [
+            -0.18,
+            -0.38,
+            0.5928
+          ],
+          "tail": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.L"
+        },
+        {
+          "id": "front_paw.L",
+          "head": [
+            -0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            -0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.L"
+        },
+        {
+          "id": "hind_upper.L",
+          "head": [
+            -0.18,
+            0.49,
+            1.14
+          ],
+          "tail": [
+            -0.18,
+            0.2,
+            0.7068
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.L",
+          "head": [
+            -0.18,
+            0.2,
+            0.7068
+          ],
+          "tail": [
+            -0.18,
+            0.66,
+            0.3078
+          ],
+          "parent": "hind_upper.L"
+        },
+        {
+          "id": "hock.L",
+          "head": [
+            -0.18,
+            0.66,
+            0.3078
+          ],
+          "tail": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.L"
+        },
+        {
+          "id": "hind_paw.L",
+          "head": [
+            -0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            -0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.L"
+        },
+        {
+          "id": "front_upper.R",
+          "head": [
+            0.18,
+            -0.48,
+            1.14
+          ],
+          "tail": [
+            0.18,
+            -0.38,
+            0.5928
+          ],
+          "parent": "spine"
+        },
+        {
+          "id": "front_lower.R",
+          "head": [
+            0.18,
+            -0.38,
+            0.5928
+          ],
+          "tail": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "parent": "front_upper.R"
+        },
+        {
+          "id": "front_paw.R",
+          "head": [
+            0.18,
+            -0.53,
+            0.13
+          ],
+          "tail": [
+            0.18,
+            -0.67,
+            0.06
+          ],
+          "parent": "front_lower.R"
+        },
+        {
+          "id": "hind_upper.R",
+          "head": [
+            0.18,
+            0.49,
+            1.14
+          ],
+          "tail": [
+            0.18,
+            0.2,
+            0.7068
+          ],
+          "parent": "pelvis"
+        },
+        {
+          "id": "hind_lower.R",
+          "head": [
+            0.18,
+            0.2,
+            0.7068
+          ],
+          "tail": [
+            0.18,
+            0.66,
+            0.3078
+          ],
+          "parent": "hind_upper.R"
+        },
+        {
+          "id": "hock.R",
+          "head": [
+            0.18,
+            0.66,
+            0.3078
+          ],
+          "tail": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "parent": "hind_lower.R"
+        },
+        {
+          "id": "hind_paw.R",
+          "head": [
+            0.18,
+            0.54,
+            0.1
+          ],
+          "tail": [
+            0.18,
+            0.4,
+            0.055
+          ],
+          "parent": "hock.R"
+        }
+      ],
+      "hind_leg_chain": [
+        "hind_upper",
+        "hind_lower",
+        "hock",
+        "hind_paw"
+      ]
+    }
+  }
+}

@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>검은 항로 · 월드 모니터링</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--background: #070b11;
+			--panel: #101720;
+			--panel-light: #16212c;
+			--line: #253747;
+			--text: #dbe8ef;
+			--muted: #78909d;
+			--cyan: #65d8e8;
+			--amber: #e5b96a;
+			--red: #e36363;
+			--green: #73c991;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			min-width: 760px;
+			background:
+				radial-gradient(circle at 15% 0%, rgba(33, 85, 100, 0.2), transparent 36%),
+				linear-gradient(145deg, #080c12 0%, var(--background) 65%);
+			color: var(--text);
+			font-family: "Malgun Gothic", "Noto Sans KR", sans-serif;
+		}
+
+		main {
+			width: min(1500px, calc(100% - 40px));
+			margin: 0 auto;
+			padding: 28px 0 52px;
+		}
+
+		header {
+			display: flex;
+			align-items: flex-end;
+			justify-content: space-between;
+			gap: 24px;
+			margin-bottom: 22px;
+			border-bottom: 1px solid var(--line);
+			padding-bottom: 18px;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: 25px;
+			letter-spacing: 0.08em;
+		}
+
+		.eyebrow {
+			margin: 0 0 6px;
+			color: var(--cyan);
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.2em;
+		}
+
+		.connection {
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			color: var(--muted);
+			font-size: 12px;
+		}
+
+		.connection-dot {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			background: var(--amber);
+			box-shadow: 0 0 12px currentColor;
+		}
+
+		.connection.online .connection-dot {
+			background: var(--green);
+		}
+
+		.connection.offline .connection-dot {
+			background: var(--red);
+		}
+
+		.summary-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+			gap: 12px;
+			margin-bottom: 22px;
+		}
+
+		.card,
+		.panel {
+			background: linear-gradient(160deg, rgba(22, 33, 44, 0.96), rgba(13, 20, 28, 0.96));
+			border: 1px solid var(--line);
+			box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+		}
+
+		.card {
+			padding: 16px 18px;
+			border-radius: 8px;
+		}
+
+		.card-label {
+			color: var(--muted);
+			font-size: 11px;
+			letter-spacing: 0.08em;
+		}
+
+		.card-value {
+			margin-top: 7px;
+			font-size: 23px;
+			font-weight: 700;
+		}
+
+		.card-value.compact {
+			font-size: 16px;
+			line-height: 1.45;
+		}
+
+		.panel {
+			margin-top: 14px;
+			border-radius: 10px;
+			overflow: hidden;
+		}
+
+		.panel-heading {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 15px 18px;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.panel-heading h2 {
+			margin: 0;
+			font-size: 15px;
+		}
+
+		.settlement-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+			gap: 12px;
+			padding: 14px;
+		}
+
+		.settlement {
+			background: rgba(7, 11, 17, 0.55);
+			border: 1px solid #1c2a36;
+			border-radius: 7px;
+			padding: 16px;
+		}
+
+		.settlement-title {
+			display: flex;
+			justify-content: space-between;
+			font-weight: 700;
+			margin-bottom: 14px;
+		}
+
+		.tag {
+			padding: 3px 8px;
+			border: 1px solid #31505c;
+			border-radius: 999px;
+			color: var(--cyan);
+			font-size: 11px;
+		}
+
+		.details {
+			display: grid;
+			grid-template-columns: 82px 1fr;
+			gap: 8px 12px;
+			font-size: 13px;
+		}
+
+		.details dt {
+			color: var(--muted);
+		}
+
+		.details dd {
+			margin: 0;
+		}
+
+		.meter {
+			display: grid;
+			grid-template-columns: 48px 1fr 38px;
+			align-items: center;
+			gap: 8px;
+			margin-top: 12px;
+			color: var(--muted);
+			font-size: 11px;
+		}
+
+		.track {
+			height: 6px;
+			background: #090d12;
+			border-radius: 999px;
+			overflow: hidden;
+		}
+
+		.fill {
+			height: 100%;
+			background: var(--cyan);
+		}
+
+		.fill.pollution {
+			background: var(--red);
+		}
+
+		.table-wrap {
+			overflow: auto;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: 12px;
+		}
+
+		th,
+		td {
+			padding: 11px 13px;
+			border-bottom: 1px solid #1a2833;
+			text-align: left;
+			white-space: nowrap;
+		}
+
+		th {
+			position: sticky;
+			top: 0;
+			background: #111a23;
+			color: var(--muted);
+			font-size: 10px;
+			letter-spacing: 0.06em;
+		}
+
+		tbody tr:hover {
+			background: rgba(101, 216, 232, 0.045);
+		}
+
+		.state {
+			color: var(--green);
+		}
+
+		footer {
+			margin-top: 18px;
+			color: var(--muted);
+			font-size: 11px;
+		}
+
+		@media (max-width: 980px) {
+			.summary-grid {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<div>
+				<p class="eyebrow">LOCAL WORLD OBSERVER</p>
+				<h1>검은 항로 · 월드 모니터링</h1>
+			</div>
+			<div id="connection" class="connection">
+				<span class="connection-dot"></span>
+				<span id="connection-text">게임 연결 대기 중</span>
+			</div>
+		</header>
+
+		<section class="summary-grid" aria-label="월드 요약">
+			<div class="card">
+				<div class="card-label">NPC</div>
+				<div id="npc-count" class="card-value">-</div>
+			</div>
+			<div class="card">
+				<div class="card-label">활성 몹 / 전체</div>
+				<div id="mob-count" class="card-value">-</div>
+			</div>
+			<div class="card">
+				<div class="card-label">월드 시간</div>
+				<div id="world-time" class="card-value">-</div>
+			</div>
+			<div class="card">
+				<div class="card-label">현재 상황</div>
+				<div id="quest" class="card-value compact">-</div>
+			</div>
+			<div class="card">
+				<div class="card-label">선택 코어</div>
+				<div id="selected-core" class="card-value compact">-</div>
+			</div>
+			<div class="card">
+				<div class="card-label">오염된 우두머리</div>
+				<div id="boss-state" class="card-value compact">-</div>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="panel-heading">
+				<h2>마을 상태</h2>
+				<span id="settlement-count" class="tag">0개 지역</span>
+			</div>
+			<div id="settlements" class="settlement-grid"></div>
+		</section>
+
+		<section class="panel">
+			<div class="panel-heading">
+				<h2>NPC 상태</h2>
+				<span id="entity-count" class="tag">0개 관측 대상</span>
+			</div>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>이름</th>
+							<th>직책</th>
+							<th>상태</th>
+							<th>현재 행동</th>
+							<th>세력</th>
+							<th>지역</th>
+							<th>관계</th>
+							<th>좌표 X / Z</th>
+						</tr>
+					</thead>
+					<tbody id="npc-body"></tbody>
+				</table>
+			</div>
+		</section>
+
+		<footer>
+			JSON endpoint: <code>/api/state</code> · 갱신 주기 0.5초 · 로컬 PC에서만 접근 가능
+		</footer>
+	</main>
+
+	<script>
+		const connection = document.getElementById("connection");
+		const connectionText = document.getElementById("connection-text");
+
+		function textElement(tag, text, className) {
+			const element = document.createElement(tag);
+			element.textContent = text;
+			if (className) {
+				element.className = className;
+			}
+			return element;
+		}
+
+		function setConnection(state, message) {
+			connection.className = `connection ${state}`;
+			connectionText.textContent = message;
+		}
+
+		function formatWorldTime(seconds) {
+			const totalSeconds = Math.max(0, Math.floor(seconds || 0));
+			const minutes = Math.floor(totalSeconds / 60);
+			const remainingSeconds = totalSeconds % 60;
+			return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+		}
+
+		function buildMeter(label, value, pollution) {
+			const meter = document.createElement("div");
+			meter.className = "meter";
+			meter.append(textElement("span", label));
+
+			const track = document.createElement("div");
+			track.className = "track";
+			const fill = document.createElement("div");
+			fill.className = pollution ? "fill pollution" : "fill";
+			fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
+			track.append(fill);
+			meter.append(track, textElement("span", `${Math.round(value)}%`));
+			return meter;
+		}
+
+		function renderSettlements(settlements) {
+			const container = document.getElementById("settlements");
+			container.replaceChildren();
+			document.getElementById("settlement-count").textContent = `${settlements.length}개 지역`;
+
+			for (const settlement of settlements) {
+				const card = document.createElement("article");
+				card.className = "settlement";
+
+				const title = document.createElement("div");
+				title.className = "settlement-title";
+				title.append(
+					textElement("span", settlement.name),
+					textElement("span", settlement.mood, "tag")
+				);
+
+				const details = document.createElement("dl");
+				details.className = "details";
+				const rows = [
+                    ["주민 / 체류 / 이동", String(settlement.population) + " / " +
+                        String(settlement.present_npc_count ?? settlement.population) + " / " +
+                        String(settlement.traveling_resident_count ?? 0) + "명"],
+					["성향", settlement.tendency],
+					["소문", settlement.rumor]
+				];
+				for (const [label, value] of rows) {
+					details.append(textElement("dt", label), textElement("dd", value));
+				}
+
+				card.append(
+					title,
+					details,
+					buildMeter("치안", settlement.safety, false),
+					buildMeter("오염", settlement.pollution, true)
+				);
+				const atmosphere = settlement.atmosphere;
+                if (atmosphere) {
+                    card.append(
+                        buildMeter("불안", atmosphere.fear, true),
+                        buildMeter("희망", atmosphere.hope, false),
+                        buildMeter("결속", atmosphere.solidarity, false),
+                        buildMeter("긴장", atmosphere.tension, true)
+                    );
+                    card.append(textElement("p", "분위기 표본 " + atmosphere.sample_npc_count +
+                        "명 · 소문 도착 " + Math.floor(settlement.last_rumor_delivery_world_time_seconds || 0) + "초"));
+                }
+                container.append(card);
+			}
+		}
+
+		function renderNpcs(npcs) {
+			const body = document.getElementById("npc-body");
+			body.replaceChildren();
+			document.getElementById("entity-count").textContent = `${npcs.length}개 관측 대상`;
+
+			for (const npc of npcs) {
+				const row = document.createElement("tr");
+				const values = [
+					npc.name,
+					npc.role,
+					npc.status,
+					npc.activity,
+					npc.faction,
+					npc.region,
+					String(npc.relationship),
+					`${npc.position.x.toFixed(1)} / ${npc.position.z.toFixed(1)}`
+				];
+
+				values.forEach((value, index) => row.append(textElement("td", value, index === 2 ? "state" : "")));
+				body.append(row);
+			}
+		}
+
+		function render(snapshot) {
+			const combat = snapshot.combat || {};
+			document.getElementById("npc-count").textContent = `${snapshot.counts.npc}명`;
+			document.getElementById("mob-count").textContent =
+				`${snapshot.counts.mobs_alive} / ${snapshot.counts.mobs_total}`;
+			document.getElementById("world-time").textContent = formatWorldTime(snapshot.world_time_seconds);
+			document.getElementById("quest").textContent = snapshot.quest.label;
+			const unlockedCoreCount = (combat.unlocked_cores || []).length;
+			document.getElementById("selected-core").textContent =
+				`${combat.selected_core || "기본 병장기"} · ${unlockedCoreCount}개 해금`;
+			document.getElementById("boss-state").textContent = combat.boss_alive
+				? `생존 · 체력 ${Math.round((combat.boss_health_ratio || 0) * 100)}%`
+				: "처치 완료";
+			renderSettlements(snapshot.settlements || []);
+			renderNpcs(snapshot.npcs || []);
+		}
+
+		async function refresh() {
+			try {
+				const response = await fetch(`/api/state?time=${Date.now()}`, { cache: "no-store" });
+				if (!response.ok) {
+					throw new Error(`HTTP ${response.status}`);
+				}
+
+				const snapshot = await response.json();
+				if (snapshot.status === "waiting_for_game_state") {
+					setConnection("", "게임 상태 수신 대기 중");
+					return;
+				}
+
+				render(snapshot);
+				setConnection("online", `연결됨 · 메시지 #${snapshot.sequence}`);
+			} catch (error) {
+				setConnection("offline", "게임 연결 끊김 · 재연결 시도 중");
+			}
+		}
+
+		refresh();
+		setInterval(refresh, 500);
+	</script>
+</body>
+</html>
