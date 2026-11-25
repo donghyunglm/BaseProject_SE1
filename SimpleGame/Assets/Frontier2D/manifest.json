@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "title": "잔광의 항로",
+  "generation_mode": "built-in image_gen",
+  "runtime": "quarter_view_2d_sprites",
+  "columns": 4,
+  "rows": 4,
+  "frame_order": "row_major_top_to_bottom",
+  "baseline": "computed once from opaque alpha rows at load; world foot anchor",
+  "characters": [
+    "player_idle",
+    "player_walk_left",
+    "player_walk_passing",
+    "player_walk_right",
+    "researcher",
+    "retired_guard",
+    "salvage_trader",
+    "engineer",
+    "scout_robot",
+    "combat_drone",
+    "shield_walker",
+    "command_walker_boss",
+    "player_back",
+    "player_fire",
+    "robotic_canine",
+    "wild_deer"
+  ],
+  "environment": [
+    "salvaged_home",
+    "shuttle_diner",
+    "field_clinic",
+    "container_workshop",
+    "broadleaf_tree",
+    "conifer",
+    "birch_tree",
+    "bush",
+    "direction_sign",
+    "water_pump",
+    "core_terminal",
+    "salvage_market",
+    "mossy_rocks",
+    "reeds",
+    "metal_fence",
+    "crashed_wing"
+  ],
+  "assets": [
+    {
+      "file": "characters.png",
+      "prompt": "Use case: stylized-concept. Asset type: production 2D sprite atlas for an original quarter-view science-fiction exploration RPG set on a lived-in postwar colony planet. Exact square 4x4 grid of sixteen equal cells, no grid lines, no text. Fully transparent alpha outside sprites. Objects entirely within their cell, consistent camera 3/4 front with modest overhead quarter-view angle, full body and contact point 92 percent down the cell. Premium hand-painted anime game sprites, crisp clean dark outlines, confident expressive character design, 3.5 heads tall, mature adventure atmosphere, not infantile or toddler chibi, no medieval fantasy motifs. Rich desaturated teal, rust orange, cream fabric, charcoal metal, amber worklights and cyan energy. Row1 left to right: exactly the same young adult explorer in four successive walk-cycle poses idle/left-step/pass/right-step; tousled dark hair, teal long combat jacket, cream scarf, asymmetrical armored boots, a visible mechanical left forearm and compact energy sidearm; identity and outfit identical in four cells. Row2: four adult colony NPCs: silver-haired female field researcher with data tablet and olive technical coat; male retired guard with worn orange shoulder armor and helmet under arm; female salvage trader in utility vest with satchel and goggles; older male engineer with gray beard, welding goggles and tool harness. Row3: hostile machines, each entire silhouette visible: compact scout robot with two articulated legs and cyan sensor; hovering combat drone with purple energy emitter; heavy quadrupedal shield robot with broad rusty armor and orange core; much larger intimidating command walker boss with four mechanical legs, cracked armored hull, one prominent red optical sensor and glowing central military core. Row4: back view of same explorer; same explorer firing a cyan energy projectile; neutral rusty robotic canine with four articulated legs; gentle believable wild deer with antlers and subtle blue bioluminescent markings. No text, no labels, no logos, no scenery or background plates. No branded existing game characters. Every sprite has generous transparent margins and stays in its own uniform grid cell. Actual transparency."
+    },
+    {
+      "file": "environment.png",
+      "prompt": "Use case: stylized-concept. Asset type: actual production environment sprite sheet for an original hand-painted 2D quarter-view postwar science-fiction RPG, a colony rebuilt from a crashed transport spaceship. Exact square 4 by 4 grid, sixteen equal cells, no text, no visible grid, genuinely transparent alpha background outside each object, full silhouettes with margins within each cell. Fixed 3/4 isometric camera viewed from above, strong clean dark ink contours with premium painted shading, detailed but readable at small game scale. Lived-in retro science fiction, warm amber windows against weathered cream hull plates, slate teal metal, rusty orange accents, restrained cyan devices and natural foliage. Hopeful settlement amid old war ruins, not medieval fantasy, no cute faces on objects. Row1 four different habitable buildings: compact home built into a salvaged starship escape pod with round door, warm window and rooftop plants; larger diner and inn made from a grounded shuttle cabin with small balcony and canvas awning; field medical clinic in a white colony module with antenna and blue lamps; mechanic workshop built from cargo containers with open tool bay and orange hazard stripes. Row2: broad leafy forest tree with textured trunk; tall rugged conifer tree; pale-barked birch tree with muted golden leaves; natural dense bush with small pale flowers. Row3: metal directional signpost with blank panels and a small cyan lamp; a reclaimed industrial water tank with clear water basin, pipes and cyan pump; ancient military core exchange terminal with an angular cyan crystal in a metal housing and circular concrete base; salvage trader market cart with canvas cover tools parts and crates. Row4: mossy rock cluster; grass and reeds clump; short metal mesh settlement fence segment; weathered fallen spacecraft wing and hull fragment overgrown with moss. No people, no logos, no written words. Exact evenly spaced sixteen-cell atlas suitable for UV sampling, each cell independent, crisp actual alpha transparency."
+    },
+    {
+      "file": "meadow.png",
+      "prompt": "Use case: stylized-concept. Asset type: seamless top-down ground texture for original cozy hand-painted fantasy RPG. Perfect square tileable texture, uniform overhead flat surface, no perspective, no horizon, no objects casting shadows. Soft small-scale painted meadow grass in muted sage mint, pale moss green and sunlit yellow-green, subtle organic patches and tiny blade clusters, occasional very tiny cream wildflower petals. Dense attractive restrained painterly texture that remains legible behind chibi characters. Edge-to-edge seamless repeat, no borders, no grids, no paths, no rocks, no large flowers, no trees, no text. Warm cheerful storybook art, avoid saturated neon green, avoid photorealism. Entire image fully opaque."
+    }
+  ],
+  "limits": [
+    "Four shared NPC profession sprites; Korean identity and simulation remain data driven.",
+    "Four player walk poses, rear pose and firing pose; procedural bob and horizontal mirror.",
+    "World and collision continue to use original ground coordinates; existing Blender sources preserved."
+  ]
+}
