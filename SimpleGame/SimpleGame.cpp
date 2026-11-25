@@ -1496,38 +1496,16 @@ namespace
 		}
 
 		float bob = 4.f + sinf(g_WorldTime * 4.f + position.x) * 2.f;
-		screen.z += bob;
 		DrawSoftShadow(screen, 9.f, 3.f);
-		float red = 1.f;
-		float green = 1.f;
-		float blue = 1.f;
-
-		if (loot.coreAbility == CORE_ABILITY_PIERCE)
+		screen.z += bob;
+		if (loot.type == LOOT_CORE)
 		{
-			red = 1.f;
-			green = 0.58f;
-			blue = 0.18f;
+			g_Renderer->DrawSprite(3, static_cast<int>(loot.coreAbility), screen.x, screen.z, 36.f, 36.f);
 		}
-		else if (loot.coreAbility == CORE_ABILITY_STASIS)
+		else
 		{
-			red = 0.32f;
-			green = 0.82f;
-			blue = 1.f;
+			DrawCachedModel(modelName, screen, 1.f, 1.f, 1.f, 1.f, 0.f, 0.f);
 		}
-		else if (loot.coreAbility == CORE_ABILITY_SIPHON)
-		{
-			red = 0.46f;
-			green = 0.94f;
-			blue = 0.48f;
-		}
-		else if (loot.coreAbility == CORE_ABILITY_OVERLOAD)
-		{
-			red = 1.f;
-			green = 0.16f;
-			blue = 0.08f;
-		}
-
-		DrawCachedModel(modelName, screen, 1.f, red, green, blue, 0.f, 0.f);
 	}
 
 	void DrawVillageProp(const Actor& actor, Vec2 position)
@@ -1629,20 +1607,9 @@ namespace
 			return;
 		}
 		Vec2 p = WorldToScreen(position.x, position.z);
-		float pulse = 9.f + sinf(g_WorldTime * 5.f + index) * 2.f;
-		g_Renderer->DrawSolidQuad(p.x,
-		                          p.z + 25.f + pulse,
-		                          p.x + pulse,
-		                          p.z + 25.f,
-		                          p.x,
-		                          p.z + 25.f - pulse,
-		                          p.x - pulse,
-		                          p.z + 25.f,
-		                          0.75f,
-		                          0.12f,
-		                          0.18f,
-		                          0.9f);
-		g_Renderer->DrawSolidRect(p.x, p.z + 25.f, 3.f, 3.f, 1.f, 0.65f, 0.35f, 1.f);
+		DrawSoftShadow(p, 10.f, 3.f);
+		float hover = 5.f + sinf(g_WorldTime * 3.f + index) * 2.f;
+		g_Renderer->DrawSprite(3, 0, p.x, p.z + hover, 38.f, 38.f);
 	}
 
 	void DrawQuestMarker(Vec2 worldPosition)
@@ -2260,6 +2227,14 @@ namespace
 				                          0.18f,
 				                          1.f);
 			}
+			g_Renderer->DrawSprite(3,
+			                       static_cast<int>(ability),
+			                       x + 44.f - g_WindowWidth * 0.5f,
+			                       g_WindowHeight * 0.5f - bottom - 35.f,
+			                       30.f,
+			                       30.f,
+			                       false,
+			                       g_UnlockedCoreAbilities[ability] ? 1.f : 0.35f);
 			UiText(x + 8.f, bottom + 8.f, std::to_wstring(i + 1), 0.47f, 0.43f, 0.34f);
 			UiText(x + 10.f,
 			       bottom + 36.f,
@@ -2379,7 +2354,7 @@ namespace
 				image << "P6\n" << g_WindowWidth << " " << g_WindowHeight << "\n255\n";
 				image.write(reinterpret_cast<const char*>(pixels.data()), pixels.size());
 				GLenum error = glGetError();
-				std::cout << "\n[smoke] gl_error=" << error << " sprite_atlases=3"
+				std::cout << "\n[smoke] gl_error=" << error << " art_textures=4"
 				          << " npcs=" << g_World.npcs.size() << " mobs=" << g_Enemies.size() << std::endl;
 				glutLeaveMainLoop();
 			}

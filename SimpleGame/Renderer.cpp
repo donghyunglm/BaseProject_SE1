@@ -27,7 +27,7 @@ Renderer::Renderer(int windowSizeX, int windowSizeY)
 
 Renderer::~Renderer()
 {
-	glDeleteTextures(3, m_ArtTextures);
+	glDeleteTextures(4, m_ArtTextures);
 	if (m_ArtVerticesVBO != 0)
 	{
 		glDeleteBuffers(1, &m_ArtVerticesVBO);
@@ -98,14 +98,15 @@ bool Renderer::LoadFrontierArt()
 {
 	const wchar_t* paths[] = {L"Assets/Frontier2D/characters.png",
 	                          L"Assets/Frontier2D/environment.png",
-	                          L"Assets/Frontier2D/meadow.png"};
+	                          L"Assets/Frontier2D/meadow.png",
+	                          L"Assets/Frontier2D/cores.png"};
 	HRESULT comResult = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if (FAILED(comResult) && comResult != RPC_E_CHANGED_MODE)
 	{
 		return false;
 	}
 	bool loaded = true;
-	for (int index = 0; index < 3 && loaded; ++index)
+	for (int index = 0; index < 4 && loaded; ++index)
 	{
 		IWICImagingFactory* factory = NULL;
 		IWICBitmapDecoder* decoder = NULL;
@@ -146,7 +147,7 @@ bool Renderer::LoadFrontierArt()
 			result = converter->CopyPixels(NULL, width * 4, static_cast<UINT>(pixels.size()), pixels.data());
 			if (SUCCEEDED(result))
 			{
-				if (index < 2)
+				if (index != 2)
 				{
 					for (int cell = 0; cell < 16; ++cell)
 					{
@@ -212,7 +213,7 @@ bool Renderer::LoadFrontierArt()
 void Renderer::DrawSprite(
     int atlas, int frame, float x, float y, float width, float height, bool mirror, float alpha, float flash)
 {
-	if (atlas < 0 || atlas > 1 || frame < 0 || frame >= 16 || m_ArtTextures[atlas] == 0)
+	if (atlas < 0 || atlas == 2 || atlas > 3 || frame < 0 || frame >= 16 || m_ArtTextures[atlas] == 0)
 	{
 		return;
 	}
