@@ -20,6 +20,8 @@
 #include "WorldSimulation.h"
 #include "FontRenderer.h"
 #include "TacticalMap.h"
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
 
 namespace
 {
@@ -70,6 +72,7 @@ namespace
 	{
 		ENEMY_ATTACK_READY,
 		ENEMY_ATTACK_WINDUP,
+		ENEMY_ATTACK_LEAP,
 		ENEMY_ATTACK_RECOVERY
 	};
 
@@ -85,6 +88,11 @@ namespace
 
 	struct Enemy
 	{
+		float pushTime = 0.f;
+		Vec2 pushDirection{};
+		float fieldTime = 0.f;
+		Vec2 fieldCenter{};
+		Vec2 leapStart{};
 		float respawnTimer = 0.f;
 		float yaw = 0.f;
 		bool moving = false;
@@ -214,6 +222,28 @@ namespace
 	Vec2 g_DodgeDirection = {0.f, 0.f};
 	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 5.2f};
 	int g_CombatCoreCount = 0;
+
+	struct SkillEffect
+	{
+		Actor* actor = nullptr;
+		float remaining = 0.f;
+		float pulse = 0.f;
+		Vec2 end{};
+		size_t target = 0;
+	};
+
+	SkillEffect g_Skills[CORE_ABILITY_COUNT];
+	float g_SkillCooldown[CORE_ABILITY_COUNT]{};
+	float g_PlayerSlow = 0.f;
+	const wchar_t* SKILL_NAMES[] = {L"코어 미장착", L"관통 사격", L"정지장", L"흡수 연결", L"충격파"};
+	const float FIELD_RADIUS = 2.f;
+	const float LEAP_TIME = 0.52f;
+
+	void CombatSound(const wchar_t* path)
+	{
+		PlaySoundW(path, nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+	}
+
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
 	bool g_UnlockedCoreAbilities[CORE_ABILITY_COUNT] = {true, false, false, false, false};
 	bool g_BossDefeated = false;
@@ -713,6 +743,12 @@ namespace
 			actor->SetActive(false);
 			g_ProjectileActors.push_back(actor);
 		}
+		for (int i = 1; i < CORE_ABILITY_COUNT; ++i)
+		{
+			g_Skills[i].actor =
+			    CreateIndexedActor("CoreSkill", i, ACTOR_CORE_SKILL, g_ProjectileRoot, PLAYER_START, "");
+			g_Skills[i].actor->SetActive(false);
+		}
 		g_PlayerActor = CreatePlacedActor("Player", ACTOR_PLAYER, root, PLAYER_START, "human_guard");
 		g_PlayerVelocity = {0.f, 0.f};
 		g_CameraPosition = PLAYER_START;
@@ -864,6 +900,8 @@ namespace
 		enemy->attackState = ENEMY_ATTACK_READY;
 		enemy->attackStateTimer = 0.f;
 		enemy->attackCooldown = 0.f;
+		enemy->fieldTime = 0.f;
+		enemy->pushTime = 0.f;
 		enemy->slowTimer = 0.f;
 		enemy->hitFlash = 0.f;
 		enemy->damageTextTimer = 0.f;
@@ -929,6 +967,18 @@ namespace
 			enemy.spawnPosition = {spawn.position.x, spawn.position.z};
 			enemy.home = enemy.spawnPosition;
 			EnemyArchetype archetype = i == 3 ? ENEMY_ALPHA : static_cast<EnemyArchetype>(i % 3);
+			if (i == 1 || i == 2)
+			{
+				Vec2 point = CORE_POSITIONS[i == 1 ? 0 : 2];
+				if (IsGroundPositionWalkable(point) && !IsInsideProtectedArea(point))
+				{
+					enemy.spawnPosition = point;
+					enemy.home = point;
+					archetype = i == 1 ? ENEMY_SPITTER : ENEMY_STALKER;
+					g_World.spawns[i].position = WorldPoint(point.x, point.z);
+					g_World.spawns[i].temperament = "dangerous";
+				}
+			}
 			ConfigureEnemy(&enemy, archetype);
 			enemy.scale = archetype == ENEMY_ALPHA ? 1.35f : RandomRange(0.88f, 1.05f);
 			g_Enemies.push_back(enemy);
@@ -1375,6 +1425,58 @@ namespace
 		DrawCachedModel(player ? "player" : "villager", screen, 1.f, red, green, blue, animation, 0.f);
 	}
 
+	void DrawField(Vec2 center, float radius, bool hostile)
+	{
+		Vec2 p = WorldToScreen(center.x, center.z);
+		float width = radius * TILE_HALF_WIDTH * 1.4142f;
+		float red = hostile ? 0.65f : 0.12f;
+		g_Renderer->DrawEllipse(p.x, p.z, width, width * 0.5f, red, 0.78f, 1.f, 0.24f, 40);
+		for (int i = 0; i < 12; ++i)
+		{
+			float angle = i * 0.523599f + g_WorldTime;
+			g_Renderer->DrawEllipse(p.x + cosf(angle) * width,
+			                        p.z + sinf(angle) * width * 0.5f,
+			                        2.f,
+			                        1.5f,
+			                        red,
+			                        0.92f,
+			                        1.f,
+			                        0.9f,
+			                        8);
+		}
+	}
+
+	void DrawSkill(CoreAbility ability, Vec2 position)
+	{
+		const SkillEffect& effect = g_Skills[ability];
+		if (ability == CORE_ABILITY_STASIS)
+		{
+			DrawField(position, effect.remaining > 2.f ? 0.35f : FIELD_RADIUS, false);
+			return;
+		}
+		if (ability == CORE_ABILITY_OVERLOAD)
+		{
+			DrawField(position, 4.f * (1.f - effect.remaining / 0.35f), true);
+			return;
+		}
+		Vec2 a = WorldToScreen(position.x, position.z);
+		Vec2 b = WorldToScreen(effect.end.x, effect.end.z);
+		Vec2 normal = Normalize({a.z - b.z, b.x - a.x});
+		float red = ability == CORE_ABILITY_PIERCE ? 1.f : 0.25f;
+		g_Renderer->DrawSolidQuad(a.x + normal.x * 3,
+		                          a.z + 20 + normal.z * 3,
+		                          b.x + normal.x,
+		                          b.z + 20 + normal.z,
+		                          b.x - normal.x,
+		                          b.z + 20 - normal.z,
+		                          a.x - normal.x * 3,
+		                          a.z + 20 - normal.z * 3,
+		                          red,
+		                          0.9f,
+		                          0.4f,
+		                          0.92f);
+	}
+
 	void DrawEnemy(const Enemy& enemy, Vec2 position, float scale, const Actor& actor)
 	{
 		Vec2 screen = WorldToScreen(position.x, position.z);
@@ -1445,6 +1547,10 @@ namespace
 			                        28);
 		}
 
+		if (enemy.fieldTime > 0.f)
+		{
+			DrawField(enemy.fieldCenter, FIELD_RADIUS, true);
+		}
 		float stride = sinf(g_WorldTime * 8.f + enemy.home.x);
 
 		DrawSoftShadow(screen, 18.f * scale, 5.f * scale);
@@ -1455,7 +1561,18 @@ namespace
 			frame = 15;
 		}
 		float size = boss ? 150.f : 86.f;
+		if (enemy.hitFlash > 0.f)
+		{
+			float impact = enemy.hitFlash / 0.14f;
+			screen.x += sinf(impact * 8.f) * impact * 4.f;
+			g_Renderer->DrawEllipse(
+			    screen.x, screen.z + size * 0.35f, 12.f * impact, 4.f, 1.f, 0.83f, 0.48f, impact, 12);
+		}
 		float bounce = enemy.moving ? fabsf(stride) * 4.f : sinf(g_WorldTime * 2.f + enemy.home.x) * 1.2f;
+		if (enemy.attackState == ENEMY_ATTACK_LEAP)
+		{
+			bounce += 42.f * sinf(3.14159f * enemy.attackStateTimer / LEAP_TIME);
+		}
 		g_Renderer->DrawSprite(0,
 		                       frame,
 		                       screen.x,
@@ -1659,6 +1776,7 @@ namespace
 			return DRAW_CATEGORY_CHARACTER;
 		case ACTOR_ENEMY:
 			return DRAW_CATEGORY_ENEMY;
+		case ACTOR_CORE_SKILL:
 		case ACTOR_PROJECTILE:
 			return DRAW_CATEGORY_EFFECT;
 		case ACTOR_LOOT:
@@ -1688,6 +1806,7 @@ namespace
 			return PERFORMANCE_STAGE_CHARACTER_RENDER;
 		case ACTOR_ENEMY:
 			return PERFORMANCE_STAGE_ENEMY_RENDER;
+		case ACTOR_CORE_SKILL:
 		case ACTOR_PROJECTILE:
 			return PERFORMANCE_STAGE_EFFECT_RENDER;
 		case ACTOR_LOOT:
@@ -1866,6 +1985,10 @@ namespace
 			{
 				DrawEnemy(g_Enemies[dataIndex], position, transform.scale, actor);
 			}
+			break;
+
+		case ACTOR_CORE_SKILL:
+			DrawSkill(static_cast<CoreAbility>(dataIndex), position);
 			break;
 
 		case ACTOR_PROJECTILE:
@@ -2245,7 +2368,17 @@ namespace
 		}
 		UiPanel(static_cast<float>(g_WindowWidth) - 286.f, bottom, 268.f, 74.f);
 		UiText(static_cast<float>(g_WindowWidth) - 274.f, bottom + 10.f, L"Space 사격    Q 회피");
-		UiText(static_cast<float>(g_WindowWidth) - 274.f, bottom + 39.f, L"R 걷기/뛰기  J 점프");
+		UiText(static_cast<float>(g_WindowWidth) - 274.f,
+		       bottom + 39.f,
+		       g_SelectedCoreAbility == CORE_ABILITY_NONE
+		           ? L"F · 전투 코어 필요"
+		           : std::wstring(L"F · ") + SKILL_NAMES[g_SelectedCoreAbility] +
+		                 (g_SkillCooldown[g_SelectedCoreAbility] > 0.f
+		                      ? L"  " +
+		                            std::to_wstring(
+		                                static_cast<int>(ceilf(g_SkillCooldown[g_SelectedCoreAbility]))) +
+		                            L"초"
+		                      : L"  준비"));
 		UiText(22.f,
 		       static_cast<float>(g_WindowHeight) - 28.f,
 		       L"WASD 이동   E 상호작용   1~4 코어 교체   T 보스 추적   M 지도   ESC 종료",
@@ -2486,12 +2619,19 @@ namespace
 			return;
 		}
 
+		bool exposedSpitter = enemy.archetype == ENEMY_SPITTER && enemy.attackState == ENEMY_ATTACK_RECOVERY;
 		bool exposedBulwark = enemy.archetype == ENEMY_BULWARK && enemy.attackState == ENEMY_ATTACK_WINDUP;
 		if (enemy.archetype == ENEMY_BULWARK)
 		{
 			damage *= exposedBulwark ? 1.65f : 0.48f;
 		}
 
+		if (exposedSpitter)
+		{
+			damage *= 1.65f;
+		}
+		CombatSound(exposedSpitter || exposedBulwark ? L"Assets/Audio/breach.wav"
+		                                             : L"Assets/Audio/impact.wav");
 		if (coreAbility == CORE_ABILITY_STASIS)
 		{
 			enemy.slowTimer = std::max(enemy.slowTimer, 2.7f);
@@ -2624,6 +2764,7 @@ namespace
 
 		if (SpawnProjectile())
 		{
+			CombatSound(L"Assets/Audio/shot.wav");
 			g_AttackCooldown = g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 0.72f : 0.34f;
 			g_AttackEffectTimer = 0.12f;
 			g_PlayerAttackStart = g_WorldTime;
@@ -2765,8 +2906,8 @@ namespace
 
 				if (newlyUnlocked)
 				{
-					SetMessage(std::wstring(GetCoreAbilityName(loot.coreAbility)) +
-					               L" 획득. 자동 장착되었으며 숫자 키로 다시 선택할 수 있습니다.",
+					SetMessage(std::wstring(GetCoreAbilityName(loot.coreAbility)) + L" 획득 · F " +
+					               SKILL_NAMES[loot.coreAbility],
 					           6.f);
 				}
 				else
@@ -2946,13 +3087,16 @@ namespace
 		switch (enemy->archetype)
 		{
 		case ENEMY_STALKER:
-			if (Distance(enemyPosition, playerPosition) <= 1.45f)
+			if (Distance(enemyPosition, playerPosition) <= 1.45f &&
+			    Distance(enemy->attackTarget, playerPosition) <= 0.95f)
 			{
 				DamagePlayer(9.f, L"추적형 짐승의 발톱에 맞았습니다.");
 			}
 			break;
 
 		case ENEMY_SPITTER:
+			enemy->fieldCenter = enemy->attackTarget;
+			enemy->fieldTime = 2.f;
 			if (Distance(enemy->attackTarget, playerPosition) <= 1.05f)
 			{
 				DamagePlayer(11.f, L"포격형 짐승의 오염탄에 맞았습니다.");
@@ -2967,12 +3111,6 @@ namespace
 			break;
 
 		case ENEMY_ALPHA:
-			if (IsGroundPositionWalkable(enemy->attackTarget) && !IsInsideProtectedArea(enemy->attackTarget))
-			{
-				SetActorPosition(g_EnemyActors[enemyIndex], enemy->attackTarget);
-				enemyPosition = enemy->attackTarget;
-			}
-
 			if (Distance(enemyPosition, playerPosition) <= 1.85f)
 			{
 				DamagePlayer(21.f, L"봉인 수호기 A-03의 도약 공격에 맞았습니다.");
@@ -2982,6 +3120,125 @@ namespace
 
 		enemy->attackState = ENEMY_ATTACK_RECOVERY;
 		enemy->attackStateTimer = GetEnemyRecoveryTime(enemy->archetype);
+	}
+
+	void CastCoreSkill()
+	{
+		CoreAbility ability = g_SelectedCoreAbility;
+		if (ability == CORE_ABILITY_NONE || !g_UnlockedCoreAbilities[ability] ||
+		    g_SkillCooldown[ability] > 0.f || g_DodgeTimer > 0.f)
+		{
+			return;
+		}
+
+		Vec2 origin = GetActorPosition(g_PlayerActor);
+		Vec2 facing = Normalize(g_PlayerFacing);
+		SkillEffect& effect = g_Skills[ability];
+		float range = ability == CORE_ABILITY_STASIS ? 5.f : 10.f;
+		effect.end = {origin.x + facing.x * range, origin.z + facing.z * range};
+		effect.target = g_Enemies.size();
+		float nearest = 4.f;
+		for (size_t i = 0; i < g_Enemies.size(); ++i)
+		{
+			if (!g_Enemies[i].alive)
+			{
+				continue;
+			}
+			Vec2 position = GetActorPosition(g_EnemyActors[i]);
+			float distance = Distance(origin, position);
+			float hit = 0.f;
+			if (ability == CORE_ABILITY_STASIS &&
+			    FindSegmentCircleHitFraction(origin, effect.end, position, 0.8f, &hit))
+			{
+				effect.end = {origin.x + (effect.end.x - origin.x) * hit,
+				              origin.z + (effect.end.z - origin.z) * hit};
+			}
+			if (ability == CORE_ABILITY_PIERCE &&
+			    FindSegmentCircleHitFraction(origin, effect.end, position, 0.85f, &hit))
+			{
+				DamageEnemy(i, g_PlayerStats.attackPower * 1.7f, CORE_ABILITY_NONE);
+			}
+			if (ability == CORE_ABILITY_SIPHON && distance <= nearest)
+			{
+				nearest = distance;
+				effect.target = i;
+				effect.end = position;
+			}
+			if (ability == CORE_ABILITY_OVERLOAD && distance <= 4.f)
+			{
+				DamageEnemy(i, g_PlayerStats.attackPower * 1.5f, CORE_ABILITY_NONE);
+				g_Enemies[i].pushDirection = Normalize({position.x - origin.x, position.z - origin.z});
+				g_Enemies[i].pushTime = 0.20f;
+			}
+		}
+		if (ability == CORE_ABILITY_SIPHON && effect.target == g_Enemies.size())
+		{
+			SetMessage(L"흡수 연결 · 4m 안에 대상이 필요합니다.", 2.f);
+			return;
+		}
+		const float duration[] = {0.f, 0.22f, 2.25f, 1.6f, 0.35f};
+		const float cooldown[] = {0.f, 3.f, 5.f, 6.f, 8.f};
+		effect.remaining = duration[ability];
+		effect.pulse = 0.f;
+		g_SkillCooldown[ability] = cooldown[ability];
+		SetActorPosition(effect.actor, origin);
+		effect.actor->SetActive(true);
+		CombatSound(L"Assets/Audio/skill.wav");
+	}
+
+	void UpdateCoreSkills(float dt)
+	{
+		Vec2 player = GetActorPosition(g_PlayerActor);
+		g_PlayerSlow = std::max(0.f, g_PlayerSlow - dt);
+		for (int i = 1; i < CORE_ABILITY_COUNT; ++i)
+		{
+			g_SkillCooldown[i] = std::max(0.f, g_SkillCooldown[i] - dt);
+			SkillEffect& effect = g_Skills[i];
+			if (effect.remaining <= 0.f)
+			{
+				continue;
+			}
+			float before = effect.remaining;
+			effect.remaining = std::max(0.f, before - dt);
+			if (i == CORE_ABILITY_STASIS)
+			{
+				Vec2 current = GetActorPosition(effect.actor);
+				float blend = before > 2.f ? std::min(1.f, dt / (before - 2.f)) : 1.f;
+				SetActorPosition(effect.actor,
+				                 {current.x + (effect.end.x - current.x) * blend,
+				                  current.z + (effect.end.z - current.z) * blend});
+				if (effect.remaining <= 2.f)
+				{
+					for (size_t j = 0; j < g_Enemies.size(); ++j)
+					{
+						if (g_Enemies[j].alive &&
+						    Distance(GetActorPosition(g_EnemyActors[j]), effect.end) <= FIELD_RADIUS)
+						{
+							g_Enemies[j].slowTimer = std::max(g_Enemies[j].slowTimer, 0.18f);
+						}
+					}
+				}
+			}
+			if (i == CORE_ABILITY_SIPHON)
+			{
+				effect.end = GetActorPosition(g_EnemyActors[effect.target]);
+				SetActorPosition(effect.actor, player);
+				if (!g_Enemies[effect.target].alive || Distance(player, effect.end) > 4.f)
+				{
+					effect.remaining = 0.f;
+				}
+				else
+				{
+					effect.pulse -= dt;
+					if (effect.pulse <= 0.f)
+					{
+						DamageEnemy(effect.target, g_PlayerStats.attackPower * 0.35f, CORE_ABILITY_SIPHON);
+						effect.pulse += 0.5f;
+					}
+				}
+			}
+			effect.actor->SetActive(effect.remaining > 0.f);
+		}
 	}
 
 	void UpdateEnemies(float deltaTime)
@@ -3040,6 +3297,19 @@ namespace
 				continue;
 			}
 			Vec2 current = GetActorPosition(g_EnemyActors[index]);
+			if (enemy.pushTime > 0.f)
+			{
+				float step = std::min(enemy.pushTime, deltaTime);
+				MoveEnemy(index, enemy.pushDirection, 8.f, step);
+				enemy.pushTime -= step;
+				continue;
+			}
+			enemy.fieldTime = std::max(0.f, enemy.fieldTime - deltaTime);
+			if (enemy.fieldTime > 0.f && Distance(enemy.fieldCenter, playerPosition) <= FIELD_RADIUS &&
+			    g_DodgeTimer <= 0.f)
+			{
+				g_PlayerSlow = 0.16f;
+			}
 			float playerDistance = Distance(current, playerPosition);
 			if (playerDistance > 35.f)
 			{
@@ -3077,9 +3347,30 @@ namespace
 			{
 				enemy.attackStateTimer -= deltaTime * timeScale;
 
+				if (enemy.attackState == ENEMY_ATTACK_LEAP)
+				{
+					float t = 1.f - std::max(0.f, enemy.attackStateTimer) / LEAP_TIME;
+					Vec2 next = {enemy.leapStart.x + (enemy.attackTarget.x - enemy.leapStart.x) * t,
+					             enemy.leapStart.z + (enemy.attackTarget.z - enemy.leapStart.z) * t};
+					if (IsGroundPositionWalkable(next) && !IsInsideProtectedArea(next))
+					{
+						SetActorPosition(g_EnemyActors[index], next);
+					}
+					else
+					{
+						enemy.attackStateTimer = 0.f;
+					}
+				}
 				if (enemy.attackStateTimer <= 0.f)
 				{
-					if (enemy.attackState == ENEMY_ATTACK_WINDUP)
+					if (enemy.attackState == ENEMY_ATTACK_WINDUP && enemy.archetype == ENEMY_ALPHA)
+					{
+						enemy.attackState = ENEMY_ATTACK_LEAP;
+						enemy.leapStart = current;
+						enemy.attackStateTimer = LEAP_TIME;
+					}
+					else if (enemy.attackState == ENEMY_ATTACK_WINDUP ||
+					         enemy.attackState == ENEMY_ATTACK_LEAP)
 					{
 						ResolveEnemyAttack(index, &enemy, playerPosition);
 					}
@@ -3513,6 +3804,7 @@ namespace
 
 		{
 			ScopedPerformanceStage enemyAiStage(g_PerformanceProfiler, PERFORMANCE_STAGE_ENEMY_AI);
+			UpdateCoreSkills(deltaTime);
 			UpdateEnemies(deltaTime);
 		}
 
@@ -3552,7 +3844,8 @@ namespace
 		}
 		else
 		{
-			float movementSpeed = g_WalkMode ? 1.6f : g_PlayerStats.moveSpeed;
+			float movementSpeed =
+			    (g_WalkMode ? 1.6f : g_PlayerStats.moveSpeed) * (g_PlayerSlow > 0.f ? 0.5f : 1.f);
 			Vec2 targetVelocity = {direction.x * movementSpeed, direction.z * movementSpeed};
 			float response = inputLength > 0.f ? PLAYER_ACCELERATION_RESPONSE : PLAYER_DECELERATION_RESPONSE;
 			float velocityBlend = 1.f - expf(-response * deltaTime);
@@ -3658,6 +3951,10 @@ namespace
 		if (g_ShowWorldMap && key != 'm' && key != 't')
 		{
 			return;
+		}
+		if (key == 'f' && !g_KeyDown[key])
+		{
+			CastCoreSkill();
 		}
 		if (key == 'e' && !g_KeyDown[key] && !g_ShowWorldMap)
 		{
@@ -3810,7 +4107,8 @@ namespace
 		g_ShowWorldMap = true;
 		g_AttackRequested = false;
 		KeyDown(' ', 0, 0);
-		bool pausedInput = !g_AttackRequested;
+		KeyDown('f', 0, 0);
+		bool pausedInput = !g_AttackRequested && g_SkillCooldown[CORE_ABILITY_STASIS] == 0.f;
 		MapMouseWheel(0, 1, 0, 0);
 		bool controls = g_MapZoom > 1.f && pausedInput;
 		MapMouseButton(GLUT_LEFT_BUTTON, GLUT_DOWN, 400, 300);
@@ -3820,11 +4118,49 @@ namespace
 		g_ShowWorldMap = false;
 		g_MapFocus = {0.f, 0.f};
 		g_MapZoom = 1.f;
+		Vec2 testOrigin = GetActorPosition(g_PlayerActor);
+		Enemy savedEnemy = g_Enemies[1];
+		Vec2 savedPosition = GetActorPosition(g_EnemyActors[1]);
+		float savedHealth = g_PlayerStats.health;
+		g_PlayerFacing = {1.f, 0.f};
+		SetActorPosition(g_EnemyActors[1], {testOrigin.x + 2.f, testOrigin.z});
+		bool skills = true;
+		for (int i = 1; i < CORE_ABILITY_COUNT; ++i)
+		{
+			g_SelectedCoreAbility = static_cast<CoreAbility>(i);
+			g_UnlockedCoreAbilities[i] = true;
+			g_Enemies[1].health = 500.f;
+			CastCoreSkill();
+			float firstCooldown = g_SkillCooldown[i];
+			CastCoreSkill();
+			skills = skills && firstCooldown > 0.f && firstCooldown == g_SkillCooldown[i];
+			UpdateCoreSkills(0.26f);
+			if (i == CORE_ABILITY_STASIS)
+			{
+				skills = skills && g_Enemies[1].slowTimer > 0.f;
+			}
+			else
+			{
+				skills = skills && g_Enemies[1].health < 500.f;
+			}
+			g_UnlockedCoreAbilities[i] = false;
+			g_Skills[i].remaining = 0.f;
+			g_Skills[i].actor->SetActive(false);
+		}
+		for (float& cooldown : g_SkillCooldown)
+		{
+			cooldown = 0.f;
+		}
+		g_SelectedCoreAbility = CORE_ABILITY_NONE;
+		g_Enemies[1] = savedEnemy;
+		SetActorPosition(g_EnemyActors[1], savedPosition);
+		g_PlayerStats.health = savedHealth;
 		bool font = g_FontRenderer.Measure(L"한글ABC", 18) > g_FontRenderer.Measure(L"ABC", 18);
 		std::cout << "[smoke] death=" << died << " respawn=" << respawned
 		          << " projectile_hit=" << projectileHit << " tutorial_chain=" << quest
 		          << " quest_navigation=" << navigation << " live_boss_tracking=" << tracking
-		          << " map_controls=" << controls << " korean_font=" << font << std::endl;
+		          << " active_skills=" << skills << " map_controls=" << controls << " korean_font=" << font
+		          << std::endl;
 		g_Quest = QUEST_MEET_ARCHIVIST;
 		g_CoreCount = 0;
 		for (int core = 0; core < 3; ++core)
@@ -3837,7 +4173,8 @@ namespace
 		SetActorPosition(g_PlayerActor, PLAYER_START);
 		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
-		return died && respawned && projectileHit && quest && navigation && tracking && controls && font;
+		return died && respawned && projectileHit && quest && navigation && tracking && controls && font &&
+		       skills;
 	}
 
 	void Reshape(int width, int height)
