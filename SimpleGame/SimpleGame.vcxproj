@@ -163,6 +163,8 @@
     <ClInclude Include="JsonData.h" />
     <ClInclude Include="MeshAssets.h" />
     <ClInclude Include="WorldSimulation.h" />
+    <ClInclude Include="FontRenderer.h" />
+    <ClInclude Include="TacticalMap.h" />
     <ClInclude Include="Renderer.h" />
 	<ClInclude Include="ModelCache.h" />
 	<ClInclude Include="MonitoringServer.h" />
@@ -175,6 +177,8 @@
 	<ClCompile Include="Actor.cpp" />
     <ClCompile Include="MeshAssets.cpp" />
     <ClCompile Include="WorldSimulation.cpp" />
+    <ClCompile Include="FontRenderer.cpp" />
+    <ClCompile Include="TacticalMap.cpp" />
     <ClCompile Include="Renderer.cpp" />
 	<ClCompile Include="ModelCache.cpp" />
 	<ClCompile Include="MonitoringServer.cpp" />
@@ -199,6 +203,9 @@
     <None Include="Assets\Frontier2D\environment.png" />
     <None Include="Assets\Frontier2D\meadow.png" />
     <None Include="Assets\Frontier2D\manifest.json" />
+    <None Include="Assets\Fonts\Pretendard-Regular.otf" />
+    <None Include="Assets\Fonts\Pretendard-Bold.otf" />
+    <None Include="Assets\Fonts\OFL-Pretendard.txt" />
     <None Include="Shaders\SkinnedMesh.vs" />
     <None Include="Shaders\SkinnedMesh.fs" />
 	<None Include="Shaders\Effect.vs" />

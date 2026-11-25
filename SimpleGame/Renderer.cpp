@@ -28,6 +28,10 @@ Renderer::Renderer(int windowSizeX, int windowSizeY)
 Renderer::~Renderer()
 {
 	glDeleteTextures(3, m_ArtTextures);
+	if (m_ArtVerticesVBO != 0)
+	{
+		glDeleteBuffers(1, &m_ArtVerticesVBO);
+	}
 	if (m_SpriteShader != 0)
 	{
 		glDeleteProgram(m_SpriteShader);
@@ -81,6 +85,7 @@ void Renderer::Initialize(int windowSizeX, int windowSizeY)
 	m_EffectShader = CompileShaders("./Shaders/Effect.vs", "./Shaders/Effect.fs");
 	m_SpriteShader = CompileShaders("./Shaders/Sprite.vs", "./Shaders/Sprite.fs");
 	m_MeadowShader = CompileShaders("./Shaders/Effect.vs", "./Shaders/Meadow.fs");
+	glGenBuffers(1, &m_ArtVerticesVBO);
 	CreateVertexBufferObjects();
 	bool framebufferReady = CreateSceneFramebuffer();
 	InitializeGpuTiming();
@@ -216,6 +221,7 @@ void Renderer::DrawSprite(
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, m_ArtTextures[atlas]);
 	glUniform1i(glGetUniformLocation(m_SpriteShader, "u_Atlas"), 0);
+	glUniform1i(glGetUniformLocation(m_SpriteShader, "u_Monochrome"), 0);
 	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Center"),
 	            2.f * x / m_WindowSizeX,
 	            2.f * (y + height * (m_SpriteBaselines[atlas][frame] - 0.5f)) / m_WindowSizeY);
@@ -267,6 +273,40 @@ void Renderer::DrawMeadow(float cameraX, float cameraZ, float time, const float*
 	glVertexAttribPointer(
 	    uv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, reinterpret_cast<void*>(sizeof(float) * 2));
 	IssueDrawArrays(GL_TRIANGLES, 0, 6);
+	glDisableVertexAttribArray(position);
+	glDisableVertexAttribArray(uv);
+}
+
+void Renderer::DrawTexturedTriangles(unsigned int texture,
+                                     const float* vertices,
+                                     int vertexCount,
+                                     float red,
+                                     float green,
+                                     float blue,
+                                     bool monochrome)
+{
+	glDisable(GL_DEPTH_TEST);
+	glUseProgram(m_SpriteShader);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glUniform1i(glGetUniformLocation(m_SpriteShader, "u_Atlas"), 0);
+	glUniform1i(glGetUniformLocation(m_SpriteShader, "u_Monochrome"), monochrome ? 1 : 0);
+	glUniform3f(glGetUniformLocation(m_SpriteShader, "u_Color"), red, green, blue);
+	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Center"), 0.f, 0.f);
+	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Size"), 1.f, 1.f);
+	glUniform4f(glGetUniformLocation(m_SpriteShader, "u_UvRect"), 0.f, 0.f, 1.f, 1.f);
+	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Alpha"), 1.f);
+	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Flash"), 0.f);
+	int position = glGetAttribLocation(m_SpriteShader, "a_Position");
+	int uv = glGetAttribLocation(m_SpriteShader, "a_TexCoord");
+	glBindBuffer(GL_ARRAY_BUFFER, m_ArtVerticesVBO);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vertexCount * 4, vertices, GL_STREAM_DRAW);
+	glEnableVertexAttribArray(position);
+	glEnableVertexAttribArray(uv);
+	glVertexAttribPointer(position, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, NULL);
+	glVertexAttribPointer(
+	    uv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, reinterpret_cast<void*>(sizeof(float) * 2));
+	IssueDrawArrays(GL_TRIANGLES, 0, vertexCount);
 	glDisableVertexAttribArray(position);
 	glDisableVertexAttribArray(uv);
 }

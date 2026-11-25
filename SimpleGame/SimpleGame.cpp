@@ -18,6 +18,8 @@
 #include "SceneGraph.h"
 #include "MeshAssets.h"
 #include "WorldSimulation.h"
+#include "FontRenderer.h"
+#include "TacticalMap.h"
 
 namespace
 {
@@ -156,6 +158,12 @@ namespace
 	ModelCache g_ModelCache;
 	MeshAssets g_MeshAssets;
 	WorldSimulation g_World;
+	FontRenderer g_FontRenderer;
+	TacticalMap g_TacticalMap;
+	float g_MapZoom = 1.f;
+	WorldPoint g_MapFocus;
+	bool g_MapDragging = false;
+	int g_MapMouseX = 0, g_MapMouseY = 0;
 	MonitoringServer g_MonitoringServer;
 	PerformanceProfiler g_PerformanceProfiler;
 	SceneGraph g_SceneGraph;
@@ -166,12 +174,13 @@ namespace
 	int g_TerrainAnchorX = -9999, g_TerrainAnchorZ = -9999;
 	float g_PlayerJumpStart = -100.f;
 	float g_PlayerAttackStart = -100.f;
-	bool g_ShowWorldMap = true;
+	bool g_ShowWorldMap = false;
 	bool g_TrackBoss = false;
 	bool g_ResourceSmokeTest = false;
 	bool g_WildlifeSmokeTest = false;
 	bool g_LakeSmokeTest = false;
 	bool g_SmallSmokeTest = false;
+	bool g_MapSmokeTest = false;
 	int g_ResourceSmokeFrames = 0;
 	Actor* g_WildernessRoot = NULL;
 	Actor* g_ProjectileRoot = NULL;
@@ -219,14 +228,10 @@ namespace
 	QuestState g_Quest = QUEST_MEET_ARCHIVIST;
 	bool g_CoreCollected[3] = {false, false, false};
 	int g_CoreCount = 0;
-	std::wstring g_Message = L"마을의 기록관 한서윤을 찾으십시오.";
+	std::wstring g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 	float g_MessageTimer = 6.f;
 	float g_MonitoringPublishTimer = 0.f;
 	unsigned long long g_MonitoringSequence = 0;
-	HDC g_FontDC = NULL;
-	HFONT g_Font = NULL;
-	HGDIOBJ g_PreviousFont = NULL;
-	std::map<wchar_t, GLuint> g_GlyphLists;
 
 	Vec2 CORE_POSITIONS[3] = {{4.1f, 3.7f}, {5.5f, 3.0f}, {4.8f, 5.1f}};
 	const Vec2 FIRE_POSITIONS[] = {
@@ -667,6 +672,16 @@ namespace
 		CreatePlacedActor("LakeSurface", ACTOR_LAKE_EFFECT, lakeRoot, {0.f, 0.f}, "lake", -90);
 		g_PurifierActor =
 		    CreatePlacedActor("LakePurifier", ACTOR_PURIFIER, lakeRoot, {-4.f, 0.8f}, "purifier");
+		for (int i = 0; i < 8; ++i)
+		{
+			float angle = i * 3.14159265f / 4.f;
+			CreateIndexedActor("LakeShore",
+			                   i,
+			                   ACTOR_VILLAGE_PROP,
+			                   lakeRoot,
+			                   {cosf(angle) * 3.8f, sinf(angle) * 3.8f},
+			                   i % 3 == 0 ? "shore_reeds" : "shore_rocks");
+		}
 		g_ExchangeActor = CreatePlacedActor("ExchangeTerminal",
 		                                    ACTOR_PURIFIER,
 		                                    villageRoots[0],
@@ -1037,92 +1052,28 @@ namespace
 
 	bool InitializeKoreanFont()
 	{
-		g_FontDC = wglGetCurrentDC();
-		if (g_FontDC == NULL)
-		{
-			return false;
-		}
-		g_Font = CreateFontW(-18,
-		                     0,
-		                     0,
-		                     0,
-		                     FW_MEDIUM,
-		                     FALSE,
-		                     FALSE,
-		                     FALSE,
-		                     HANGUL_CHARSET,
-		                     OUT_TT_PRECIS,
-		                     CLIP_DEFAULT_PRECIS,
-		                     CLEARTYPE_QUALITY,
-		                     DEFAULT_PITCH | FF_DONTCARE,
-		                     L"맑은 고딕");
-		if (g_Font == NULL)
-		{
-			return false;
-		}
-		g_PreviousFont = SelectObject(g_FontDC, g_Font);
-		return true;
+		return g_FontRenderer.Initialize(g_PerformanceProfiler);
 	}
 
 	void DestroyKoreanFont()
 	{
-		for (std::map<wchar_t, GLuint>::iterator it = g_GlyphLists.begin(); it != g_GlyphLists.end(); ++it)
-		{
-			glDeleteLists(it->second, 1);
-		}
-		g_GlyphLists.clear();
-		if (g_FontDC != NULL && g_PreviousFont != NULL)
-		{
-			SelectObject(g_FontDC, g_PreviousFont);
-		}
-		if (g_Font != NULL)
-		{
-			DeleteObject(g_Font);
-		}
-		g_Font = NULL;
+		g_FontRenderer.Shutdown();
 	}
 
-	GLuint GetGlyphList(wchar_t character)
+	void DrawText(
+	    int x, int y, const std::wstring& text, float r, float g, float b, int size = 18, bool bold = false)
 	{
-		std::map<wchar_t, GLuint>::iterator found = g_GlyphLists.find(character);
-		if (found != g_GlyphLists.end())
-		{
-			return found->second;
-		}
-		GLuint list = glGenLists(1);
-		if (list != 0 && wglUseFontBitmapsW(g_FontDC, character, 1, list))
-		{
-			g_GlyphLists[character] = list;
-		}
-		return list;
-	}
-
-	void DrawText(int x, int y, const std::wstring& text, float r, float g, float b)
-	{
-		glUseProgram(0);
-		glDisable(GL_DEPTH_TEST);
-		glMatrixMode(GL_PROJECTION);
-		glPushMatrix();
-		glLoadIdentity();
-		glOrtho(0, g_WindowWidth, 0, g_WindowHeight, -1, 1);
-		glMatrixMode(GL_MODELVIEW);
-		glPushMatrix();
-		glLoadIdentity();
-		glColor3f(r, g, b);
-		glRasterPos2i(x, y);
-		for (size_t i = 0; i < text.size(); ++i)
-		{
-			GLuint glyph = GetGlyphList(text[i]);
-			if (glyph != 0)
-			{
-				glCallList(glyph);
-				g_Renderer->RecordExternalDrawCall();
-			}
-		}
-		glPopMatrix();
-		glMatrixMode(GL_PROJECTION);
-		glPopMatrix();
-		glMatrixMode(GL_MODELVIEW);
+		g_FontRenderer.Draw(*g_Renderer,
+		                    g_WindowWidth,
+		                    g_WindowHeight,
+		                    static_cast<float>(x),
+		                    static_cast<float>(y),
+		                    text,
+		                    r,
+		                    g,
+		                    b,
+		                    size,
+		                    bold);
 	}
 
 	void DrawDiamond(Vec2 center, float r, float g, float b, float a)
@@ -1857,6 +1808,16 @@ namespace
 				frame = 11;
 				size = 122.f;
 			}
+			else if (actor.GetModelName() == "shore_rocks")
+			{
+				frame = 12;
+				size = 62.f;
+			}
+			else if (actor.GetModelName() == "shore_reeds")
+			{
+				frame = 13;
+				size = 65.f;
+			}
 			Vec2 player = WorldToScreen(GetActorPosition(g_PlayerActor).x, GetActorPosition(g_PlayerActor).z);
 			bool obscures = size > 150.f && fabsf(screen.x - player.x) < 58.f && player.z > screen.z &&
 			                player.z < screen.z + size * 0.75f;
@@ -1990,9 +1951,9 @@ namespace
 		case ACTOR_LAKE_EFFECT:
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
-			g_Renderer->DrawEllipse(screen.x, screen.z, 178.f, 63.f, 0.72f, 0.72f, 0.51f, 1.f, 48);
+			g_Renderer->DrawEllipse(screen.x, screen.z, 158.f, 80.f, 0.52f, 0.57f, 0.41f, 1.f, 48);
 			g_Renderer->DrawWaterEffect(
-			    screen.x, screen.z, 340.f, 170.f, g_WorldTime, g_Quest >= QUEST_RETURN_TO_ARCHIVIST);
+			    screen.x, screen.z, 300.f, 150.f, g_WorldTime, g_Quest >= QUEST_RETURN_TO_ARCHIVIST);
 			break;
 		}
 
@@ -2041,10 +2002,18 @@ namespace
 	            const std::wstring& text,
 	            float red = 0.16f,
 	            float green = 0.25f,
-	            float blue = 0.26f)
+	            float blue = 0.26f,
+	            int size = 18,
+	            bool bold = false)
 	{
-		DrawText(
-		    static_cast<int>(left), static_cast<int>(g_WindowHeight - top - 18.f), text, red, green, blue);
+		DrawText(static_cast<int>(left),
+		         static_cast<int>(g_WindowHeight - top - size),
+		         text,
+		         red,
+		         green,
+		         blue,
+		         size,
+		         bold);
 	}
 
 	void UiWrappedText(float left, float top, float width, const std::wstring& text)
@@ -2053,11 +2022,10 @@ namespace
 		for (wchar_t letter : text)
 		{
 			std::wstring candidate = line + letter;
-			SIZE size = {};
-			GetTextExtentPoint32W(g_FontDC, candidate.c_str(), static_cast<int>(candidate.size()), &size);
-			if ((size.cx > width || letter == L'\n') && !line.empty())
+			float measured = g_FontRenderer.Measure(candidate, 17);
+			if ((measured > width || letter == L'\n') && !line.empty())
 			{
-				UiText(left, top, line);
+				UiText(left, top, line, 0.16f, 0.25f, 0.26f, 17);
 				top += 24.f;
 				line.clear();
 			}
@@ -2068,7 +2036,7 @@ namespace
 		}
 		if (!line.empty())
 		{
-			UiText(left, top, line);
+			UiText(left, top, line, 0.16f, 0.25f, 0.26f, 17);
 		}
 	}
 
@@ -2142,7 +2110,7 @@ namespace
 		int region = g_World.TownAt(WorldPoint(player.x, player.z));
 		std::wstring place = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"잊힌 항로 · 외곽 숲";
 		UiPanel(18.f, 18.f, 306.f, 69.f);
-		UiText(34.f, 28.f, L"잔광의 항로  /  AFTERLIGHT", 0.12f, 0.40f, 0.44f);
+		UiText(34.f, 28.f, L"잔광의 항로 / AFTERLIGHT", 0.12f, 0.40f, 0.44f, 22, true);
 		UiText(34.f, 56.f, place);
 
 		Vec2 target;
@@ -2161,7 +2129,7 @@ namespace
 		       0.11f,
 		       0.45f,
 		       0.49f);
-		UiText(34.f, 225.f, L"T 보스 추적 전환   E 대화 / 회수", 0.43f, 0.43f, 0.36f);
+		UiText(34.f, 225.f, L"T 보스 추적 전환   E 대화 / 회수", 0.43f, 0.43f, 0.36f, 15);
 
 		if (tracked && distance > 1.5f)
 		{
@@ -2185,65 +2153,61 @@ namespace
 			                              1.f);
 		}
 
-		if (g_ShowWorldMap)
+		std::vector<MapMarker> mapMarkers;
+		for (const auto& town : g_World.towns)
 		{
-			float left = static_cast<float>(g_WindowWidth) - 286.f;
-			UiPanel(left, 18.f, 268.f, 218.f);
-			UiText(left + 15.f, 29.f, L"거점 지도                 M 접기");
-			float cx = left + 134.f - g_WindowWidth * 0.5f;
-			float cy = g_WindowHeight * 0.5f - 124.f;
-			for (size_t i = 0; i < g_World.towns.size(); ++i)
-			{
-				const auto& town = g_World.towns[i];
-				const auto& next = g_World.towns[(i + 1) % g_World.towns.size()];
-				Vec2 a = MapPosition({town.center.x, town.center.z}, cx, cy);
-				Vec2 b = MapPosition({next.center.x, next.center.z}, cx, cy);
-				Vec2 direction = Normalize({b.x - a.x, b.z - a.z});
-				g_Renderer->DrawSolidQuad(a.x - direction.z,
-				                          a.z + direction.x,
-				                          b.x - direction.z,
-				                          b.z + direction.x,
-				                          b.x + direction.z,
-				                          b.z - direction.x,
-				                          a.x + direction.z,
-				                          a.z - direction.x,
-				                          0.54f,
-				                          0.65f,
-				                          0.59f,
-				                          0.8f);
-			}
-			for (size_t i = 0; i < g_World.towns.size(); ++i)
-			{
-				const auto& town = g_World.towns[i];
-				Vec2 p = MapPosition({town.center.x, town.center.z}, cx, cy);
-				g_Renderer->DrawEllipse(p.x, p.z, 8.f, 6.f, 0.17f, 0.48f, 0.51f, 1.f, 16);
-				DrawText(static_cast<int>(p.x + g_WindowWidth * 0.5f - 4.f),
-				         static_cast<int>(p.z + g_WindowHeight * 0.5f + 10.f),
-				         std::to_wstring(i + 1),
-				         0.17f,
-				         0.28f,
-				         0.29f);
-			}
-			Vec2 lake = MapPosition({g_World.lake.x, g_World.lake.z}, cx, cy);
-			g_Renderer->DrawEllipse(lake.x, lake.z, 8.f, 4.f, 0.25f, 0.72f, 0.85f, 1.f, 20);
-			for (size_t i = 0; i < g_Enemies.size(); ++i)
-			{
-				if (g_Enemies[i].alive && g_Enemies[i].archetype == ENEMY_ALPHA)
-				{
-					Vec2 p = MapPosition(GetActorPosition(g_EnemyActors[i]), cx, cy);
-					g_Renderer->DrawSolidRect(p.x, p.z, 7.f, 7.f, 0.82f, 0.22f, 0.18f, 1.f);
-				}
-			}
-			Vec2 marker = MapPosition(player, cx, cy);
-			g_Renderer->DrawEllipse(marker.x, marker.z, 4.f, 4.f, 1.f, 0.68f, 0.11f, 1.f, 16);
-			if (tracked)
-			{
-				Vec2 p = MapPosition(target, cx, cy);
-				g_Renderer->DrawEllipse(p.x, p.z, 5.f, 5.f, 1.f, 0.77f, 0.23f, 0.65f, 16);
-			}
-			UiText(left + 14.f, 186.f, L"노랑 나 / 목표   빨강 보스");
-			UiText(left + 14.f, 209.f, L"1 잿빛 나루터   2 새벽 초소", 0.41f, 0.44f, 0.38f);
+			MapMarker marker;
+			marker.position = town.center;
+			marker.label = Utf8ToWide(town.name);
+			mapMarkers.push_back(marker);
 		}
+		MapMarker lakeMarker;
+		lakeMarker.position = g_World.lake;
+		lakeMarker.label = L"잿빛 호수";
+		lakeMarker.kind = 1;
+		mapMarkers.push_back(lakeMarker);
+		for (size_t i = 0; i < g_Enemies.size(); ++i)
+		{
+			if (g_Enemies[i].alive && g_Enemies[i].archetype == ENEMY_ALPHA)
+			{
+				Vec2 p = GetActorPosition(g_EnemyActors[i]);
+				MapMarker marker;
+				marker.position = {p.x, p.z};
+				marker.label = L"수호기 A-03";
+				marker.kind = 2;
+				mapMarkers.push_back(marker);
+			}
+		}
+		if (tracked)
+		{
+			MapMarker marker;
+			marker.position = {target.x, target.z};
+			marker.label = targetName;
+			marker.kind = 3;
+			mapMarkers.push_back(marker);
+		}
+		MapMarker playerMarker;
+		playerMarker.position = {player.x, player.z};
+		playerMarker.label = L"현재 위치";
+		playerMarker.kind = 4;
+		mapMarkers.push_back(playerMarker);
+		float mapLeft = static_cast<float>(g_WindowWidth) - 286.f;
+		UiPanel(mapLeft, 18.f, 268.f, 218.f);
+		UiText(mapLeft + 14.f, 28.f, L"주변 탐색", 0.12f, 0.34f, 0.38f, 19, true);
+		UiText(mapLeft + 166.f, 32.f, L"M 전체 지도", 0.36f, 0.45f, 0.45f, 14);
+		g_TacticalMap.Draw(*g_Renderer,
+		                   g_FontRenderer,
+		                   g_WindowWidth,
+		                   g_WindowHeight,
+		                   mapLeft + 9.f,
+		                   61.f,
+		                   250.f,
+		                   133.f,
+		                   {player.x, player.z},
+		                   3.6f,
+		                   mapMarkers,
+		                   false);
+		UiText(mapLeft + 13.f, 205.f, L"청록 거점   빨강 적   노랑 목표", 0.28f, 0.40f, 0.40f, 14);
 
 		for (size_t i = 0; i < g_Enemies.size(); ++i)
 		{
@@ -2321,6 +2285,58 @@ namespace
 			UiPanel(left, bottom - 110.f, width, 94.f);
 			UiWrappedText(left + 18.f, bottom - 97.f, width - 36.f, g_Message);
 		}
+		if (g_ShowWorldMap)
+		{
+			g_Renderer->DrawSolidRect(0.f,
+			                          0.f,
+			                          static_cast<float>(g_WindowWidth),
+			                          static_cast<float>(g_WindowHeight),
+			                          0.025f,
+			                          0.055f,
+			                          0.075f,
+			                          0.83f);
+			float left = 42.f, top = 38.f;
+			float width = static_cast<float>(g_WindowWidth) - 84.f;
+			float height = static_cast<float>(g_WindowHeight) - 76.f;
+			UiPanel(left, top, width, height);
+			UiText(left + 22.f, top + 16.f, L"항로 탐색 / PLANET SURVEY", 0.12f, 0.33f, 0.37f, 25, true);
+			UiText(left + width - 222.f, top + 25.f, L"M 또는 ESC 닫기", 0.35f, 0.43f, 0.43f, 16);
+			g_TacticalMap.Draw(*g_Renderer,
+			                   g_FontRenderer,
+			                   g_WindowWidth,
+			                   g_WindowHeight,
+			                   left + 16.f,
+			                   top + 67.f,
+			                   width - 32.f,
+			                   height - 159.f,
+			                   g_MapFocus,
+			                   g_MapZoom,
+			                   mapMarkers,
+			                   true);
+			UiText(left + 23.f,
+			       top + height - 75.f,
+			       L"추적 중  " + targetName + L"  /  " + std::to_wstring(static_cast<int>(ceilf(distance))) +
+			           L"m",
+			       0.10f,
+			       0.39f,
+			       0.43f,
+			       18,
+			       true);
+			UiText(left + 23.f,
+			       top + height - 39.f,
+			       L"휠 확대·축소   마우스 끌기 이동   T 보스 추적   [지도 열림: 시간 정지]",
+			       0.34f,
+			       0.43f,
+			       0.43f,
+			       15);
+			UiText(left + width - 425.f,
+			       top + height - 73.f,
+			       L"청록 거점   파랑 호수   빨강 수호기   노랑 목표",
+			       0.34f,
+			       0.43f,
+			       0.43f,
+			       14);
+		}
 	}
 
 	void RenderScene()
@@ -2353,7 +2369,8 @@ namespace
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
 				glReadPixels(0, 0, g_WindowWidth, g_WindowHeight, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
 				const char* snapshot =
-				    g_LakeSmokeTest
+				    g_MapSmokeTest ? "../output/integration/map.ppm"
+				    : g_LakeSmokeTest
 				        ? "../output/integration/lake.ppm"
 				        : (g_SmallSmokeTest ? "../output/integration/small.ppm"
 				                            : (g_WildlifeSmokeTest ? "../output/integration/wildlife.ppm"
@@ -2362,8 +2379,7 @@ namespace
 				image << "P6\n" << g_WindowWidth << " " << g_WindowHeight << "\n255\n";
 				image.write(reinterpret_cast<const char*>(pixels.data()), pixels.size());
 				GLenum error = glGetError();
-				std::cout << "\n[smoke] gl_error=" << error
-				          << " legacy_models=" << g_MeshAssets.LoadedModelCount()
+				std::cout << "\n[smoke] gl_error=" << error << " sprite_atlases=3"
 				          << " npcs=" << g_World.npcs.size() << " mobs=" << g_Enemies.size() << std::endl;
 				glutLeaveMainLoop();
 			}
@@ -2545,7 +2561,7 @@ namespace
 		{
 			g_BossDefeated = true;
 			g_FirstLevelComplete = true;
-			SetMessage(L"봉인 수호기 A-03를 처치했습니다. 과부하 코어를 회수하십시오.", 8.f);
+			SetMessage(L"수호기: 최고 지휘권자의 귀환을 확인했습니다. 봉인 해제. [과부하 코어 E 회수]", 8.f);
 		}
 		else
 		{
@@ -2837,7 +2853,9 @@ namespace
 			{
 				g_CoreCount = 0;
 				g_Quest = QUEST_CLEANSE_LAKE;
-				SetMessage(L"교환 완료: 호수 정화 장치를 제작했습니다.", 6.f);
+				SetMessage(
+				    L"교환자: 코어의 기억을 정화 장치로 재구성했습니다. 이전 소유자의 기록을 전송합니다.",
+				    6.f);
 			}
 			else
 			{
@@ -2856,12 +2874,16 @@ namespace
 			if (i == 0 && g_Quest == QUEST_MEET_ARCHIVIST)
 			{
 				g_Quest = QUEST_COLLECT_CORES;
-				SetMessage(L"한서윤: 표시된 코어 세 개로 정화 장치를 복원해 주세요.", 6.f);
+				SetMessage(
+				    L"한서윤: 수송선 잔해에서 당신을 발견했어요. 숲의 코어 세 개로 정화기를 살려 주세요.",
+				    6.f);
 			}
 			else if (i == 0 && g_Quest == QUEST_RETURN_TO_ARCHIVIST)
 			{
 				g_Quest = QUEST_COMPLETE;
-				SetMessage(L"한서윤: 호수가 회복되었습니다. 다른 마을도 찾아가 보세요.", 6.f);
+				SetMessage(L"한서윤: 호수가 살아났어요. 숲의 수호기가 당신의 옛 식별번호에 반응하고 있어요. "
+				           L"[T 추적]",
+				           6.f);
 			}
 			else
 			{
@@ -3488,6 +3510,10 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
+		if (g_ShowWorldMap)
+		{
+			return;
+		}
 		g_WorldTime += deltaTime;
 		{
 			ScopedPerformanceStage simulationStage(g_PerformanceProfiler, PERFORMANCE_STAGE_WORLD_SIMULATION);
@@ -3646,10 +3672,19 @@ namespace
 		key = static_cast<unsigned char>(tolower(key));
 		if (key == 27)
 		{
+			if (g_ShowWorldMap)
+			{
+				g_ShowWorldMap = false;
+				return;
+			}
 			glutLeaveMainLoop();
 			return;
 		}
-		if (key == 'e' && !g_KeyDown[key])
+		if (g_ShowWorldMap && key != 'm' && key != 't')
+		{
+			return;
+		}
+		if (key == 'e' && !g_KeyDown[key] && !g_ShowWorldMap)
 		{
 			TryInteract();
 		}
@@ -3677,6 +3712,12 @@ namespace
 		if (key == 'm')
 		{
 			g_ShowWorldMap = !g_ShowWorldMap;
+			g_AttackRequested = false;
+			g_DodgeRequested = false;
+			g_KeyDown[' '] = false;
+			g_MapDragging = false;
+			g_MapZoom = 1.f;
+			g_MapFocus = {0.f, 0.f};
 		}
 		if (key == 'j' && g_WorldTime - g_PlayerJumpStart >= 1.333f)
 		{
@@ -3687,6 +3728,38 @@ namespace
 	void KeyUp(unsigned char key, int, int)
 	{
 		g_KeyDown[static_cast<unsigned char>(tolower(key))] = false;
+	}
+
+	void MapMouseButton(int button, int state, int x, int y)
+	{
+		if (g_ShowWorldMap && button == GLUT_LEFT_BUTTON)
+		{
+			g_MapDragging = state == GLUT_DOWN;
+			g_MapMouseX = x;
+			g_MapMouseY = y;
+		}
+	}
+
+	void MapMouseMotion(int x, int y)
+	{
+		if (!g_ShowWorldMap || !g_MapDragging)
+		{
+			return;
+		}
+		float dx = (x - g_MapMouseX) * 768.f / ((g_WindowWidth - 116.f) * g_MapZoom * 1.1f);
+		float dz = (y - g_MapMouseY) * 512.f / ((g_WindowHeight - 235.f) * g_MapZoom * 0.55f);
+		g_MapFocus.x = std::max(-150.f, std::min(150.f, g_MapFocus.x - (dx + dz) * 0.5f));
+		g_MapFocus.z = std::max(-150.f, std::min(150.f, g_MapFocus.z - (dz - dx) * 0.5f));
+		g_MapMouseX = x;
+		g_MapMouseY = y;
+	}
+
+	void MapMouseWheel(int, int direction, int, int)
+	{
+		if (g_ShowWorldMap)
+		{
+			g_MapZoom = std::max(1.f, std::min(5.f, g_MapZoom * (direction > 0 ? 1.2f : 0.833333f)));
+		}
 	}
 
 	bool ValidateRuntimeIntegration()
@@ -3734,8 +3807,49 @@ namespace
 		SetActorPosition(g_PlayerActor, GetActorPosition(g_NpcActors[0]));
 		TryInteract();
 		quest = quest && g_Quest == QUEST_COMPLETE;
+		bool navigation = true;
+		for (const Vec2& core : CORE_POSITIONS)
+		{
+			WorldPoint point(core.x, core.z);
+			navigation =
+			    navigation && g_World.Walkable(point) && !g_World.FindPath(g_World.start, point).empty();
+		}
+		Vec2 tracked;
+		std::wstring label;
+		bool tracking = false;
+		for (size_t i = 0; i < g_Enemies.size(); ++i)
+		{
+			if (g_Enemies[i].archetype != ENEMY_ALPHA)
+			{
+				continue;
+			}
+			Vec2 previous = GetActorPosition(g_EnemyActors[i]);
+			Vec2 moved = {previous.x + 2.f, previous.z - 1.f};
+			SetActorPosition(g_EnemyActors[i], moved);
+			g_TrackBoss = true;
+			tracking = GetTrackedObjective(tracked, label) && Distance(tracked, moved) < 0.01f;
+			SetActorPosition(g_EnemyActors[i], previous);
+			g_TrackBoss = false;
+			break;
+		}
+		g_ShowWorldMap = true;
+		g_AttackRequested = false;
+		KeyDown(' ', 0, 0);
+		bool pausedInput = !g_AttackRequested;
+		MapMouseWheel(0, 1, 0, 0);
+		bool controls = g_MapZoom > 1.f && pausedInput;
+		MapMouseButton(GLUT_LEFT_BUTTON, GLUT_DOWN, 400, 300);
+		MapMouseMotion(420, 310);
+		controls = controls && (fabsf(g_MapFocus.x) + fabsf(g_MapFocus.z) > 0.01f);
+		MapMouseButton(GLUT_LEFT_BUTTON, GLUT_UP, 420, 310);
+		g_ShowWorldMap = false;
+		g_MapFocus = {0.f, 0.f};
+		g_MapZoom = 1.f;
+		bool font = g_FontRenderer.Measure(L"한글ABC", 18) > g_FontRenderer.Measure(L"ABC", 18);
 		std::cout << "[smoke] death=" << died << " respawn=" << respawned
-		          << " projectile_hit=" << projectileHit << " tutorial_chain=" << quest << std::endl;
+		          << " projectile_hit=" << projectileHit << " tutorial_chain=" << quest
+		          << " quest_navigation=" << navigation << " live_boss_tracking=" << tracking
+		          << " map_controls=" << controls << " korean_font=" << font << std::endl;
 		g_Quest = QUEST_MEET_ARCHIVIST;
 		g_CoreCount = 0;
 		for (int core = 0; core < 3; ++core)
@@ -3746,9 +3860,9 @@ namespace
 		g_PlayerStats.experience = 0;
 		g_PlayerFacing = {0.7071068f, 0.7071068f};
 		SetActorPosition(g_PlayerActor, PLAYER_START);
-		g_Message = L"마을의 기록관 한서윤을 찾으십시오.";
+		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
-		return died && respawned && projectileHit && quest;
+		return died && respawned && projectileHit && quest && navigation && tracking && controls && font;
 	}
 
 	void Reshape(int width, int height)
@@ -3804,6 +3918,11 @@ int main(int argc, char** argv)
 		{
 			g_ResourceSmokeTest = true;
 		}
+		if (std::string(argv[index]) == "--smoke-test-map")
+		{
+			g_ResourceSmokeTest = true;
+			g_MapSmokeTest = true;
+		}
 		if (std::string(argv[index]) == "--smoke-test-lake")
 		{
 			g_ResourceSmokeTest = true;
@@ -3845,6 +3964,8 @@ int main(int argc, char** argv)
 	if (!InitializeKoreanFont())
 	{
 		std::cerr << "한글 글꼴 초기화에 실패했습니다." << std::endl;
+		delete g_Renderer;
+		return 1;
 	}
 	if (!g_ModelCache.Initialize("./Assets/Models/PrimitiveModels.cache"))
 	{
@@ -3864,9 +3985,21 @@ int main(int argc, char** argv)
 
 	GenerateFirstLevel();
 	CreateSceneActors();
+	std::vector<WorldPoint> mapTrees;
+	for (const auto& tree : g_RandomTrees)
+	{
+		mapTrees.push_back({tree.x, tree.z});
+	}
+	if (!g_TacticalMap.Initialize(g_World, mapTrees, g_PerformanceProfiler))
+	{
+		DestroyKoreanFont();
+		delete g_Renderer;
+		return 1;
+	}
 	if (g_ResourceSmokeTest && !ValidateRuntimeIntegration())
 	{
 		std::cerr << "[smoke] runtime_integration_failed" << std::endl;
+		g_TacticalMap.Shutdown();
 		g_MeshAssets.Shutdown();
 		DestroyKoreanFont();
 		delete g_Renderer;
@@ -3883,6 +4016,10 @@ int main(int argc, char** argv)
 		SetActorPosition(g_PlayerActor, {g_World.lake.x - 6.f, g_World.lake.z + 2.f});
 		g_CameraPosition = {g_World.lake.x - 4.f, g_World.lake.z};
 		g_Quest = QUEST_CLEANSE_LAKE;
+	}
+	if (g_MapSmokeTest)
+	{
+		g_ShowWorldMap = true;
 	}
 	if (g_SmallSmokeTest)
 	{
@@ -3914,12 +4051,16 @@ int main(int argc, char** argv)
 	glutIdleFunc(Idle);
 	glutKeyboardFunc(KeyDown);
 	glutKeyboardUpFunc(KeyUp);
+	glutMouseFunc(MapMouseButton);
+	glutMotionFunc(MapMouseMotion);
+	glutMouseWheelFunc(MapMouseWheel);
 	glutReshapeFunc(Reshape);
 	glutIgnoreKeyRepeat(1);
 	glutMainLoop();
 
 	g_MonitoringServer.Stop();
 	g_PerformanceProfiler.Shutdown();
+	g_TacticalMap.Shutdown();
 	g_MeshAssets.Shutdown();
 	DestroyKoreanFont();
 	delete g_Renderer;

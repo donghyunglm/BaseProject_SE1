@@ -38,7 +38,9 @@ namespace
 	                                                                "post_process_cpu_ms",
 	                                                                "swap_wait_ms",
 	                                                                "world_simulation_ms",
-	                                                                "skeletal_mesh_render_ms"};
+	                                                                "skeletal_mesh_render_ms",
+	                                                                "font_render_ms",
+	                                                                "map_render_ms"};
 
 	const char* DRAW_CATEGORY_NAMES[DRAW_CATEGORY_COUNT] = {"uncategorized",
 	                                                        "terrain",

@@ -82,6 +82,13 @@ class Renderer
 	                float alpha = 1.f,
 	                float flash = 0.f);
 	void DrawMeadow(float cameraX, float cameraZ, float time, const float* townCenters);
+	void DrawTexturedTriangles(unsigned int texture,
+	                           const float* vertices,
+	                           int vertexCount,
+	                           float red = 1.f,
+	                           float green = 1.f,
+	                           float blue = 1.f,
+	                           bool monochrome = false);
 	unsigned int GetDrawCallCount() const;
 	RendererProfileSnapshot GetProfileSnapshot() const;
 
@@ -122,6 +129,7 @@ class Renderer
 	GLuint m_SpriteShader = 0;
 	GLuint m_MeadowShader = 0;
 	GLuint m_ArtTextures[3] = {0};
+	GLuint m_ArtVerticesVBO = 0;
 	float m_SpriteBaselines[2][16] = {};
 	GLuint m_SceneFramebuffer = 0;
 	GLuint m_SceneTexture = 0;

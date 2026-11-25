@@ -30,14 +30,20 @@ void main()
 	else
 	{
 		vec2 centered = uv - vec2(0.5);
-		float lakeMask = 1.0 - smoothstep(0.42, 0.50, length(centered * vec2(1.0, 1.55)));
-		float waveA = sin(uv.x * 35.0 + uv.y * 15.0 + u_Time * 2.4);
-		float waveB = sin(uv.x * 19.0 - uv.y * 27.0 - u_Time * 1.7);
-		float crest = smoothstep(0.72, 1.0, waveA * 0.62 + waveB * 0.38);
-		vec3 polluted = vec3(0.28, 0.31, 0.44);
-		vec3 restored = vec3(0.12, 0.65, 0.76);
-		vec3 color = mix(polluted, restored, u_State);
-		color += crest * mix(vec3(0.18, 0.16, 0.26), vec3(0.30, 0.35, 0.30), u_State);
-		FragColor = vec4(color, lakeMask * 0.92);
+		float radius = length(centered);
+		float lakeMask = 1.0 - smoothstep(0.477, 0.492, radius);
+		float shallow = smoothstep(0.25, 0.49, radius);
+		vec3 deep = mix(vec3(0.19, 0.28, 0.34), vec3(0.10, 0.40, 0.48), u_State);
+		vec3 bank = mix(vec3(0.35, 0.43, 0.39), vec3(0.35, 0.65, 0.59), u_State);
+		vec3 color = mix(deep, bank, shallow * 0.7);
+		float waves = sin(uv.y * 170.0 + sin(uv.x * 21.0 + u_Time * 0.7) * 2.2 - u_Time * 2.1);
+		float lengthMask = smoothstep(0.4, 0.9, sin(uv.x * 51.0 + uv.y * 37.0 + u_Time * 0.6));
+		float crest = pow(max(0.0, waves), 15.0) * lengthMask;
+		color += vec3(0.23, 0.30, 0.27) * crest * 0.62;
+		float reflection = sin(uv.x * 24.0 + sin(uv.y * 11.0) + u_Time * 0.3);
+		color += vec3(0.04, 0.07, 0.06) * reflection * (1.0 - shallow);
+		float foam = smoothstep(0.466, 0.477, radius) * (1.0 - smoothstep(0.478, 0.488, radius));
+		color = mix(color, vec3(0.69, 0.77, 0.64), foam * 0.47);
+		FragColor = vec4(color, lakeMask);
 	}
 }
