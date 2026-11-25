@@ -28,8 +28,8 @@ namespace
 	const float TILE_HALF_WIDTH = 30.f;
 	const float TILE_HALF_HEIGHT = 15.f;
 	const float INTERACTION_DISTANCE = 1.45f;
-	const float PLAYER_ACCELERATION_RESPONSE = 13.f;
-	const float PLAYER_DECELERATION_RESPONSE = 18.f;
+	const float PLAYER_ACCELERATION_RESPONSE = 19.f;
+	const float PLAYER_DECELERATION_RESPONSE = 24.f;
 	const float CAMERA_FOLLOW_RESPONSE = 8.f;
 	const float PROJECTILE_SPEED = 10.5f;
 	const float PROJECTILE_LIFETIME = 1.35f;
@@ -212,7 +212,7 @@ namespace
 	float g_DodgeCooldown = 0.f;
 	float g_PlayerInvulnerabilityTimer = 0.f;
 	Vec2 g_DodgeDirection = {0.f, 0.f};
-	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 3.7f};
+	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 5.2f};
 	int g_CombatCoreCount = 0;
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
 	bool g_UnlockedCoreAbilities[CORE_ABILITY_COUNT] = {true, false, false, false, false};
@@ -1868,7 +1868,7 @@ namespace
 			               : (g_PlayerMoving ? (Length(g_PlayerVelocity) < 2.3f ? "walk" : "run") : "idle"));
 			DrawSoftShadow(WorldToScreen(position.x, position.z), 15.f, 4.f);
 			Vec2 screen = WorldToScreen(position.x, position.z);
-			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 11.f)) % 4 : 0;
+			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 15.f)) % 4 : 0;
 			if (clip == "attack")
 			{
 				frame = 13;
