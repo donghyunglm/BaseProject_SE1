@@ -215,6 +215,12 @@
     <None Include="Shaders\SolidRect.vs" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyRuntimeDependencies" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
+    <ItemGroup>
+      <GameRuntimeDll Include="$(ProjectDir)Dependencies\x64\bin\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GameRuntimeDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

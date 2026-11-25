@@ -15,7 +15,7 @@
 
 Debug/
 Release/
-x64/
+/x64/
 *.vcxproj.user
 /SimpleGame/Logs/
 
