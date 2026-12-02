@@ -13,6 +13,11 @@
       150
     ]
   },
+  "episode_sites": {
+    "fork": [81,18], "truck": [62,44], "gate": [45,67], "tag": [103,27],
+    "antenna": [96,40], "callbox": [77,56], "platform": [40,73]
+  },
+  "service_trail": ["fork","tag","antenna","callbox","platform"],
   "village_count": 5,
   "npc_per_village": 20,
   "total_npc_count": 100,

@@ -4,6 +4,7 @@ out vec4 FragColor;
 uniform sampler2D u_Grass;
 uniform vec2 u_Camera;
 uniform vec2 u_Resolution;
+uniform vec2 u_Trail[5];
 uniform vec2 u_Towns[5];
 uniform float u_Time;
 float hash(vec2 p)
@@ -29,6 +30,8 @@ void main()
 	}
 	// The lake path joins the first village square to the fixed lakeside shrine.
 	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[0], u_Towns[0] + vec2(20.0, -11.2)));
+	float service = 1000.0;
+	for(int i=1;i<5;++i) service=min(service,segmentDistance(world,u_Trail[i-1],u_Trail[i]));
 	float noise = hash(floor(world * 3.0));
 	float road = 1.0 - smoothstep(1.65, 2.5, pathDistance + (noise - 0.5) * 0.24);
 	float square = 1.0 - smoothstep(6.0, 9.0, villageDistance);
@@ -39,6 +42,7 @@ void main()
 	float mortar = smoothstep(0.02, 0.075, min(min(stone.x, stone.y), min(1.0 - stone.x, 1.0 - stone.y)));
 	vec3 cobble = mix(vec3(0.69, 0.66, 0.49), vec3(0.90, 0.85, 0.66), mortar);
 	vec3 color = mix(grass, sand, road * 0.92);
+	color = mix(color, vec3(0.45,0.58,0.58) + grain*0.12, (1.0-smoothstep(1.3,2.2,service))*0.90);
 	color = mix(color, cobble, square * 0.7);
 	float cloud = sin(world.x * 0.14 + u_Time * 0.035) * sin(world.y * 0.09 - u_Time * 0.02);
 	color *= 0.97 + cloud * 0.035;

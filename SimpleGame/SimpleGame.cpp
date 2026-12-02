@@ -271,6 +271,31 @@ namespace
 	};
 	Signal g_Signal = Signal::Silent;
 	Actor* g_Receiver = nullptr;
+	struct Expedition
+	{
+		bool tag = false, decoded = false, gate = false, bag = false, found = false;
+		bool walking = false, arrived = false, thanked = false, told = false, cabin = false;
+		unsigned int manifest = 0;
+	};
+	Expedition g_Trip;
+	bool g_Journal = false, g_Title = true, g_HasSave = false;
+	int g_Choice = 0;
+	void SaveJourney();
+	bool LoadJourney();
+	Vec2 Site(const char* id)
+	{
+		auto p = g_World.episodeSites.at(id);
+		return {p.x,p.z};
+	}
+	size_t Patient()
+	{
+		for(size_t i=1;i<g_World.npcs.size();++i)
+		{
+			const auto& npc=g_World.npcs[i];
+			if(npc.home==g_World.towns[0].id && !npc.courier) return i;
+		}
+		return 1;
+	}
 
 	bool SignalTracked()
 	{
@@ -760,6 +785,10 @@ namespace
 		}
 		g_Receiver = CreatePlacedActor("EvacReceiver", ACTOR_PURIFIER, root, receiverSite, "receiver");
 		g_Receiver->SetActive(false);
+		for(const auto& site : g_World.episodeSites)
+		{
+			CreatePlacedActor("RouteLandmark", ACTOR_VILLAGE_PROP, root, Site(site.first.c_str()), site.first.c_str());
+		}
 		g_ExchangeActor = CreatePlacedActor("ExchangeTerminal",
 		                                    ACTOR_PURIFIER,
 		                                    villageRoots[0],
@@ -878,6 +907,7 @@ namespace
 
 	bool IsGroundPositionWalkable(Vec2 position)
 	{
+		if(!g_Trip.gate && Distance(position,Site("gate"))<0.85f) return false;
 		return g_World.Walkable(WorldPoint(position.x, position.z));
 	}
 
@@ -900,6 +930,10 @@ namespace
 
 	bool IsTreePlacementValid(Vec2 position)
 	{
+		for(const auto& site:g_World.episodeSites)
+		{
+			if(Distance(position,Site(site.first.c_str()))<4.f) return false;
+		}
 		WorldPoint point(position.x, position.z);
 		if (g_World.Protected(point) || g_World.OnRoad(point) || !g_World.Walkable(point, 2.f))
 		{
@@ -1015,6 +1049,15 @@ namespace
 			enemy.spawnPosition = {spawn.position.x, spawn.position.z};
 			enemy.home = enemy.spawnPosition;
 			EnemyArchetype archetype = i == 3 ? ENEMY_ALPHA : static_cast<EnemyArchetype>(i % 3);
+			if (i == 6 || i == 9)
+			{
+				Vec2 truck=Site("truck");
+				enemy.spawnPosition={truck.x+(i==6?-2.f:2.f),truck.z};
+				enemy.home=enemy.spawnPosition;
+				archetype=ENEMY_STALKER;
+				g_World.spawns[i].temperament="dangerous";
+				g_World.spawns[i].position={enemy.home.x,enemy.home.z};
+			}
 			if (i == 1 || i == 2)
 			{
 				Vec2 point = CORE_POSITIONS[i == 1 ? 0 : 2];
@@ -1900,7 +1943,7 @@ namespace
 				centers[i * 2] = g_World.towns[i].center.x;
 				centers[i * 2 + 1] = g_World.towns[i].center.z;
 			}
-			g_Renderer->DrawMeadow(g_CameraPosition.x, g_CameraPosition.z, g_WorldTime, centers);
+			g_Renderer->DrawMeadow(g_CameraPosition.x, g_CameraPosition.z, g_WorldTime, centers, g_World.serviceTrail.data());
 			break;
 		}
 
@@ -1926,6 +1969,19 @@ namespace
 			{
 				frame = 4 + (dataIndex % 9 == 0 ? 2 : dataIndex % 2);
 				size = 166.f + static_cast<float>(dataIndex % 4) * 9.f;
+			}
+			else if (g_World.episodeSites.count(actor.GetModelName()))
+			{
+				const auto& id = actor.GetModelName();
+				frame = id=="truck" ? 15 : id=="gate" ? (g_Trip.gate ? 8 : 14) : id=="tag" ? 14 :
+				        id=="antenna" || id=="callbox" ? 10 : 8;
+				size = id=="truck" ? 115.f : 75.f;
+				if(id=="antenna" || id=="truck")
+				{
+					float turn=g_Trip.decoded && id=="antenna" ? 0.f : g_WorldTime*2.f;
+					g_Renderer->DrawEllipse(screen.x+16.f*cosf(turn),screen.z+37.f+6.f*sinf(turn),5.f,3.f,
+					                        id=="truck"?1.f:0.25f,0.85f,1.f,0.92f,12);
+				}
 			}
 			else if (actor.GetModelName() == "village_sign")
 			{
@@ -2208,10 +2264,10 @@ namespace
 		{
 			UiText(left + inset, top + 125.f, L"[1] " + g_Talk.question, 0.18f, 0.36f, 0.40f, 16, true);
 		}
-		if (g_Talk.routing)
+		if (g_Talk.routing || g_Choice==1 || g_Choice==2)
 		{
 			UiText(
-			    left + inset, top + 146.f, L"[2] 새벽 초소로 구조 신호 전송", 0.18f, 0.36f, 0.40f, 16, true);
+			    left + inset, top + 146.f, g_Choice==1?L"[2] 객실 녹음 복구":g_Choice==2?L"[E] 오늘은 명부를 보관한다":L"[2] 새벽 초소로 구조 신호 전송", 0.18f, 0.36f, 0.40f, 16, true);
 		}
 		UiText(left + inset, top + 170.f, L"E / Esc  대화 마치기", 0.32f, 0.40f, 0.42f, 15);
 	}
@@ -2299,6 +2355,26 @@ namespace
 		glDisable(GL_DEPTH_TEST);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		if(g_Title || g_Journal)
+		{
+			float w=std::min(680.f,g_WindowWidth-24.f), x=(g_WindowWidth-w)*0.5f, y=g_WindowHeight*0.26f;
+			UiPanel(x,y,w,278.f);
+			UiText(x+22,y+16,g_Title?L"잔광의 항로":L"항해 수첩 · 열일곱 호",0.12f,0.34f,0.38f,25,true);
+			if(g_Title)
+			{
+				UiText(x+22,y+90,g_HasSave?L"[1] 이어하기":L"기록된 항로가 없습니다.");
+				UiText(x+22,y+140,L"[2] 새 게임");
+				UiWrappedText(x+22,y+190,w-44,g_Message);
+			}
+			else
+			{
+				UiText(x+22,y+68,g_Trip.tag?L"금속 이름표 · 열일곱 호 / 좌석 08":L"정비로 · 울타리에 매달린 물건");
+				UiWrappedText(x+22,y+109,w-44,g_Trip.decoded?L"녹음 · 돌아오지 말라는 명령을 어겨 줘서 고마워요, 지휘관.":L"회전 안테나 · 전파가 잠깐씩 끊긴다.");
+				UiText(x+22,y+170,g_Trip.manifest&&g_Trip.tag?L"명부 대조 · 좌석 08 한이솔":g_Trip.gate?L"수송로 정비문 개방":L"수송로 · 정비문");
+				UiText(x+22,y+226,L"N / Esc 닫기");
+			}
+			return;
+		}
 		if (g_Talk.open)
 		{
 			DrawConversation();
@@ -2495,7 +2571,7 @@ namespace
 		                      : L"  준비"));
 		UiText(22.f,
 		       static_cast<float>(g_WindowHeight) - 28.f,
-		       L"WASD 이동   E 상호작용   1~4 코어 교체   T 보스 추적   M 지도   ESC 종료",
+		       L"WASD 이동   E 상호작용   N 수첩   1~4 코어 교체   T 보스 추적   M 지도   ESC 종료",
 		       0.13f,
 		       0.24f,
 		       0.24f);
@@ -3009,6 +3085,16 @@ namespace
 		}
 		g_Signal = rescue ? Signal::Rescue : Signal::Beacon;
 		g_Receiver->SetActive(rescue);
+		if(!rescue)
+		{
+			auto& patient=g_World.npcs[Patient()];
+			auto truck=Site("truck");
+			patient.position={truck.x+1.f,truck.z};
+			patient.traveling=false;
+			patient.path.clear();
+			patient.waypoint=0;
+			SetActorPosition(g_NpcActors[Patient()],{patient.position.x,patient.position.z});
+		}
 		Vec2 p = GetActorPosition(g_ExchangeActor);
 		g_World.RecordEvent(rescue ? "rescue_transmitted" : "beacon_restored",
 		                    rescue ? "새벽 초소로 피난선 신호를 전송했습니다."
@@ -3019,6 +3105,81 @@ namespace
 		    L"전력 분배기",
 		    rescue ? L"새벽 초소에서 응답이 왔다. 그곳의 수신기에 피난선의 마지막 녹음이 남아 있다."
 		           : L"구호등 점등. 의무 장치가 가동됩니다. 다쳤을 때 이곳에 돌아오면 치료받을 수 있습니다.");
+	}
+
+	bool SendWalker(size_t index, Vec2 destination)
+	{
+		auto& npc=g_World.npcs[index];
+		auto path=g_World.FindPath(npc.position,{destination.x,destination.z});
+		if(path.empty()) return false;
+		npc.path=path;
+		npc.waypoint=0;
+		npc.traveling=true;
+		return true;
+	}
+
+	void RecoverManifest(bool cabin)
+	{
+		if(g_Signal!=Signal::Rescue) return;
+		g_Signal=Signal::Archived;
+		g_Trip.cabin=cabin;
+		auto p=GetActorPosition(g_Receiver);
+		g_World.RecordEvent("manifest_recovered","새벽 초소에서 피난민 명부를 복원했습니다.",{p.x,p.z},g_WorldTime);
+		g_Trip.manifest=g_World.events.back().id;
+		size_t runner=g_World.npcs.size();
+		float nearest=1e9f;
+		for(size_t i=1;i<g_World.npcs.size();++i)
+		{
+			const auto& npc=g_World.npcs[i];
+			if(!npc.memories.count(g_Trip.manifest)) continue;
+			float d=WorldDistance(npc.position,{p.x,p.z});
+			if(d<nearest){ nearest=d; runner=i; }
+		}
+		if(runner<g_World.npcs.size()) SendWalker(runner,GetActorPosition(g_NpcActors[0]));
+		GainExperience(45);
+		Transmission(L"피난민 명부", cabin ? L"객실 녹음 · ‘08번 좌석, 한이솔. 살아 있으면 나루터에서 만나요.’ 명부가 복구됐다. 경험치 +45" :
+		             L"함교 답신 · ‘철수 명령을 취소한다. 열일곱 호를 기다려라.’ 최고 지휘권자의 목소리는 당신의 것이다. 경험치 +45");
+		SaveJourney();
+	}
+
+	bool ExploreSite(Vec2 p)
+	{
+		for(const auto& site:g_World.episodeSites)
+		{
+			if(Distance(p, Site(site.first.c_str()))>2.4f) continue;
+			const auto& id=site.first;
+			if(id=="tag")
+			{
+				g_Trip.tag=true;
+				Transmission(L"금속 이름표",g_Trip.manifest ? L"좌석 08 · 한이솔. 명부와 같은 이름이다." : L"열일곱 호 / 좌석 08. 울타리에 묶인 이름표를 수첩에 옮겼다.");
+			}
+			else if(id=="antenna") Transmission(L"회전 안테나",g_Trip.decoded?L"돌아오지 말라는 명령을 어겨 줘서 고마워요, 지휘관.":L"…고마워요, 지휘관. 수신 각도는 맞는다. 너무 빨리 지나간다.");
+			else if(id=="fork" || id=="platform") Transmission(L"갈림길 표지",L"황색 유도선은 수송로, 푸른 섬광은 호숫가 정비로. 두 길 모두 새벽 초소로 이어진다.");
+			else if(id=="truck")
+			{
+				g_Trip.bag=true;
+				if(g_Signal==Signal::Beacon && !g_Trip.arrived)
+				{
+					g_Trip.found=true;
+					Transmission(L"부상당한 운반원",L"내 가방을 찾았군요. 수송로 정비문을 열거나 정비로 호출기를 켜 주세요. 나루터까지 갈 수 있어요.");
+				}
+				else Transmission(L"배달 가방",L"가방의 임자는 나루터 운반원이다. 손잡이에 구급 표지가 달려 있다.");
+			}
+			else
+			{
+				if(id=="gate") g_Trip.gate=true;
+				if(g_Trip.found && !g_Trip.walking && !g_Trip.arrived)
+				{
+					g_Trip.walking=SendWalker(Patient(),GetActorPosition(g_ExchangeActor));
+				}
+				Transmission(id=="gate"?L"수송로 정비문":L"정비로 호출기",g_Trip.walking?
+				    L"귀환로 확보. 부상자가 나루터 의무 장치로 이동한다. 먼저 돌아가도 된다.":
+				    id=="gate"?L"빗장을 풀었다. 정비문을 통과할 수 있다.":L"정비공이 응답했다. 부상자를 발견하면 여기서 지원을 요청하자.");
+			}
+			SaveJourney();
+			return true;
+		}
+		return false;
 	}
 
 	void TryInteract()
@@ -3122,15 +3283,9 @@ namespace
 		if (g_Signal == Signal::Rescue &&
 		    Distance(playerPosition, GetActorPosition(g_Receiver)) <= INTERACTION_DISTANCE)
 		{
-			g_Signal = Signal::Archived;
-			g_World.RecordEvent("manifest_recovered",
-			                    "새벽 초소에서 피난민 명부를 복원했습니다.",
-			                    WorldPoint(playerPosition.x, playerPosition.z),
-			                    g_WorldTime);
-			GainExperience(45);
-			Transmission(L"피난민 명부",
-			             L"‘철수 명령을 어겨 줘서 고마워요, 지휘관.’ 녹음 속 답신은 당신의 목소리다. 새벽 "
-			             L"초소가 명부를 보관한다. 경험치 +45");
+			Transmission(L"열일곱 호 수신기",L"함교에서는 철수 명령이, 객실에서는 승객의 목소리가 들린다. 어느 쪽에 응답할까?");
+			g_Talk.question=L"함교의 호출부호 복구";
+			g_Choice=1;
 			return;
 		}
 		if (Distance(playerPosition, GetActorPosition(g_ExchangeActor)) <= INTERACTION_DISTANCE)
@@ -3164,6 +3319,12 @@ namespace
 			}
 			return;
 		}
+		if(g_Signal==Signal::Archived && Distance(playerPosition,GetActorPosition(g_Receiver))<=INTERACTION_DISTANCE)
+		{
+			Transmission(L"피난민 명부",g_Trip.tag?L"좌석 08 한이솔. 울타리에서 발견한 이름표와 일치한다.":L"열일곱 호 / 객실 명부 · 좌석 08 한이솔.");
+			return;
+		}
+		if(ExploreSite(playerPosition)) return;
 		size_t closest = g_World.npcs.size();
 		float nearest = INTERACTION_DISTANCE;
 		for (size_t i = 0; i < g_World.npcs.size(); ++i)
@@ -3211,7 +3372,26 @@ namespace
 				g_Talk.answer = L"다른 주파수예요. 수호기는 당신의 옛 식별번호에 반응했어요. T로 그쪽을 먼저 "
 				                L"추적해도 돼요.";
 			}
-			g_World.TellNpc(closest);
+			if(closest==0 && g_Trip.manifest)
+			{
+				if(npc.memories.count(g_Trip.manifest))
+				{
+					g_Talk.line=L"한서윤이 수신기를 내려놓는다. ‘열일곱 번째 이름, 한 번만 더 읽어 주세요.’";
+					g_Trip.told=true;
+				}
+				else
+				{
+					g_Talk.line=L"초소의 소식은 아직인가요? 오늘도 이름을 기다리는 가족들이 있어요.";
+					g_Talk.question=L"복원한 피난민 명부를 건넨다";
+					g_Choice=2;
+				}
+			}
+			if(closest==Patient() && g_Trip.arrived)
+			{
+				g_Talk.line=g_Trip.bag?L"이 손잡이… 내 가방이군요. 덕분에 오늘도 편지를 배달할 수 있어요.":L"구호등이 보일 때야 살았다는 생각이 들었어요.";
+				g_Trip.thanked=true;
+			}
+			g_World.TellNpc(closest,g_Trip.manifest);
 			g_AttackRequested = false;
 			g_DodgeRequested = false;
 			g_KeyDown[' '] = false;
@@ -3415,6 +3595,12 @@ namespace
 				                  current.z + (effect.end.z - current.z) * blend});
 				if (effect.remaining <= 2.f)
 				{
+					if(!g_Trip.decoded && Distance(effect.end,Site("antenna"))<=FIELD_RADIUS)
+					{
+						g_Trip.decoded=true;
+						SetMessage(L"수신 성공 · 돌아오지 말라는 명령을 어겨 줘서 고마워요, 지휘관. [N 수첩]",6.f);
+						SaveJourney();
+					}
 					for (size_t j = 0; j < g_Enemies.size(); ++j)
 					{
 						if (g_Enemies[j].alive &&
@@ -3519,6 +3705,12 @@ namespace
 			float playerDistance = Distance(current, playerPosition);
 			if (playerDistance > 35.f)
 			{
+				continue;
+			}
+			if ((index==6 || index==9) && !enemy.provoked && playerDistance>4.f && Distance(enemy.home,Site("truck"))<5.f)
+			{
+				Vec2 patrol={enemy.home.x+3.f*sinf(g_WorldTime*0.45f+index),enemy.home.z};
+				MoveEnemy(index, Normalize({patrol.x-current.x,patrol.z-current.z}),1.4f,deltaTime);
 				continue;
 			}
 			const auto& temperament = g_World.spawns[index].temperament;
@@ -3982,7 +4174,7 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
-		if (g_ShowWorldMap || g_Talk.open)
+		if (g_ShowWorldMap || g_Talk.open || g_Journal || g_Title)
 		{
 			return;
 		}
@@ -3990,6 +4182,14 @@ namespace
 		{
 			ScopedPerformanceStage simulationStage(g_PerformanceProfiler, PERFORMANCE_STAGE_WORLD_SIMULATION);
 			g_World.Update(deltaTime, g_WorldTime);
+			if(g_Trip.walking && !g_World.npcs[Patient()].traveling)
+			{
+				g_Trip.walking=false;
+				g_Trip.arrived=true;
+				auto p=GetActorPosition(g_ExchangeActor);
+				g_World.RecordEvent("patient_returned","나루터 구호등 아래에서 운반원이 치료를 받았습니다.",{p.x,p.z},g_WorldTime);
+				SaveJourney();
+			}
 			for (size_t i = 0; i < g_World.npcs.size(); ++i)
 			{
 				SetActorPosition(g_NpcActors[i], {g_World.npcs[i].position.x, g_World.npcs[i].position.z});
@@ -4144,11 +4344,42 @@ namespace
 	void KeyDown(unsigned char key, int, int)
 	{
 		key = static_cast<unsigned char>(tolower(key));
+		if(g_Title)
+		{
+			if(key=='2' || (key=='1' && g_HasSave && LoadJourney()))
+			{
+				g_Title=false;
+				g_KeyDown[key]=true;
+			}
+			else if(key==27) glutLeaveMainLoop();
+			return;
+		}
+		if(!g_Talk.open && !g_ShowWorldMap && ((key=='n' && !g_KeyDown[key]) || (g_Journal && key==27)))
+		{
+			g_Journal=!g_Journal;
+			g_KeyDown[key]=true;
+			return;
+		}
+		if(g_Journal) return;
 		if (g_Talk.open)
 		{
 			if (!g_KeyDown[key])
 			{
-				if (g_Talk.routing && (key == '1' || key == '2'))
+				if(g_Choice==1 && (key=='1'||key=='2'))
+				{
+					g_Choice=0;
+					RecoverManifest(key=='2');
+				}
+				else if(g_Choice==2 && key=='1')
+				{
+					g_World.TellNpc(0);
+					g_Trip.told=true;
+					g_Choice=0;
+					g_Talk.question.clear();
+					g_Talk.line=L"한서윤이 명부를 꼭 쥔다. ‘열일곱 번째 이름, 한 번만 더 읽어 주세요.’";
+					SaveJourney();
+				}
+				else if (g_Talk.routing && (key == '1' || key == '2'))
 				{
 					RouteSignal(key == '2');
 				}
@@ -4159,7 +4390,9 @@ namespace
 				}
 				else if (key == 'e' || key == 27)
 				{
+					g_Choice=0;
 					g_Talk.open = false;
+					SaveJourney();
 				}
 			}
 			g_KeyDown[key] = true;
@@ -4333,6 +4566,8 @@ namespace
 		g_Talk = {};
 		SetActorPosition(g_PlayerActor, GetActorPosition(g_Receiver));
 		TryInteract();
+		KeyDown('2',0,0);
+		KeyUp('2',0,0);
 		quest = quest && g_Signal == Signal::Archived;
 		g_Talk = {};
 		g_Signal = Signal::Silent;
@@ -4553,6 +4788,8 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
+	g_Title=!g_ResourceSmokeTest;
+	g_HasSave=GetFileAttributesW(L"Saves/journey.dat")!=INVALID_FILE_ATTRIBUTES;
 	GenerateFirstLevel();
 	CreateSceneActors();
 	std::vector<WorldPoint> mapTrees;

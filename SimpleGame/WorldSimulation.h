@@ -89,7 +89,9 @@ class WorldSimulation
 	                 const std::string& description,
 	                 WorldPoint position,
 	                 float time);
-	void TellNpc(size_t index);
+	void TellNpc(size_t index, unsigned int withheld = 0);
+	std::map<std::string, WorldPoint> episodeSites;
+	std::array<float, 10> serviceTrail{};
 	bool Walkable(WorldPoint position, float margin = 0.25f) const;
 	bool Protected(WorldPoint position) const;
 	bool OnRoad(WorldPoint position) const;

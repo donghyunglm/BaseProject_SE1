@@ -174,6 +174,19 @@ bool WorldSimulation::Load(const std::string& root)
 			road.width = route["road_half_width_m"].Float(3.f);
 			m_Roads.push_back(road);
 		}
+		for (const auto& entry : layout["episode_sites"].object)
+		{
+			episodeSites[entry.first] = Point(entry.second);
+		}
+		const auto& trail = layout["service_trail"].array;
+		if (trail.size() != 5) throw std::runtime_error("Invalid service trail");
+		for (size_t i = 0; i < trail.size(); ++i)
+		{
+			auto point = episodeSites.at(trail[i].Text());
+			serviceTrail[i*2] = point.x;
+			serviceTrail[i*2+1] = point.z;
+			if (i > 0) m_Roads.push_back({episodeSites.at(trail[i-1].Text()), point, 2.f});
+		}
 		auto characters = JsonData::Load(root + "/Definitions/npcs.json");
 		auto palettes = JsonData::Load(root + "/Definitions/appearance_palettes.json");
 		for (const auto& item : characters["npcs"].array)
@@ -374,10 +387,13 @@ void WorldSimulation::RecordEvent(const std::string& type,
 	    << ",\"z_m\":" << position.z << "}\n";
 }
 
-void WorldSimulation::TellNpc(size_t index)
+void WorldSimulation::TellNpc(size_t index, unsigned int withheld)
 {
 	WorldNpc& npc = npcs.at(index);
-	npc.memories.insert(m_PlayerMemories.begin(), m_PlayerMemories.end());
+	for (unsigned int id : m_PlayerMemories)
+	{
+		if (id != withheld) npc.memories.insert(id);
+	}
 	Deliver(npc);
 	Aggregate();
 }
@@ -567,7 +583,7 @@ bool WorldSimulation::ChooseRespawn(size_t oldIndex,
 		candidate.z += sinf(angle) * 4.f;
 		if (WorldDistance(candidate, old) < m_RespawnDeathRadius ||
 		    WorldDistance(candidate, player) < m_RespawnPlayerRadius || Protected(candidate) ||
-		    !Walkable(candidate))
+		    !Walkable(candidate) || std::any_of(episodeSites.begin(), episodeSites.end(), [&](const auto& site) { return WorldDistance(site.second,candidate)<4.f; }))
 		{
 			continue;
 		}
