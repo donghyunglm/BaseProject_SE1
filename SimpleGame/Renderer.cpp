@@ -250,7 +250,8 @@ void Renderer::DrawSprite(
 	glDisableVertexAttribArray(uv);
 }
 
-void Renderer::DrawMeadow(float cameraX, float cameraZ, float time, const float* townCenters, const float* trail)
+void Renderer::DrawMeadow(
+    float cameraX, float cameraZ, float time, const float* townCenters, const float* trail)
 {
 	glDisable(GL_DEPTH_TEST);
 	glUseProgram(m_MeadowShader);

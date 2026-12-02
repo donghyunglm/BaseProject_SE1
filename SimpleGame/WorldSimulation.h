@@ -89,6 +89,17 @@ class WorldSimulation
 	                 const std::string& description,
 	                 WorldPoint position,
 	                 float time);
+
+	void RestorePlayerMemories()
+	{
+		m_PlayerMemories.clear();
+		for (const auto& event : events)
+		{
+			m_PlayerMemories.insert(event.id);
+		}
+		Aggregate();
+	}
+
 	void TellNpc(size_t index, unsigned int withheld = 0);
 	std::map<std::string, WorldPoint> episodeSites;
 	std::array<float, 10> serviceTrail{};

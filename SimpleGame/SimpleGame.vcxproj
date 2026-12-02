@@ -161,6 +161,7 @@
   <ItemGroup>
 	<ClInclude Include="Actor.h" />
     <ClInclude Include="JsonData.h" />
+    <ClInclude Include="JourneySave.inl" />
     <ClInclude Include="MeshAssets.h" />
     <ClInclude Include="WorldSimulation.h" />
     <ClInclude Include="FontRenderer.h" />
