@@ -259,6 +259,15 @@ namespace
 	bool g_CoreCollected[3] = {false, false, false};
 	int g_CoreCount = 0;
 	std::wstring g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
+
+	struct Conversation
+	{
+		bool open = false;
+		int portrait = 4;
+		std::wstring speaker, role, line, question, answer;
+	};
+
+	Conversation g_Talk;
 	float g_MessageTimer = 6.f;
 	float g_MonitoringPublishTimer = 0.f;
 	unsigned long long g_MonitoringSequence = 0;
@@ -2130,6 +2139,32 @@ namespace
 		}
 	}
 
+	void DrawConversation()
+	{
+		float width = std::min(790.f, g_WindowWidth - 24.f);
+		float left = (g_WindowWidth - width) * 0.5f;
+		float top = g_WindowHeight - 208.f;
+		UiPanel(left, top, width, 194.f);
+		float inset = width >= 480.f ? 112.f : 16.f;
+		if (width >= 480.f)
+		{
+			g_Renderer->DrawSprite(0,
+			                       g_Talk.portrait,
+			                       left + 56.f - g_WindowWidth * 0.5f,
+			                       g_WindowHeight * 0.5f - top - 150.f,
+			                       112.f,
+			                       112.f);
+		}
+		UiText(
+		    left + inset, top + 14.f, g_Talk.speaker + L"  ·  " + g_Talk.role, 0.10f, 0.34f, 0.38f, 21, true);
+		UiWrappedText(left + inset, top + 52.f, width - inset - 18.f, g_Talk.line);
+		if (!g_Talk.question.empty())
+		{
+			UiText(left + inset, top + 125.f, L"[1] " + g_Talk.question, 0.18f, 0.36f, 0.40f, 16, true);
+		}
+		UiText(left + inset, top + 162.f, L"E / Esc  대화 마치기", 0.32f, 0.40f, 0.42f, 15);
+	}
+
 	bool GetTrackedObjective(Vec2& target, std::wstring& label)
 	{
 		if ((g_TrackBoss || g_Quest == QUEST_COMPLETE) && !g_BossDefeated)
@@ -2196,6 +2231,11 @@ namespace
 		glDisable(GL_DEPTH_TEST);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		if (g_Talk.open)
+		{
+			DrawConversation();
+			return;
+		}
 		Vec2 player = GetActorPosition(g_PlayerActor);
 		int region = g_World.TownAt(WorldPoint(player.x, player.z));
 		std::wstring place = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"잊힌 항로 · 외곽 숲";
@@ -2979,36 +3019,53 @@ namespace
 			}
 			return;
 		}
+		size_t closest = g_World.npcs.size();
+		float nearest = INTERACTION_DISTANCE;
 		for (size_t i = 0; i < g_World.npcs.size(); ++i)
 		{
-			Vec2 npcPosition = GetActorPosition(g_NpcActors[i]);
-			if (Distance(playerPosition, npcPosition) > INTERACTION_DISTANCE)
+			float distance = Distance(playerPosition, GetActorPosition(g_NpcActors[i]));
+			if (distance <= nearest)
 			{
-				continue;
+				nearest = distance;
+				closest = i;
 			}
-			g_World.TellNpc(i);
-			if (i == 0 && g_Quest == QUEST_MEET_ARCHIVIST)
+		}
+		if (closest < g_World.npcs.size())
+		{
+			const auto& npc = g_World.npcs[closest];
+			g_Talk = {};
+			g_Talk.open = true;
+			g_Talk.portrait = 4 + static_cast<int>(closest % 4);
+			g_Talk.speaker = Utf8ToWide(npc.name);
+			g_Talk.role = Utf8ToWide(npc.role);
+			g_Talk.question = L"최근에 무슨 일이 있었나요?";
+			g_Talk.answer = npc.memories.empty()
+			                    ? L"아직 직접 들은 소식은 없어요. 다음 운반원이 올 때를 기다리는 중이에요."
+			                    : Utf8ToWide(g_World.events.at(*npc.memories.rbegin() - 1).description);
+			g_Talk.line =
+			    npc.courier
+			        ? L"다음 마을까지 편지를 운반해요. 길이 끊겨도 사람들 사이의 소식까지 끊길 순 없잖아요."
+			        : L"밤이면 호숫가에서 오래된 무전 소리가 들려요. 전쟁이 끝난 뒤에도 누군가는 계속 듣고 "
+			          L"있었나 봐요.";
+			if (closest == 0 && g_Quest == QUEST_MEET_ARCHIVIST)
 			{
 				g_Quest = QUEST_COLLECT_CORES;
-				SetMessage(
-				    L"한서윤: 수송선 잔해에서 당신을 발견했어요. 숲의 코어 세 개로 정화기를 살려 주세요.",
-				    6.f);
+				g_Talk.line = L"수송선에서 당신을 끌어냈을 때도 그 무전이 울렸어요. 먼저 숲의 잔류 코어 세 "
+				              L"개로 호수 정화기를 살려 주세요.";
+				g_Talk.question = L"코어엔 무엇이 들어 있죠?";
+				g_Talk.answer =
+				    L"죽은 기계가 마지막으로 기억한 순간이요. 교환자는 그 기억을 읽고 부품을 다시 만들어요.";
 			}
-			else if (i == 0 && g_Quest == QUEST_RETURN_TO_ARCHIVIST)
+			else if (closest == 0 && g_Quest == QUEST_RETURN_TO_ARCHIVIST)
 			{
 				g_Quest = QUEST_COMPLETE;
-				SetMessage(L"한서윤: 호수가 살아났어요. 숲의 수호기가 당신의 옛 식별번호에 반응하고 있어요. "
-				           L"[T 추적]",
-				           6.f);
+				g_Talk.line = L"물빛이 돌아왔어요. 그런데 수호기가 당신의 옛 식별번호에 응답했어요. T로 그 "
+				              L"신호를 추적할 수 있어요.";
 			}
-			else
-			{
-				const auto& npc = g_World.npcs[i];
-				int town = g_World.TownAt(npc.position);
-				std::string reply =
-				    town >= 0 ? g_World.towns[town].rumor : "다른 마을에 소식을 전하러 가는 중입니다.";
-				SetMessage(Utf8ToWide(npc.name + ": " + reply), 5.f);
-			}
+			g_World.TellNpc(closest);
+			g_AttackRequested = false;
+			g_DodgeRequested = false;
+			g_KeyDown[' '] = false;
 			return;
 		}
 		SetMessage(L"주변에서 반응하는 대상이 없습니다.", 2.f);
@@ -3776,7 +3833,7 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
-		if (g_ShowWorldMap)
+		if (g_ShowWorldMap || g_Talk.open)
 		{
 			return;
 		}
@@ -3938,6 +3995,23 @@ namespace
 	void KeyDown(unsigned char key, int, int)
 	{
 		key = static_cast<unsigned char>(tolower(key));
+		if (g_Talk.open)
+		{
+			if (!g_KeyDown[key])
+			{
+				if (key == '1' && !g_Talk.question.empty())
+				{
+					g_Talk.line = g_Talk.answer;
+					g_Talk.question.clear();
+				}
+				else if (key == 'e' || key == 27)
+				{
+					g_Talk.open = false;
+				}
+			}
+			g_KeyDown[key] = true;
+			return;
+		}
 		if (key == 27)
 		{
 			if (g_ShowWorldMap)
@@ -4063,7 +4137,12 @@ namespace
 		// Preserve the complete tutorial chain after replacing the fixed NPC list.
 		SetActorPosition(g_PlayerActor, GetActorPosition(g_NpcActors[0]));
 		TryInteract();
-		bool quest = g_Quest == QUEST_COLLECT_CORES;
+		bool quest = g_Talk.open && g_Quest == QUEST_COLLECT_CORES;
+		KeyDown('1', 0, 0);
+		quest = quest && g_Talk.question.empty() && g_Talk.line == g_Talk.answer;
+		KeyUp('1', 0, 0);
+		KeyDown('e', 0, 0);
+		KeyUp('e', 0, 0);
 		for (int core = 0; core < 3; ++core)
 		{
 			SetActorPosition(g_PlayerActor, GetActorPosition(g_QuestCoreActors[core]));
@@ -4078,7 +4157,9 @@ namespace
 		quest = quest && g_Quest == QUEST_RETURN_TO_ARCHIVIST;
 		SetActorPosition(g_PlayerActor, GetActorPosition(g_NpcActors[0]));
 		TryInteract();
-		quest = quest && g_Quest == QUEST_COMPLETE;
+		quest = quest && g_Talk.open && g_Quest == QUEST_COMPLETE;
+		KeyDown('e', 0, 0);
+		KeyUp('e', 0, 0);
 		bool navigation = true;
 		for (const Vec2& core : CORE_POSITIONS)
 		{
