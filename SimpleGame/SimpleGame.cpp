@@ -260,9 +260,28 @@ namespace
 	int g_CoreCount = 0;
 	std::wstring g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 
+	enum class Signal
+	{
+		Silent,
+		Heard,
+		Module,
+		Beacon,
+		Rescue,
+		Archived
+	};
+	Signal g_Signal = Signal::Silent;
+	Actor* g_Receiver = nullptr;
+
+	bool SignalTracked()
+	{
+		return !g_TrackBoss &&
+		       (g_Signal == Signal::Heard || g_Signal == Signal::Module || g_Signal == Signal::Rescue);
+	}
+
 	struct Conversation
 	{
 		bool open = false;
+		bool routing = false;
 		int portrait = 4;
 		std::wstring speaker, role, line, question, answer;
 	};
@@ -721,6 +740,26 @@ namespace
 			                   {cosf(angle) * 3.8f, sinf(angle) * 3.8f},
 			                   i % 3 == 0 ? "shore_reeds" : "shore_rocks");
 		}
+		Vec2 receiverSite = {g_World.towns[1].center.x, g_World.towns[1].center.z};
+		for (const auto& npc : g_World.npcs)
+		{
+			if (npc.home == g_World.towns[1].id)
+			{
+				receiverSite = {npc.initial.x, npc.initial.z};
+				break;
+			}
+		}
+		for (Vec2 offset : {Vec2{2.f, 0.f}, Vec2{-2.f, 0.f}, Vec2{0.f, 2.f}})
+		{
+			Vec2 next = {receiverSite.x + offset.x, receiverSite.z + offset.z};
+			if (g_World.Walkable(WorldPoint(next.x, next.z)))
+			{
+				receiverSite = next;
+				break;
+			}
+		}
+		g_Receiver = CreatePlacedActor("EvacReceiver", ACTOR_PURIFIER, root, receiverSite, "receiver");
+		g_Receiver->SetActive(false);
 		g_ExchangeActor = CreatePlacedActor("ExchangeTerminal",
 		                                    ACTOR_PURIFIER,
 		                                    villageRoots[0],
@@ -2031,7 +2070,14 @@ namespace
 			Vec2 screen = WorldToScreen(position.x, position.z);
 			g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 110.f, 110.f);
 
-			if ((&actor == g_PurifierActor && g_Quest == QUEST_CLEANSE_LAKE) ||
+			if (&actor == g_ExchangeActor && g_Signal == Signal::Beacon)
+			{
+				g_Renderer->DrawEllipse(screen.x, screen.z + 20.f, 40.f, 15.f, 1.f, 0.74f, 0.32f, 0.5f, 32);
+			}
+			if ((&actor == g_Receiver && g_Signal == Signal::Rescue) ||
+			    (&actor == g_ExchangeActor && g_Signal == Signal::Module) ||
+			    (&actor == g_PurifierActor && g_Signal == Signal::Heard) ||
+			    (&actor == g_PurifierActor && g_Quest == QUEST_CLEANSE_LAKE) ||
 			    (&actor == g_ExchangeActor && g_Quest == QUEST_EXCHANGE_CORES))
 			{
 				DrawQuestMarker(position);
@@ -2146,7 +2192,7 @@ namespace
 		float top = g_WindowHeight - 208.f;
 		UiPanel(left, top, width, 194.f);
 		float inset = width >= 480.f ? 112.f : 16.f;
-		if (width >= 480.f)
+		if (width >= 480.f && g_Talk.portrait >= 0)
 		{
 			g_Renderer->DrawSprite(0,
 			                       g_Talk.portrait,
@@ -2162,11 +2208,33 @@ namespace
 		{
 			UiText(left + inset, top + 125.f, L"[1] " + g_Talk.question, 0.18f, 0.36f, 0.40f, 16, true);
 		}
-		UiText(left + inset, top + 162.f, L"E / Esc  대화 마치기", 0.32f, 0.40f, 0.42f, 15);
+		if (g_Talk.routing)
+		{
+			UiText(
+			    left + inset, top + 146.f, L"[2] 새벽 초소로 구조 신호 전송", 0.18f, 0.36f, 0.40f, 16, true);
+		}
+		UiText(left + inset, top + 170.f, L"E / Esc  대화 마치기", 0.32f, 0.40f, 0.42f, 15);
 	}
 
 	bool GetTrackedObjective(Vec2& target, std::wstring& label)
 	{
+		if (SignalTracked())
+		{
+			Actor* site = g_PurifierActor;
+			label = L"호숫가 중계기";
+			if (g_Signal == Signal::Module)
+			{
+				site = g_ExchangeActor;
+				label = L"나루터 전력 분배기";
+			}
+			if (g_Signal == Signal::Rescue)
+			{
+				site = g_Receiver;
+				label = L"새벽 초소 수신기";
+			}
+			target = GetActorPosition(site);
+			return true;
+		}
 		if ((g_TrackBoss || g_Quest == QUEST_COMPLETE) && !g_BossDefeated)
 		{
 			for (size_t i = 0; i < g_Enemies.size() && i < g_EnemyActors.size(); ++i)
@@ -2248,11 +2316,17 @@ namespace
 		bool tracked = GetTrackedObjective(target, targetName);
 		float distance = tracked ? Distance(player, target) : 0.f;
 		UiPanel(18.f, 102.f, 306.f, 153.f);
-		UiText(34.f, 113.f, g_TrackBoss ? L"추적 임무 · 봉인 수호기" : L"첫 번째 항로 · 되살아나는 물");
+		UiText(34.f,
+		       113.f,
+		       SignalTracked() ? L"끊어진 구조 신호"
+		       : g_TrackBoss   ? L"추적 임무 · 봉인 수호기"
+		                       : L"첫 번째 항로 · 되살아나는 물");
 		UiWrappedText(34.f,
 		              144.f,
 		              270.f,
-		              g_TrackBoss ? L"코어의 힘으로 수호기의 봉인을 해제하세요." : QuestObjective());
+		              SignalTracked() ? L"표시된 장치에서 E로 무전을 확인하세요."
+		              : g_TrackBoss   ? L"코어의 힘으로 수호기의 봉인을 해제하세요."
+		                              : QuestObjective());
 		UiText(34.f,
 		       198.f,
 		       targetName + L" · " + std::to_wstring(static_cast<int>(ceilf(distance))) + L"m",
@@ -2914,6 +2988,39 @@ namespace
 		}
 	}
 
+	void Transmission(const std::wstring& speaker, const std::wstring& line)
+	{
+		g_Talk = {};
+		g_Talk.open = true;
+		g_Talk.portrait = -1;
+		g_Talk.speaker = speaker;
+		g_Talk.role = L"비상 통신";
+		g_Talk.line = line;
+		g_AttackRequested = false;
+		g_DodgeRequested = false;
+		g_KeyDown[' '] = false;
+	}
+
+	void RouteSignal(bool rescue)
+	{
+		if (g_Signal != Signal::Module)
+		{
+			return;
+		}
+		g_Signal = rescue ? Signal::Rescue : Signal::Beacon;
+		g_Receiver->SetActive(rescue);
+		Vec2 p = GetActorPosition(g_ExchangeActor);
+		g_World.RecordEvent(rescue ? "rescue_transmitted" : "beacon_restored",
+		                    rescue ? "새벽 초소로 피난선 신호를 전송했습니다."
+		                           : "나루터 구호등에 다시 불이 켜졌습니다.",
+		                    WorldPoint(p.x, p.z),
+		                    g_WorldTime);
+		Transmission(
+		    L"전력 분배기",
+		    rescue ? L"새벽 초소에서 응답이 왔다. 그곳의 수신기에 피난선의 마지막 녹음이 남아 있다."
+		           : L"구호등 점등. 의무 장치가 가동됩니다. 다쳤을 때 이곳에 돌아오면 치료받을 수 있습니다.");
+	}
+
 	void TryInteract()
 	{
 		Vec2 playerPosition = GetActorPosition(g_PlayerActor);
@@ -3003,6 +3110,29 @@ namespace
 			return;
 		}
 
+		if (g_Signal == Signal::Heard &&
+		    Distance(playerPosition, GetActorPosition(g_PurifierActor)) <= INTERACTION_DISTANCE)
+		{
+			g_Signal = Signal::Module;
+			Transmission(L"피난선 열일곱 호",
+			             L"…아이들 이름부터 읽겠다. 받아 적을 사람이 있는가? 녹음이 끊긴다. 단말에서 예비 "
+			             L"전력 모듈을 회수했다. 나루터 분배기로 가져가자.");
+			return;
+		}
+		if (g_Signal == Signal::Rescue &&
+		    Distance(playerPosition, GetActorPosition(g_Receiver)) <= INTERACTION_DISTANCE)
+		{
+			g_Signal = Signal::Archived;
+			g_World.RecordEvent("manifest_recovered",
+			                    "새벽 초소에서 피난민 명부를 복원했습니다.",
+			                    WorldPoint(playerPosition.x, playerPosition.z),
+			                    g_WorldTime);
+			GainExperience(45);
+			Transmission(L"피난민 명부",
+			             L"‘철수 명령을 어겨 줘서 고마워요, 지휘관.’ 녹음 속 답신은 당신의 목소리다. 새벽 "
+			             L"초소가 명부를 보관한다. 경험치 +45");
+			return;
+		}
 		if (Distance(playerPosition, GetActorPosition(g_ExchangeActor)) <= INTERACTION_DISTANCE)
 		{
 			if (g_Quest == QUEST_EXCHANGE_CORES)
@@ -3015,6 +3145,21 @@ namespace
 			}
 			else
 			{
+				if (g_Signal == Signal::Module)
+				{
+					Transmission(L"전력 분배기",
+					             L"예비 모듈은 하나입니다. 나루터 구호등과 의무 장치를 계속 켜거나, 마지막 "
+					             L"전력으로 피난선의 신호를 새벽 초소에 전송할 수 있습니다.");
+					g_Talk.routing = true;
+					g_Talk.question = L"나루터 구호등과 의무 장치 복구";
+					return;
+				}
+				if (g_Signal == Signal::Beacon)
+				{
+					g_PlayerStats.health = g_PlayerStats.maxHealth;
+					SetMessage(L"구호등 아래에서 치료를 마쳤습니다.", 3.f);
+					return;
+				}
 				SetMessage(L"교환 장치: 모든 복원에는 같은 무게의 기억이 필요합니다.", 5.f);
 			}
 			return;
@@ -3059,8 +3204,12 @@ namespace
 			else if (closest == 0 && g_Quest == QUEST_RETURN_TO_ARCHIVIST)
 			{
 				g_Quest = QUEST_COMPLETE;
-				g_Talk.line = L"물빛이 돌아왔어요. 그런데 수호기가 당신의 옛 식별번호에 응답했어요. T로 그 "
-				              L"신호를 추적할 수 있어요.";
+				g_Signal = Signal::Heard;
+				g_Talk.line = L"물이 맑아지자 무전 하나가 잡혔어요. ‘열일곱 호, 아직 수신 중.’ 호숫가 "
+				              L"정화기에서 E로 응답해 주세요.";
+				g_Talk.question = L"수호기의 신호인가요?";
+				g_Talk.answer = L"다른 주파수예요. 수호기는 당신의 옛 식별번호에 반응했어요. T로 그쪽을 먼저 "
+				                L"추적해도 돼요.";
 			}
 			g_World.TellNpc(closest);
 			g_AttackRequested = false;
@@ -3999,7 +4148,11 @@ namespace
 		{
 			if (!g_KeyDown[key])
 			{
-				if (key == '1' && !g_Talk.question.empty())
+				if (g_Talk.routing && (key == '1' || key == '2'))
+				{
+					RouteSignal(key == '2');
+				}
+				else if (key == '1' && !g_Talk.question.empty())
 				{
 					g_Talk.line = g_Talk.answer;
 					g_Talk.question.clear();
@@ -4160,6 +4313,30 @@ namespace
 		quest = quest && g_Talk.open && g_Quest == QUEST_COMPLETE;
 		KeyDown('e', 0, 0);
 		KeyUp('e', 0, 0);
+		SetActorPosition(g_PlayerActor, GetActorPosition(g_PurifierActor));
+		TryInteract();
+		quest = quest && g_Signal == Signal::Module;
+		g_Talk = {};
+		SetActorPosition(g_PlayerActor, GetActorPosition(g_ExchangeActor));
+		TryInteract();
+		quest = quest && g_Talk.routing;
+		KeyDown('1', 0, 0);
+		KeyUp('1', 0, 0);
+		g_Talk = {};
+		g_PlayerStats.health = 1.f;
+		TryInteract();
+		quest = quest && g_Signal == Signal::Beacon && g_PlayerStats.health == g_PlayerStats.maxHealth;
+		g_Signal = Signal::Module;
+		TryInteract();
+		KeyDown('2', 0, 0);
+		KeyUp('2', 0, 0);
+		g_Talk = {};
+		SetActorPosition(g_PlayerActor, GetActorPosition(g_Receiver));
+		TryInteract();
+		quest = quest && g_Signal == Signal::Archived;
+		g_Talk = {};
+		g_Signal = Signal::Silent;
+		g_Receiver->SetActive(false);
 		bool navigation = true;
 		for (const Vec2& core : CORE_POSITIONS)
 		{

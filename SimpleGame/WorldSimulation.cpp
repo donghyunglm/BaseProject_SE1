@@ -397,7 +397,9 @@ void WorldSimulation::Deliver(WorldNpc& npc)
 		{
 			continue;
 		}
-		bool good = event.type == "boss_defeated" || event.type == "lake_purified";
+		bool good = event.type == "boss_defeated" || event.type == "lake_purified" ||
+		            event.type == "beacon_restored" || event.type == "manifest_recovered" ||
+		            event.type == "rescue_transmitted";
 		if (town.rumors.insert(id).second)
 		{
 			town.rumor = event.description;
