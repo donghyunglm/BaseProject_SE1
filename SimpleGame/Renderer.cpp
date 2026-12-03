@@ -552,7 +552,7 @@ void Renderer::BeginScene()
 	glViewport(0, 0, m_WindowSizeX, m_WindowSizeY);
 }
 
-void Renderer::EndScene(float timeSeconds)
+void Renderer::PresentWorld(float timeSeconds, float damageFlash)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glViewport(0, 0, m_WindowSizeX, m_WindowSizeY);
@@ -567,6 +567,7 @@ void Renderer::EndScene(float timeSeconds)
 	glUniform2f(glGetUniformLocation(m_PostProcessShader, "u_Resolution"),
 	            static_cast<float>(m_WindowSizeX),
 	            static_cast<float>(m_WindowSizeY));
+	glUniform1f(glGetUniformLocation(m_PostProcessShader, "u_DamageFlash"), damageFlash);
 
 	int position = glGetAttribLocation(m_PostProcessShader, "a_Position");
 	int texCoord = glGetAttribLocation(m_PostProcessShader, "a_TexCoord");
@@ -578,12 +579,23 @@ void Renderer::EndScene(float timeSeconds)
 	    texCoord, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, reinterpret_cast<void*>(sizeof(float) * 2));
 	SetDrawCallCategory(DRAW_CATEGORY_POST_PROCESS);
 	IssueDrawArrays(GL_TRIANGLES, 0, 6);
-	EndGpuFrame();
 	glDisableVertexAttribArray(position);
 	glDisableVertexAttribArray(texCoord);
 	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void Renderer::FinishFrame()
+{
+	EndGpuFrame();
 	++m_FrameCount;
 	std::cout << "\rFrame " << m_FrameCount << " | Draw Calls: " << m_DrawCallCount << "   " << std::flush;
+}
+
+void Renderer::EndScene(float timeSeconds)
+{
+	PresentWorld(timeSeconds, 0.f);
+	FinishFrame();
 }
 
 void Renderer::DrawSolidRect(float x, float y, float width, float height, float r, float g, float b, float a)

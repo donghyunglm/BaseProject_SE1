@@ -220,6 +220,7 @@ namespace
 	float g_DodgeTimer = 0.f;
 	float g_DodgeCooldown = 0.f;
 	float g_PlayerInvulnerabilityTimer = 0.f;
+	float g_PlayerHitFlash = 0.f;
 	Vec2 g_DodgeDirection = {0.f, 0.f};
 	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 5.2f};
 	int g_CombatCoreCount = 0;
@@ -711,15 +712,24 @@ namespace
 			villageRoots.push_back(g_SceneGraph.CreateActor(town.id, ACTOR_ROOT, root));
 		}
 		auto layout = JsonData::Load("./Assets/ModularWorld/Definitions/world_layout.json");
+		static const int TOWN_BUILDING_THEMES[5][6] = {
+		    {2, 0, 1, 3, 0, 1}, // 잿빛 나루터: 구호소 · 포드 · 식당 · 공방
+		    {3, 2, 3, 0, 2, 3}, // 새벽 초소: 공방 · 구호소 중심 전초기지
+		    {3, 3, 1, 3, 0, 3}, // 철의 정원: 컨테이너 공방 중심 정비 거점
+		    {0, 0, 2, 0, 1, 0}, // 안개 골짜기: 탈출포드 은신촌 · 구호소
+		    {1, 0, 1, 0, 1, 2}  // 별빛 피난처: 셔틀 여관 · 포드 주거지
+		};
 		for (size_t townIndex = 0; townIndex < layout["towns"].array.size(); ++townIndex)
 		{
 			const auto& houses = layout["towns"][townIndex]["houses"].array;
 			for (size_t houseIndex = 0; houseIndex < houses.size(); ++houseIndex)
 			{
 				const auto& house = houses[houseIndex];
+				int buildingFrame =
+				    TOWN_BUILDING_THEMES[townIndex % 5][houseIndex % 6];
 				Actor* actor =
 				    CreateIndexedActor("ColonyModule",
-				                       houseIndex % 4,
+				                       buildingFrame,
 				                       ACTOR_BUILDING,
 				                       villageRoots[townIndex],
 				                       {house["position_xz_m"][0].Float(), house["position_xz_m"][1].Float()},
@@ -1992,6 +2002,17 @@ namespace
 			Vec2 player = WorldToScreen(GetActorPosition(g_PlayerActor).x, GetActorPosition(g_PlayerActor).z);
 			bool obscures =
 			    fabsf(screen.x - player.x) < 84.f && player.z > screen.z && player.z < screen.z + 166.f;
+			float lampPulse = 0.14f + 0.03f * sinf(g_WorldTime * 2.2f + position.x * 0.3f);
+			if (dataIndex == 2)
+			{
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + 6.f, 92.f, 34.f, 0.24f, 0.78f, 0.90f, lampPulse, 24);
+			}
+			else
+			{
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + 6.f, 96.f, 36.f, 0.98f, 0.62f, 0.22f, lampPulse * 1.15f, 24);
+			}
 			DrawSoftShadow(screen, 65.f, 19.f);
 			g_Renderer->DrawSprite(
 			    1, dataIndex, screen.x, screen.z, 225.f, 215.f, false, obscures ? 0.48f : 1.f);
@@ -2183,6 +2204,8 @@ namespace
 		case ACTOR_PURIFIER:
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
+			float coreGlow = 0.20f + 0.05f * sinf(g_WorldTime * 2.8f + position.x);
+			g_Renderer->DrawEllipse(screen.x, screen.z + 6.f, 54.f, 21.f, 0.16f, 0.78f, 0.88f, coreGlow, 24);
 			g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 110.f, 110.f);
 
 			if (&actor == g_ExchangeActor && g_Signal == Signal::Beacon)
@@ -2752,15 +2775,17 @@ namespace
 			DrawWorldActors();
 
 			{
+				ScopedPerformanceStage postProcessStage(g_PerformanceProfiler,
+				                                        PERFORMANCE_STAGE_POST_PROCESS_CPU);
+				g_Renderer->PresentWorld(g_WorldTime, g_PlayerHitFlash);
+			}
+
+			{
 				ScopedPerformanceStage uiStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UI_RENDER);
 				DrawHud();
 			}
 
-			{
-				ScopedPerformanceStage postProcessStage(g_PerformanceProfiler,
-				                                        PERFORMANCE_STAGE_POST_PROCESS_CPU);
-				g_Renderer->EndScene(g_WorldTime);
-			}
+			g_Renderer->FinishFrame();
 
 			if (g_ResourceSmokeTest && ++g_ResourceSmokeFrames == 20)
 			{
@@ -4420,6 +4445,7 @@ namespace
 		g_DodgeTimer = std::max(0.f, g_DodgeTimer - deltaTime);
 		g_DodgeCooldown = std::max(0.f, g_DodgeCooldown - deltaTime);
 		g_PlayerInvulnerabilityTimer = std::max(0.f, g_PlayerInvulnerabilityTimer - deltaTime);
+		g_PlayerHitFlash = std::max(0.f, g_PlayerHitFlash - deltaTime * 2.6f);
 
 		if (g_DodgeRequested)
 		{

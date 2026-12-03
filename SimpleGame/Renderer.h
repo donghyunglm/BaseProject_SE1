@@ -41,6 +41,8 @@ class Renderer
 	bool IsInitialized() const;
 	void Resize(int windowSizeX, int windowSizeY);
 	void BeginScene();
+	void PresentWorld(float timeSeconds, float damageFlash = 0.f);
+	void FinishFrame();
 	void EndScene(float timeSeconds);
 	void DrawSolidRect(float x, float y, float width, float height, float r, float g, float b, float a);
 	void DrawSolidTriangle(
