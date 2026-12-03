@@ -98,6 +98,18 @@ namespace
 		float yaw = 0.f;
 		bool moving = false;
 		bool provoked = false;
+		int level = 1;
+		bool elite = false;
+		bool peaceful = false;
+		bool hound = false;
+		bool phaseTwo = false;
+		int bossPattern = 0;
+		float shield = 0.f;
+		float maxShield = 0.f;
+		float stunTimer = 0.f;
+		float dashTime = 0.f;
+		Vec2 dashDirection{};
+		float displayHealth = 0.f;
 		Vec2 spawnPosition;
 		Vec2 home;
 		Vec2 attackTarget;
@@ -289,9 +301,47 @@ namespace
 		float maxLife;
 	};
 
+	enum FloatingTextKind
+	{
+		FCT_NORMAL,
+		FCT_CRIT,
+		FCT_RESIST,
+		FCT_PLAYER_HIT,
+		FCT_HEAL,
+		FCT_STATUS
+	};
+
+	struct FloatingText
+	{
+		Vec2 position;
+		float height;
+		float vx;
+		float vy;
+		float life;
+		float maxLife;
+		std::wstring text;
+		FloatingTextKind kind;
+	};
+
+	struct EnemyProjectile
+	{
+		Vec2 position;
+		Vec2 velocity;
+		float damage;
+		float radius;
+		float life;
+		bool leavesField;
+		size_t ownerIndex;
+		float red;
+		float green;
+		float blue;
+	};
+
 	std::vector<CombatParticle> g_Particles;
 	std::vector<BeamTrail> g_BeamTrails;
 	std::vector<DashGhost> g_DashGhosts;
+	std::vector<FloatingText> g_FloatingTexts;
+	std::vector<EnemyProjectile> g_EnemyProjectiles;
 
 	struct CachedWav
 	{
@@ -524,6 +574,42 @@ namespace
 			g_BeamTrails.erase(g_BeamTrails.begin());
 		}
 		g_BeamTrails.push_back({start, end, life, life, width, red, green, blue});
+	}
+
+	void SpawnFloatingText(Vec2 position, float height, const std::wstring& text, FloatingTextKind kind)
+	{
+		if (g_FloatingTexts.size() >= 64)
+		{
+			g_FloatingTexts.erase(g_FloatingTexts.begin());
+		}
+		float jitterX = (static_cast<float>((g_FloatingTexts.size() * 37) % 100) / 100.f - 0.5f) * 34.f;
+		float life = kind == FCT_CRIT || kind == FCT_STATUS ? 1.05f : 0.80f;
+		g_FloatingTexts.push_back({position, height, jitterX, 52.f, life, life, text, kind});
+	}
+
+	void SpawnEnemyProjectile(Vec2 origin,
+	                          Vec2 direction,
+	                          float speed,
+	                          float damage,
+	                          float life,
+	                          bool leavesField,
+	                          size_t ownerIndex,
+	                          float red,
+	                          float green,
+	                          float blue)
+	{
+		if (g_EnemyProjectiles.size() >= 48)
+		{
+			g_EnemyProjectiles.erase(g_EnemyProjectiles.begin());
+		}
+		float len = sqrtf(direction.x * direction.x + direction.z * direction.z);
+		if (len > 0.0001f)
+		{
+			direction.x /= len;
+			direction.z /= len;
+		}
+		g_EnemyProjectiles.push_back(
+		    {origin, {direction.x * speed, direction.z * speed}, damage, 0.58f, life, leavesField, ownerIndex, red, green, blue});
 	}
 
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
@@ -1304,48 +1390,124 @@ namespace
 		return CORE_ABILITY_NONE;
 	}
 
-	void ConfigureEnemy(Enemy* enemy, EnemyArchetype archetype)
+	int GetRouteThreatLevel(const std::string& route)
+	{
+		if (route == "route_02" || route == "route_05")
+		{
+			return 2;
+		}
+		if (route == "route_03")
+		{
+			return 3;
+		}
+		if (route == "route_04")
+		{
+			return 4;
+		}
+		return 1;
+	}
+
+	const wchar_t* GetEnemyLabel(const Enemy& enemy)
+	{
+		if (enemy.peaceful)
+		{
+			return L"변이 사슴";
+		}
+		if (enemy.archetype == ENEMY_ALPHA)
+		{
+			return enemy.phaseTwo ? L"봉인 수호기 A-03 [과부하]" : L"봉인 수호기 A-03";
+		}
+		if (enemy.hound)
+		{
+			return enemy.elite ? L"정예 기계 사냥개" : L"기계 사냥개";
+		}
+		switch (enemy.archetype)
+		{
+		case ENEMY_STALKER:
+			return enemy.elite ? L"정예 추적기" : L"추적형 정찰기";
+		case ENEMY_SPITTER:
+			return enemy.elite ? L"정예 포격 드론" : L"포격 드론";
+		case ENEMY_BULWARK:
+			return enemy.elite ? L"정예 방벽 기체" : L"방벽 기체";
+		default:
+			return L"자동 병기";
+		}
+	}
+
+	void ConfigureEnemy(Enemy* enemy,
+	                    EnemyArchetype archetype,
+	                    int level = 1,
+	                    bool elite = false,
+	                    bool peaceful = false,
+	                    bool hound = false)
 	{
 		enemy->archetype = archetype;
+		enemy->level = std::max(1, level);
+		enemy->elite = elite && !peaceful && archetype != ENEMY_ALPHA;
+		enemy->peaceful = peaceful && archetype != ENEMY_ALPHA;
+		enemy->hound = hound && !peaceful && archetype == ENEMY_STALKER;
+		enemy->phaseTwo = false;
+		enemy->bossPattern = 0;
 		enemy->attackState = ENEMY_ATTACK_READY;
 		enemy->attackStateTimer = 0.f;
 		enemy->attackCooldown = 0.f;
 		enemy->fieldTime = 0.f;
 		enemy->pushTime = 0.f;
+		enemy->dashTime = 0.f;
+		enemy->stunTimer = 0.f;
 		enemy->slowTimer = 0.f;
 		enemy->hitFlash = 0.f;
 		enemy->damageTextTimer = 0.f;
+		enemy->shield = 0.f;
+		enemy->maxShield = 0.f;
 		enemy->attackTarget = enemy->spawnPosition;
 		enemy->alive = true;
 
-		switch (archetype)
+		float levelScale = 1.f + static_cast<float>(enemy->level - 1) * 0.28f;
+		float eliteHealthScale = enemy->elite ? 1.55f : 1.f;
+		float eliteExpScale = enemy->elite ? 2.f : 1.f;
+
+		if (enemy->peaceful)
 		{
-		case ENEMY_STALKER:
-			enemy->maxHealth = RandomRange(26.f, 34.f);
-			enemy->scale = RandomRange(0.82f, 1.02f);
-			enemy->experienceReward = 22;
-			break;
+			enemy->maxHealth = 22.f;
+			enemy->scale = 0.96f;
+			enemy->experienceReward = 8;
+		}
+		else
+		{
+			switch (archetype)
+			{
+			case ENEMY_STALKER:
+				enemy->maxHealth = RandomRange(30.f, 38.f) * levelScale * eliteHealthScale;
+				enemy->scale = (enemy->hound ? 0.98f : RandomRange(0.84f, 1.02f)) * (enemy->elite ? 1.16f : 1.f);
+				enemy->experienceReward = static_cast<int>(24 * levelScale * eliteExpScale);
+				break;
 
-		case ENEMY_SPITTER:
-			enemy->maxHealth = RandomRange(30.f, 38.f);
-			enemy->scale = RandomRange(0.88f, 1.08f);
-			enemy->experienceReward = 26;
-			break;
+			case ENEMY_SPITTER:
+				enemy->maxHealth = RandomRange(34.f, 42.f) * levelScale * eliteHealthScale;
+				enemy->scale = RandomRange(0.88f, 1.06f) * (enemy->elite ? 1.15f : 1.f);
+				enemy->experienceReward = static_cast<int>(28 * levelScale * eliteExpScale);
+				break;
 
-		case ENEMY_BULWARK:
-			enemy->maxHealth = RandomRange(48.f, 58.f);
-			enemy->scale = RandomRange(1.08f, 1.22f);
-			enemy->experienceReward = 32;
-			break;
+			case ENEMY_BULWARK:
+				enemy->maxHealth = RandomRange(52.f, 64.f) * levelScale * eliteHealthScale;
+				enemy->maxShield = enemy->maxHealth * 0.55f;
+				enemy->shield = enemy->maxShield;
+				enemy->scale = RandomRange(1.08f, 1.22f) * (enemy->elite ? 1.14f : 1.f);
+				enemy->experienceReward = static_cast<int>(36 * levelScale * eliteExpScale);
+				break;
 
-		case ENEMY_ALPHA:
-			enemy->maxHealth = 190.f;
-			enemy->scale = 1.72f;
-			enemy->experienceReward = 110;
-			break;
+			case ENEMY_ALPHA:
+				enemy->level = 4;
+				enemy->maxHealth = 260.f;
+				enemy->scale = 1.65f;
+				enemy->experienceReward = 140;
+				break;
+			}
 		}
 
 		enemy->health = enemy->maxHealth;
+		enemy->displayHealth = enemy->maxHealth;
 	}
 
 	void GenerateFirstLevel(unsigned int seed = static_cast<unsigned int>(time(nullptr)))
@@ -1362,6 +1524,8 @@ namespace
 		g_RandomTrees.clear();
 		g_Enemies.clear();
 		g_LootDrops.clear();
+		g_EnemyProjectiles.clear();
+		g_FloatingTexts.clear();
 		for (int attempt = 0; attempt < 10000 && g_RandomTrees.size() < 900; ++attempt)
 		{
 			Vec2 candidate = {RandomRange(-148.f, 148.f), RandomRange(-148.f, 148.f)};
@@ -1376,13 +1540,31 @@ namespace
 			Enemy enemy;
 			enemy.spawnPosition = {spawn.position.x, spawn.position.z};
 			enemy.home = enemy.spawnPosition;
+			int tier = GetRouteThreatLevel(spawn.pool);
+			bool isPeaceful = (spawn.temperament == "gentle" && i != 1 && i != 2 && i != 3 && i != 6 && i != 9);
 			EnemyArchetype archetype = i == 3 ? ENEMY_ALPHA : static_cast<EnemyArchetype>(i % 3);
+			if (spawn.pool == "route_03" && archetype == ENEMY_BULWARK && (i % 2 == 0))
+			{
+				archetype = ENEMY_STALKER;
+			}
+			else if (spawn.pool == "route_04" && archetype == ENEMY_STALKER && (i % 2 == 1))
+			{
+				archetype = ENEMY_BULWARK;
+			}
+			bool isHound = (archetype == ENEMY_STALKER && !isPeaceful &&
+			                (spawn.species == "canine" || spawn.pool == "route_03"));
+			bool isElite = (spawn.temperament == "dangerous" && !isPeaceful && archetype != ENEMY_ALPHA &&
+			                tier >= 2 && (i % 7 == 0));
 			if (i == 6 || i == 9)
 			{
 				Vec2 truck = Site("truck");
 				enemy.spawnPosition = {truck.x + (i == 6 ? -2.f : 2.f), truck.z};
 				enemy.home = enemy.spawnPosition;
 				archetype = ENEMY_STALKER;
+				isPeaceful = false;
+				isHound = (i == 9);
+				isElite = false;
+				tier = 2;
 				g_World.spawns[i].temperament = "dangerous";
 				g_World.spawns[i].position = {enemy.home.x, enemy.home.z};
 			}
@@ -1394,12 +1576,15 @@ namespace
 					enemy.spawnPosition = point;
 					enemy.home = point;
 					archetype = i == 1 ? ENEMY_SPITTER : ENEMY_STALKER;
+					isPeaceful = false;
+					isHound = false;
+					isElite = false;
+					tier = 1;
 					g_World.spawns[i].position = WorldPoint(point.x, point.z);
 					g_World.spawns[i].temperament = "dangerous";
 				}
 			}
-			ConfigureEnemy(&enemy, archetype);
-			enemy.scale = archetype == ENEMY_ALPHA ? 1.35f : RandomRange(0.88f, 1.05f);
+			ConfigureEnemy(&enemy, archetype, tier, isElite, isPeaceful, isHound);
 			g_Enemies.push_back(enemy);
 		}
 	}
@@ -1925,126 +2110,221 @@ namespace
 	{
 		Vec2 screen = WorldToScreen(position.x, position.z);
 
-		if (!IsVisibleOnScreen(screen, 70.f))
+		if (!IsVisibleOnScreen(screen, 90.f) || !enemy.alive)
 		{
 			return;
 		}
 
-		if (enemy.damageTextTimer > 0.f)
+		bool boss = enemy.archetype == ENEMY_ALPHA;
+		// Elite / Boss ground aura
+		if (enemy.elite || (boss && enemy.phaseTwo))
 		{
-			float rise = (1.f - enemy.damageTextTimer / 0.7f) * 28.f;
-			int x = static_cast<int>(screen.x + g_WindowWidth * 0.5f - 12.f);
-			int y = static_cast<int>(screen.z + g_WindowHeight * 0.5f + 92.f + rise);
-			DrawText(x + 1, y - 1, std::to_wstring(enemy.lastDamage), 0.15f, 0.20f, 0.22f);
-			DrawText(x, y, std::to_wstring(enemy.lastDamage), 1.f, 0.94f, 0.61f);
-		}
-		if (!enemy.alive)
-		{
-			return;
-		}
-		float red = 0.42f;
-		float green = 0.24f;
-		float blue = 0.26f;
-
-		switch (enemy.archetype)
-		{
-		case ENEMY_STALKER:
-			red = 0.64f;
-			green = 0.22f;
-			blue = 0.18f;
-			break;
-
-		case ENEMY_SPITTER:
-			red = 0.48f;
-			green = 0.24f;
-			blue = 0.66f;
-			break;
-
-		case ENEMY_BULWARK:
-			red = 0.28f;
-			green = 0.48f;
-			blue = 0.56f;
-			break;
-
-		case ENEMY_ALPHA:
-			red = 0.78f;
-			green = 0.19f;
-			blue = 0.12f;
-			break;
+			float auraPulse = 0.22f + 0.08f * sinf(g_WorldTime * 5.f + enemy.home.x);
+			g_Renderer->DrawEllipse(screen.x,
+			                        screen.z + 2.f,
+			                        boss ? 58.f : 34.f,
+			                        boss ? 24.f : 14.f,
+			                        0.96f,
+			                        0.22f,
+			                        0.16f,
+			                        auraPulse,
+			                        24);
 		}
 
 		if (enemy.attackState == ENEMY_ATTACK_WINDUP)
 		{
-			Vec2 warningPosition = enemy.archetype == ENEMY_SPITTER || enemy.archetype == ENEMY_ALPHA
-			                           ? enemy.attackTarget
-			                           : position;
-			Vec2 warningScreen = WorldToScreen(warningPosition.x, warningPosition.z);
-			float warningRadius = enemy.archetype == ENEMY_ALPHA ? 48.f : 27.f;
-			g_Renderer->DrawEllipse(warningScreen.x,
-			                        warningScreen.z + 2.f,
-			                        warningRadius,
-			                        warningRadius * 0.46f,
-			                        0.95f,
-			                        0.08f,
-			                        0.08f,
-			                        0.34f,
-			                        28);
+			if (enemy.archetype == ENEMY_SPITTER || (boss && enemy.bossPattern == 2))
+			{
+				// Visible red laser sight line aiming at target
+				Vec2 targetScreen = WorldToScreen(enemy.attackTarget.x, enemy.attackTarget.z);
+				float dx = targetScreen.x - screen.x;
+				float dy = targetScreen.z - screen.z;
+				float len = sqrtf(dx * dx + dy * dy);
+				if (len > 1.f)
+				{
+					float nx = -dy / len * 1.4f;
+					float ny = dx / len * 1.4f;
+					g_Renderer->DrawSolidQuad(screen.x + nx,
+					                          screen.z + 26.f + ny,
+					                          targetScreen.x + nx,
+					                          targetScreen.z + 18.f + ny,
+					                          targetScreen.x - nx,
+					                          targetScreen.z + 18.f - ny,
+					                          screen.x - nx,
+					                          screen.z + 26.f - ny,
+					                          1.f,
+					                          0.20f,
+					                          0.22f,
+					                          0.72f);
+				}
+				g_Renderer->DrawEllipse(
+				    targetScreen.x, targetScreen.z + 2.f, 22.f, 10.f, 1.f, 0.16f, 0.24f, 0.42f, 20);
+			}
+			else if (enemy.archetype == ENEMY_STALKER)
+			{
+				// Dash trajectory telegraph
+				Vec2 targetScreen = WorldToScreen(enemy.attackTarget.x, enemy.attackTarget.z);
+				float dx = targetScreen.x - screen.x;
+				float dy = targetScreen.z - screen.z;
+				float len = sqrtf(dx * dx + dy * dy);
+				if (len > 1.f)
+				{
+					float nx = -dy / len * 5.f;
+					float ny = dx / len * 5.f;
+					g_Renderer->DrawSolidQuad(screen.x + nx,
+					                          screen.z + 4.f + ny,
+					                          targetScreen.x + nx,
+					                          targetScreen.z + 4.f + ny,
+					                          targetScreen.x - nx,
+					                          targetScreen.z + 4.f - ny,
+					                          screen.x - nx,
+					                          screen.z + 4.f - ny,
+					                          1.f,
+					                          0.34f,
+					                          0.16f,
+					                          0.36f);
+				}
+			}
+			else
+			{
+				Vec2 warningPosition = (boss && enemy.bossPattern == 0) ? enemy.attackTarget : position;
+				Vec2 warningScreen = WorldToScreen(warningPosition.x, warningPosition.z);
+				float warningRadius = boss ? 54.f : 34.f;
+				g_Renderer->DrawEllipse(warningScreen.x,
+				                        warningScreen.z + 2.f,
+				                        warningRadius,
+				                        warningRadius * 0.46f,
+				                        0.98f,
+				                        0.16f,
+				                        0.12f,
+				                        0.38f,
+				                        28);
+			}
 		}
 
 		if (enemy.fieldTime > 0.f)
 		{
 			DrawField(enemy.fieldCenter, FIELD_RADIUS, true);
 		}
-		float stride = sinf(g_WorldTime * 8.f + enemy.home.x);
+		float stride = sinf(g_WorldTime * (enemy.hound ? 11.f : 8.f) + enemy.home.x);
 
 		DrawSoftShadow(screen, 18.f * scale, 5.f * scale);
-		bool boss = enemy.archetype == ENEMY_ALPHA;
-		int frame = boss ? 11 : 8 + static_cast<int>(enemy.archetype);
-		if (!boss && g_World.spawns[actor.GetDataIndex()].temperament == "gentle")
+		int frame = boss ? 11 : (enemy.peaceful ? 15 : (enemy.hound ? 14 : 8 + static_cast<int>(enemy.archetype)));
+		float size = boss ? 152.f : (enemy.elite ? 100.f : 86.f);
+		float widthScale = 1.f;
+		float heightScale = 1.f;
+		if (enemy.attackState == ENEMY_ATTACK_WINDUP)
 		{
-			frame = 15;
+			widthScale = 1.08f;
+			heightScale = 0.90f;
 		}
-		float size = boss ? 150.f : 86.f;
+		else if (enemy.dashTime > 0.f)
+		{
+			widthScale = 1.14f;
+			heightScale = 0.92f;
+		}
 		if (enemy.hitFlash > 0.f)
 		{
 			float impact = enemy.hitFlash / 0.14f;
-			screen.x += sinf(impact * 8.f) * impact * 4.f;
-			g_Renderer->DrawEllipse(
-			    screen.x, screen.z + size * 0.35f, 12.f * impact, 4.f, 1.f, 0.83f, 0.48f, impact, 12);
+			screen.x += sinf(impact * 10.f) * impact * 5.f;
+			widthScale = 1.12f;
+			heightScale = 0.88f;
 		}
-		float bounce = enemy.moving ? fabsf(stride) * 4.f : sinf(g_WorldTime * 2.f + enemy.home.x) * 1.2f;
+		float bounce = enemy.moving ? fabsf(stride) * 4.5f : sinf(g_WorldTime * 2.f + enemy.home.x) * 1.2f;
 		if (enemy.attackState == ENEMY_ATTACK_LEAP)
 		{
-			bounce += 42.f * sinf(3.14159f * enemy.attackStateTimer / LEAP_TIME);
+			bounce += 46.f * sinf(3.14159f * enemy.attackStateTimer / LEAP_TIME);
 		}
+
+		// Status rings (Slow / Stun)
+		if (enemy.slowTimer > 0.f)
+		{
+			g_Renderer->DrawEllipse(screen.x, screen.z + 3.f, 26.f, 11.f, 0.34f, 0.88f, 1.f, 0.36f, 20);
+		}
+		if (enemy.stunTimer > 0.f)
+		{
+			g_Renderer->DrawEllipse(
+			    screen.x, screen.z + size * 0.78f, 18.f, 6.f, 1.f, 0.84f, 0.24f, 0.72f, 18);
+		}
+
+		// Bulwark visible shield vs exposed orange core
+		if (enemy.archetype == ENEMY_BULWARK)
+		{
+			bool exposed = enemy.attackState == ENEMY_ATTACK_WINDUP || enemy.stunTimer > 0.f;
+			if (exposed)
+			{
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + size * 0.38f, 24.f, 16.f, 1.f, 0.56f, 0.14f, 0.44f, 20);
+			}
+			else if (enemy.shield > 0.f)
+			{
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + size * 0.34f, 34.f, 28.f, 0.24f, 0.78f, 1.f, 0.26f, 24);
+			}
+		}
+
 		g_Renderer->DrawSprite(0,
 		                       frame,
 		                       screen.x,
 		                       screen.z + bounce,
-		                       size,
-		                       size,
+		                       size * widthScale,
+		                       size * heightScale,
 		                       sinf(enemy.yaw) - cosf(enemy.yaw) < 0.f,
 		                       1.f,
-		                       enemy.hitFlash > 0.f ? 0.7f : 0.f);
-		if (boss)
-		{
-			DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - 50.f),
-			         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 136.f),
-			         L"봉인 수호기 A-03",
-			         0.30f,
-			         0.21f,
-			         0.12f);
-		}
-		if (enemy.health == enemy.maxHealth && !boss)
+		                       enemy.hitFlash > 0.f ? 0.78f : 0.f);
+		(void)actor;
+
+		bool showBar = boss || enemy.elite || enemy.provoked || enemy.health < enemy.maxHealth ||
+		               enemy.shield < enemy.maxShield;
+		if (!showBar)
 		{
 			return;
 		}
 
-		float healthRatio = enemy.health / enemy.maxHealth;
-		float barY = screen.z + (boss ? 125.f : 79.f);
-		g_Renderer->DrawSolidRect(screen.x, barY, 30.f, 4.f, 0.25f, 0.18f, 0.12f, 0.8f);
-		g_Renderer->DrawSolidRect(
-		    screen.x - 15.f * (1.f - healthRatio), barY, 30.f * healthRatio, 2.f, 0.82f, 0.12f, 0.15f, 1.f);
+		float barWidth = boss ? 110.f : (enemy.elite ? 74.f : 58.f);
+		float barY = screen.z + (boss ? 132.f : (enemy.elite ? 94.f : 82.f));
+		float healthRatio = std::max(0.f, std::min(1.f, enemy.health / enemy.maxHealth));
+		float delayedRatio = std::max(healthRatio, std::min(1.f, enemy.displayHealth / enemy.maxHealth));
+		g_Renderer->DrawSolidRect(screen.x, barY, barWidth + 4.f, 11.f, 0.04f, 0.07f, 0.10f, 0.86f);
+		g_Renderer->DrawSolidRect(screen.x - barWidth * 0.5f * (1.f - delayedRatio),
+		                          barY,
+		                          barWidth * delayedRatio,
+		                          7.f,
+		                          0.96f,
+		                          0.90f,
+		                          0.74f,
+		                          0.85f);
+		g_Renderer->DrawSolidRect(screen.x - barWidth * 0.5f * (1.f - healthRatio),
+		                          barY,
+		                          barWidth * healthRatio,
+		                          7.f,
+		                          enemy.elite || boss ? 0.95f : 0.88f,
+		                          enemy.elite || boss ? 0.26f : 0.24f,
+		                          0.20f,
+		                          1.f);
+		if (enemy.maxShield > 0.f && enemy.shield > 0.f)
+		{
+			float shieldRatio = std::max(0.f, std::min(1.f, enemy.shield / enemy.maxShield));
+			g_Renderer->DrawSolidRect(screen.x, barY - 7.f, barWidth + 4.f, 5.f, 0.04f, 0.08f, 0.12f, 0.85f);
+			g_Renderer->DrawSolidRect(screen.x - barWidth * 0.5f * (1.f - shieldRatio),
+			                          barY - 7.f,
+			                          barWidth * shieldRatio,
+			                          3.f,
+			                          0.30f,
+			                          0.86f,
+			                          1.f,
+			                          1.f);
+		}
+		std::wstring nameTag = L"LV." + std::to_wstring(enemy.level) + L" " + GetEnemyLabel(enemy);
+		float tagW = g_FontRenderer.Measure(nameTag, 13);
+		DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - tagW * 0.5f),
+		         static_cast<int>(barY + g_WindowHeight * 0.5f + 9.f),
+		         nameTag,
+		         boss || enemy.elite ? 0.99f : 0.86f,
+		         boss || enemy.elite ? 0.62f : 0.92f,
+		         boss || enemy.elite ? 0.46f : 0.95f,
+		         13,
+		         boss || enemy.elite);
 	}
 
 	void DrawLoot(const LootDrop& loot, Vec2 position, const char* modelName)
@@ -2646,6 +2926,77 @@ namespace
 				    screen.x, screen.z + p.height, sz, sz, p.red, p.green, p.blue, ratio * 0.92f, 10);
 			}
 		}
+		for (const EnemyProjectile& bolt : g_EnemyProjectiles)
+		{
+			Vec2 screen = WorldToScreen(bolt.position.x, bolt.position.z);
+			if (!IsVisibleOnScreen(screen, 60.f))
+			{
+				continue;
+			}
+			DrawSoftShadow(screen, 8.f, 3.f);
+			g_Renderer->DrawEllipse(screen.x, screen.z + 20.f, 14.f, 14.f, bolt.red, bolt.green, bolt.blue, 0.36f, 16);
+			g_Renderer->DrawEllipse(screen.x, screen.z + 20.f, 7.f, 7.f, 1.f, 0.94f, 0.96f, 0.98f, 12);
+		}
+		for (const FloatingText& item : g_FloatingTexts)
+		{
+			Vec2 screen = WorldToScreen(item.position.x, item.position.z);
+			if (!IsVisibleOnScreen(screen, 90.f))
+			{
+				continue;
+			}
+			float elapsed = item.maxLife - item.life;
+			float x = screen.x + g_WindowWidth * 0.5f + item.vx * elapsed;
+			float y = screen.z + g_WindowHeight * 0.5f + item.height;
+			int fontSize = 18;
+			bool bold = false;
+			float r = 0.95f;
+			float g = 0.96f;
+			float b = 0.98f;
+			if (item.kind == FCT_CRIT)
+			{
+				fontSize = 23;
+				bold = true;
+				r = 1.f;
+				g = 0.58f;
+				b = 0.18f;
+			}
+			else if (item.kind == FCT_RESIST)
+			{
+				fontSize = 14;
+				r = 0.64f;
+				g = 0.74f;
+				b = 0.80f;
+			}
+			else if (item.kind == FCT_PLAYER_HIT)
+			{
+				fontSize = 21;
+				bold = true;
+				r = 1.f;
+				g = 0.28f;
+				b = 0.24f;
+			}
+			else if (item.kind == FCT_HEAL)
+			{
+				fontSize = 16;
+				bold = true;
+				r = 0.38f;
+				g = 0.96f;
+				b = 0.56f;
+			}
+			else if (item.kind == FCT_STATUS)
+			{
+				fontSize = 15;
+				bold = true;
+				r = 0.36f;
+				g = 0.92f;
+				b = 0.98f;
+			}
+			float textW = g_FontRenderer.Measure(item.text, fontSize);
+			int drawX = static_cast<int>(x - textW * 0.5f);
+			int drawY = static_cast<int>(y);
+			DrawText(drawX + 1, drawY - 1, item.text, 0.03f, 0.05f, 0.08f, fontSize, bold);
+			DrawText(drawX, drawY, item.text, r, g, b, fontSize, bold);
+		}
 	}
 
 	void DrawCrosshair()
@@ -3156,9 +3507,12 @@ namespace
 			       14,
 			       true);
 			float ratio = std::max(0.f, enemy.health / enemy.maxHealth);
+			float delayed = std::max(ratio, std::min(1.f, enemy.displayHealth / enemy.maxHealth));
 			float barLen = bossWidth - 32.f;
 			float y = g_WindowHeight * 0.5f - 54.f;
 			g_Renderer->DrawSolidRect(0.f, y, barLen, 10.f, 0.12f, 0.08f, 0.10f, 0.95f);
+			g_Renderer->DrawSolidRect(
+			    -barLen * 0.5f * (1.f - delayed), y, barLen * delayed, 8.f, 0.96f, 0.90f, 0.74f, 0.85f);
 			g_Renderer->DrawSolidRect(
 			    -barLen * 0.5f * (1.f - ratio), y, barLen * ratio, 8.f, 0.92f, 0.27f, 0.22f, 1.f);
 		}
@@ -3496,15 +3850,30 @@ namespace
 
 	void DamagePlayer(float rawDamage, const wchar_t* message)
 	{
+		Vec2 playerPos = g_PlayerActor != NULL ? GetActorPosition(g_PlayerActor) : PLAYER_START;
 		if (g_PlayerInvulnerabilityTimer > 0.f)
 		{
-			SetMessage(L"회피 성공. 공격을 흘리고 반격 기회를 만들었습니다.", 2.f);
+			if (g_DodgeTimer > 0.f)
+			{
+				g_AttackCooldown = 0.f;
+				SpawnFloatingText(playerPos, 96.f, L"회피 반격!", FCT_STATUS);
+				SpawnBurst(playerPos, 20.f, 10, 4.8f, 4.2f, 0.30f, 0.32f, 0.92f, 0.98f, true);
+				CombatSound(L"Assets/Audio/skill.wav");
+				SetMessage(L"저스트 회피! 즉시 반격 가능합니다.", 2.f);
+			}
 			return;
 		}
 
 		float damage = std::max(1.f, rawDamage - g_PlayerStats.defense);
 		g_PlayerStats.health -= damage;
-		g_PlayerInvulnerabilityTimer = 0.32f;
+		g_PlayerInvulnerabilityTimer = 0.36f;
+		g_PlayerHitFlash = 0.90f;
+		AddCameraShake(0.24f, 0.20f);
+		TriggerHitStop(0.030f);
+		CombatSound(L"Assets/Audio/impact.wav");
+		SpawnBurst(playerPos, 24.f, 10, 5.2f, 4.5f, 0.32f, 0.98f, 0.24f, 0.18f, false);
+		SpawnFloatingText(
+		    playerPos, 88.f, L"-" + std::to_wstring(static_cast<int>(ceilf(damage))), FCT_PLAYER_HIT);
 		SetMessage(message, 2.f);
 	}
 
@@ -3568,26 +3937,65 @@ namespace
 			return;
 		}
 
+		Vec2 enemyPosForFx = GetActorPosition(g_EnemyActors[enemyIndex]);
 		bool exposedSpitter = enemy.archetype == ENEMY_SPITTER && enemy.attackState == ENEMY_ATTACK_RECOVERY;
-		bool exposedBulwark = enemy.archetype == ENEMY_BULWARK && enemy.attackState == ENEMY_ATTACK_WINDUP;
+		bool exposedBulwark =
+		    enemy.archetype == ENEMY_BULWARK && (enemy.attackState == ENEMY_ATTACK_WINDUP || enemy.stunTimer > 0.f);
+		bool resisted = false;
+		bool critical = false;
+		bool shieldBroken = false;
+
 		if (enemy.archetype == ENEMY_BULWARK)
 		{
-			damage *= exposedBulwark ? 1.65f : 0.48f;
+			if (exposedBulwark)
+			{
+				damage *= 1.75f;
+				critical = true;
+			}
+			else if (enemy.shield > 0.f)
+			{
+				enemy.shield = std::max(0.f, enemy.shield - damage * 0.85f);
+				if (enemy.shield <= 0.f)
+				{
+					shieldBroken = true;
+					enemy.stunTimer = 1.25f;
+					enemy.attackState = ENEMY_ATTACK_RECOVERY;
+					enemy.attackStateTimer = 1.25f;
+					critical = true;
+				}
+				else
+				{
+					damage *= 0.48f;
+					resisted = true;
+				}
+			}
 		}
 
 		if (exposedSpitter)
 		{
 			damage *= 1.65f;
+			critical = true;
 		}
-		CombatSound(exposedSpitter || exposedBulwark ? L"Assets/Audio/breach.wav"
-		                                             : L"Assets/Audio/impact.wav");
+		else if (!resisted && !critical && (NextRandom() % 100) < 15)
+		{
+			damage *= 1.35f;
+			critical = true;
+		}
+
+		CombatSound(critical || shieldBroken ? L"Assets/Audio/breach.wav" : L"Assets/Audio/impact.wav");
 		if (coreAbility == CORE_ABILITY_STASIS)
 		{
 			enemy.slowTimer = std::max(enemy.slowTimer, 2.7f);
 		}
 		else if (coreAbility == CORE_ABILITY_SIPHON)
 		{
-			g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + 4.f);
+			float heal = 3.f;
+			g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + heal);
+			if (g_PlayerActor != NULL)
+			{
+				SpawnFloatingText(
+				    GetActorPosition(g_PlayerActor), 86.f, L"+" + std::to_wstring(static_cast<int>(heal)), FCT_HEAL);
+			}
 		}
 
 		enemy.provoked = true;
@@ -3596,31 +4004,58 @@ namespace
 		enemy.lastDamage = static_cast<int>(ceilf(damage));
 		enemy.damageTextTimer = 0.7f;
 
-		Vec2 enemyPosForFx = GetActorPosition(g_EnemyActors[enemyIndex]);
-		if (exposedSpitter || exposedBulwark)
+		if (shieldBroken)
 		{
+			SpawnFloatingText(enemyPosForFx, 108.f, L"약점 브레이크!", FCT_STATUS);
+			SpawnFloatingText(enemyPosForFx, 88.f, std::to_wstring(enemy.lastDamage) + L"!", FCT_CRIT);
+			SpawnBurst(enemyPosForFx, 26.f, 16, 7.f, 5.5f, 0.42f, 0.36f, 0.90f, 1.f, true);
+			AddCameraShake(0.22f, 0.18f);
+			TriggerHitStop(0.036f);
+		}
+		else if (critical)
+		{
+			SpawnFloatingText(enemyPosForFx, 92.f, std::to_wstring(enemy.lastDamage) + L"!", FCT_CRIT);
 			SpawnBurst(enemyPosForFx, 26.f, 12, 6.5f, 5.f, 0.36f, 1.f, 0.62f, 0.18f, true);
 			AddCameraShake(0.16f, 0.14f);
-			TriggerHitStop(0.028f);
+			TriggerHitStop(0.026f);
 		}
-		else if (coreAbility == CORE_ABILITY_STASIS)
+		else if (resisted)
 		{
-			SpawnBurst(enemyPosForFx, 22.f, 7, 4.2f, 4.f, 0.32f, 0.42f, 0.92f, 1.f, false);
-		}
-		else if (coreAbility == CORE_ABILITY_SIPHON)
-		{
-			SpawnBurst(enemyPosForFx, 22.f, 6, 3.8f, 3.8f, 0.30f, 0.38f, 0.98f, 0.56f, false);
+			SpawnFloatingText(enemyPosForFx, 84.f, std::to_wstring(enemy.lastDamage) + L" 방어", FCT_RESIST);
+			SpawnBurst(enemyPosForFx, 24.f, 7, 5.f, 3.6f, 0.24f, 0.32f, 0.84f, 1.f, false);
 		}
 		else
 		{
-			SpawnBurst(enemyPosForFx, 22.f, 6, 4.5f, 3.5f, 0.24f, 1.f, 0.86f, 0.46f, false);
+			SpawnFloatingText(enemyPosForFx, 86.f, std::to_wstring(enemy.lastDamage), FCT_NORMAL);
+			if (coreAbility == CORE_ABILITY_STASIS)
+			{
+				SpawnBurst(enemyPosForFx, 22.f, 7, 4.2f, 4.f, 0.32f, 0.42f, 0.92f, 1.f, false);
+			}
+			else if (coreAbility == CORE_ABILITY_SIPHON)
+			{
+				SpawnBurst(enemyPosForFx, 22.f, 6, 3.8f, 3.8f, 0.30f, 0.38f, 0.98f, 0.56f, false);
+			}
+			else
+			{
+				SpawnBurst(enemyPosForFx, 22.f, 6, 4.5f, 3.5f, 0.24f, 1.f, 0.86f, 0.46f, false);
+			}
+		}
+
+		if (enemy.archetype == ENEMY_ALPHA && !enemy.phaseTwo && enemy.health > 0.f &&
+		    enemy.health <= enemy.maxHealth * 0.5f)
+		{
+			enemy.phaseTwo = true;
+			SpawnFloatingText(enemyPosForFx, 138.f, L"2페이즈 과부하!", FCT_STATUS);
+			SpawnBurst(enemyPosForFx, 28.f, 22, 8.f, 6.5f, 0.52f, 1.f, 0.24f, 0.16f, true);
+			AddCameraShake(0.32f, 0.26f);
+			SetMessage(L"봉인 수호기 A-03 출력 상승! 탄막과 저격에 주의하세요.", 4.f);
 		}
 
 		if (enemy.health > 0.f)
 		{
-			if (exposedBulwark)
+			if (exposedBulwark && !shieldBroken)
 			{
-				SetMessage(L"방벽형 기체의 공격 준비 틈을 찔렀습니다. 약점 피해!", 2.f);
+				SetMessage(L"방벽형 기체의 약점 코어를 타격했습니다!", 2.f);
 			}
 			return;
 		}
@@ -3661,8 +4096,15 @@ namespace
 		                    g_WorldTime);
 		g_EnemyActors[enemyIndex]->SetActive(true);
 		GainExperience(enemy.experienceReward);
+		if (enemy.peaceful)
+		{
+			DropLoot(enemyPosition, CORE_ABILITY_NONE, false);
+			SetMessage(L"변이 사슴이 회복 재료를 남겼습니다. [E 회수]", 3.f);
+			return;
+		}
 		CoreAbility rewardAbility = GetEnemyCoreAbility(enemy.archetype);
-		bool guaranteedCore = enemy.archetype == ENEMY_ALPHA || !g_UnlockedCoreAbilities[rewardAbility];
+		bool guaranteedCore =
+		    enemy.archetype == ENEMY_ALPHA || enemy.elite || !g_UnlockedCoreAbilities[rewardAbility];
 		DropLoot(enemyPosition, rewardAbility, guaranteedCore);
 
 		if (enemy.archetype == ENEMY_ALPHA)
@@ -3670,6 +4112,10 @@ namespace
 			g_BossDefeated = true;
 			g_FirstLevelComplete = true;
 			SetMessage(L"수호기: 최고 지휘권자의 귀환을 확인했습니다. 봉인 해제. [과부하 코어 E 회수]", 8.f);
+		}
+		else if (enemy.elite)
+		{
+			SetMessage(L"정예 병기 격파! 고출력 전투 코어가 분리되었습니다. [E 회수]", 4.f);
 		}
 		else
 		{
@@ -4455,43 +4901,110 @@ namespace
 	void ResolveEnemyAttack(size_t enemyIndex, Enemy* enemy, Vec2 playerPosition)
 	{
 		Vec2 enemyPosition = GetActorPosition(g_EnemyActors[enemyIndex]);
+		float tierDamageScale = (1.f + static_cast<float>(enemy->level - 1) * 0.16f) * (enemy->elite ? 1.30f : 1.f);
 
 		switch (enemy->archetype)
 		{
 		case ENEMY_STALKER:
-			if (Distance(enemyPosition, playerPosition) <= 1.45f &&
-			    Distance(enemy->attackTarget, playerPosition) <= 0.95f)
+		{
+			Vec2 dashDir = Normalize({enemy->attackTarget.x - enemyPosition.x, enemy->attackTarget.z - enemyPosition.z});
+			if (Length(dashDir) > 0.01f)
 			{
-				DamagePlayer(9.f, L"추적형 짐승의 발톱에 맞았습니다.");
+				enemy->dashDirection = dashDir;
+				enemy->dashTime = enemy->hound ? 0.24f : 0.18f;
 			}
-			break;
-
-		case ENEMY_SPITTER:
-			enemy->fieldCenter = enemy->attackTarget;
-			enemy->fieldTime = 2.f;
-			if (Distance(enemy->attackTarget, playerPosition) <= 1.05f)
+			SpawnBurst(enemyPosition, 16.f, 7, 4.5f, 3.8f, 0.24f, 1.f, 0.42f, 0.18f, false);
+			if (Distance(enemyPosition, playerPosition) <= 1.85f ||
+			    Distance(enemy->attackTarget, playerPosition) <= 1.25f)
 			{
-				DamagePlayer(11.f, L"포격형 짐승의 오염탄에 맞았습니다.");
-			}
-			break;
-
-		case ENEMY_BULWARK:
-			if (Distance(enemyPosition, playerPosition) <= 1.75f)
-			{
-				DamagePlayer(15.f, L"방벽형 기체의 충격파에 맞았습니다.");
-			}
-			break;
-
-		case ENEMY_ALPHA:
-			if (Distance(enemyPosition, playerPosition) <= 1.85f)
-			{
-				DamagePlayer(21.f, L"봉인 수호기 A-03의 도약 공격에 맞았습니다.");
+				DamagePlayer((enemy->hound ? 11.f : 9.f) * tierDamageScale,
+				             enemy->hound ? L"기계 사냥개의 고속 돌진에 베였습니다."
+				                          : L"추적형 정찰기의 돌진 베기에 맞았습니다.");
 			}
 			break;
 		}
 
+		case ENEMY_SPITTER:
+		{
+			// Fire actual visible plasma projectile instead of instant teleport hit
+			Vec2 shotDir = Normalize({enemy->attackTarget.x - enemyPosition.x, enemy->attackTarget.z - enemyPosition.z});
+			SpawnEnemyProjectile(enemyPosition,
+			                     shotDir,
+			                     enemy->elite ? 11.5f : 9.2f,
+			                     11.f * tierDamageScale,
+			                     1.45f,
+			                     true,
+			                     enemyIndex,
+			                     0.82f,
+			                     0.26f,
+			                     0.98f);
+			SpawnBurst(enemyPosition, 24.f, 6, 4.f, 3.5f, 0.22f, 0.85f, 0.30f, 1.f, false);
+			CombatSound(L"Assets/Audio/shot.wav");
+			break;
+		}
+
+		case ENEMY_BULWARK:
+			SpawnBurst(enemyPosition, 16.f, 14, 6.2f, 5.2f, 0.36f, 0.30f, 0.82f, 1.f, true);
+			AddCameraShake(0.16f, 0.14f);
+			if (Distance(enemyPosition, playerPosition) <= 2.15f)
+			{
+				DamagePlayer(15.f * tierDamageScale, L"방벽 기체의 충격파에 맞았습니다.");
+			}
+			break;
+
+		case ENEMY_ALPHA:
+			if (enemy->bossPattern == 0)
+			{
+				// Leap slam shockwave
+				SpawnBurst(enemyPosition, 18.f, 22, 7.8f, 6.8f, 0.48f, 1.f, 0.28f, 0.16f, true);
+				AddCameraShake(0.32f, 0.24f);
+				CombatSound(L"Assets/Audio/breach.wav");
+				if (Distance(enemyPosition, playerPosition) <= 2.4f)
+				{
+					DamagePlayer(22.f, L"봉인 수호기 A-03의 도약 충격파에 맞았습니다.");
+				}
+			}
+			else if (enemy->bossPattern == 1)
+			{
+				// Radial plasma barrage (3 bolts in phase 1, 5 bolts in phase 2)
+				Vec2 baseDir = Normalize({playerPosition.x - enemyPosition.x, playerPosition.z - enemyPosition.z});
+				int count = enemy->phaseTwo ? 5 : 3;
+				float step = enemy->phaseTwo ? 0.24f : 0.30f;
+				float startAngle = -step * static_cast<float>(count - 1) * 0.5f;
+				for (int b = 0; b < count; ++b)
+				{
+					float a = startAngle + step * static_cast<float>(b);
+					float c = cosf(a);
+					float s = sinf(a);
+					Vec2 d = {baseDir.x * c - baseDir.z * s, baseDir.x * s + baseDir.z * c};
+					SpawnEnemyProjectile(
+					    enemyPosition, d, enemy->phaseTwo ? 11.5f : 9.5f, 15.f, 1.8f, false, enemyIndex, 1.f, 0.36f, 0.18f);
+				}
+				SpawnBurst(enemyPosition, 28.f, 12, 5.f, 4.5f, 0.28f, 1.f, 0.42f, 0.18f, false);
+				CombatSound(L"Assets/Audio/shot.wav");
+			}
+			else
+			{
+				// High-speed sniper rail shot
+				Vec2 aimDir = Normalize({enemy->attackTarget.x - enemyPosition.x, enemy->attackTarget.z - enemyPosition.z});
+				SpawnEnemyProjectile(
+				    enemyPosition, aimDir, 17.5f, 20.f, 1.2f, true, enemyIndex, 1.f, 0.18f, 0.22f);
+				Vec2 beamEnd = {enemyPosition.x + aimDir.x * 11.f, enemyPosition.z + aimDir.z * 11.f};
+				SpawnBeam(enemyPosition, beamEnd, 0.22f, 7.f, 1.f, 0.22f, 0.18f);
+				AddCameraShake(0.22f, 0.18f);
+				CombatSound(L"Assets/Audio/breach.wav");
+			}
+			enemy->bossPattern = (enemy->bossPattern + 1) % 3;
+			break;
+		}
+
 		enemy->attackState = ENEMY_ATTACK_RECOVERY;
-		enemy->attackStateTimer = GetEnemyRecoveryTime(enemy->archetype);
+		float recovery = GetEnemyRecoveryTime(enemy->archetype);
+		if (enemy->archetype == ENEMY_ALPHA && enemy->phaseTwo)
+		{
+			recovery *= 0.78f;
+		}
+		enemy->attackStateTimer = recovery;
 	}
 
 	void CastCoreSkill()
@@ -4639,6 +5152,15 @@ namespace
 		{
 			Enemy& enemy = g_Enemies[index];
 			enemy.damageTextTimer = std::max(0.f, enemy.damageTextTimer - deltaTime);
+			if (enemy.displayHealth > enemy.health)
+			{
+				enemy.displayHealth =
+				    std::max(enemy.health, enemy.displayHealth - enemy.maxHealth * 0.55f * deltaTime);
+			}
+			else
+			{
+				enemy.displayHealth = enemy.health;
+			}
 
 			enemy.moving = false;
 			if (index >= g_EnemyActors.size())
@@ -4670,7 +5192,8 @@ namespace
 					{
 						EnemyArchetype archetype =
 						    enemy.archetype == ENEMY_ALPHA ? ENEMY_STALKER : enemy.archetype;
-						ConfigureEnemy(&enemy, archetype);
+						ConfigureEnemy(
+						    &enemy, archetype, enemy.level, enemy.elite, enemy.peaceful, enemy.hound);
 						enemy.provoked = false;
 						ActorTransform respawnTransform = g_EnemyActors[index]->GetLocalTransform();
 						respawnTransform.scale = enemy.scale;
@@ -4694,6 +5217,13 @@ namespace
 				enemy.pushTime -= step;
 				continue;
 			}
+			if (enemy.dashTime > 0.f)
+			{
+				float step = std::min(enemy.dashTime, deltaTime);
+				MoveEnemy(index, enemy.dashDirection, enemy.hound ? 11.5f : 9.f, step);
+				enemy.dashTime -= step;
+				continue;
+			}
 			enemy.fieldTime = std::max(0.f, enemy.fieldTime - deltaTime);
 			if (enemy.fieldTime > 0.f && Distance(enemy.fieldCenter, playerPosition) <= FIELD_RADIUS &&
 			    g_DodgeTimer <= 0.f)
@@ -4703,6 +5233,20 @@ namespace
 			float playerDistance = Distance(current, playerPosition);
 			if (playerDistance > 35.f)
 			{
+				continue;
+			}
+			if (enemy.peaceful)
+			{
+				// Peaceful mutated deer flee instead of engaging in weapon combat
+				if (playerDistance < 7.5f || enemy.provoked)
+				{
+					Vec2 flee = Normalize({current.x - playerPosition.x, current.z - playerPosition.z});
+					MoveEnemy(index, flee, 3.6f, deltaTime);
+				}
+				else if (Distance(current, enemy.home) > 5.f)
+				{
+					MoveEnemy(index, Normalize({enemy.home.x - current.x, enemy.home.z - current.z}), 0.8f, deltaTime);
+				}
 				continue;
 			}
 			if ((index == 6 || index == 9) && !enemy.provoked && playerDistance > 4.f &&
@@ -4716,12 +5260,7 @@ namespace
 			if (enemy.archetype != ENEMY_ALPHA && temperament != "dangerous" && !enemy.provoked)
 			{
 				Vec2 wander = {cosf(g_WorldTime * 0.3f + index), sinf(g_WorldTime * 0.3f + index)};
-				if (temperament == "gentle" && playerDistance < 5.f)
-				{
-					wander = Normalize({current.x - playerPosition.x, current.z - playerPosition.z});
-					MoveEnemy(index, wander, 2.8f, deltaTime);
-				}
-				else if (Distance(current, enemy.home) > 4.f)
+				if (Distance(current, enemy.home) > 4.f)
 				{
 					MoveEnemy(index,
 					          Normalize({enemy.home.x - current.x, enemy.home.z - current.z}),
@@ -4737,6 +5276,11 @@ namespace
 
 			enemy.slowTimer = std::max(0.f, enemy.slowTimer - deltaTime);
 			enemy.hitFlash = std::max(0.f, enemy.hitFlash - deltaTime);
+			if (enemy.stunTimer > 0.f)
+			{
+				enemy.stunTimer = std::max(0.f, enemy.stunTimer - deltaTime);
+				continue;
+			}
 			float timeScale = enemy.slowTimer > 0.f ? 0.48f : 1.f;
 			enemy.attackCooldown = std::max(0.f, enemy.attackCooldown - deltaTime * timeScale);
 
@@ -4760,7 +5304,8 @@ namespace
 				}
 				if (enemy.attackStateTimer <= 0.f)
 				{
-					if (enemy.attackState == ENEMY_ATTACK_WINDUP && enemy.archetype == ENEMY_ALPHA)
+					if (enemy.attackState == ENEMY_ATTACK_WINDUP && enemy.archetype == ENEMY_ALPHA &&
+					    enemy.bossPattern == 0)
 					{
 						enemy.attackState = ENEMY_ATTACK_LEAP;
 						enemy.leapStart = current;
@@ -4791,38 +5336,38 @@ namespace
 			switch (enemy.archetype)
 			{
 			case ENEMY_STALKER:
-				shouldAttack = distanceToPlayer <= 1.55f;
-				if (!shouldAttack && distanceToPlayer < 7.f)
+				shouldAttack = distanceToPlayer <= (enemy.hound ? 2.6f : 2.1f);
+				if (!shouldAttack && distanceToPlayer < 8.5f)
 				{
-					MoveEnemy(index, direction, 2.15f * movementScale, deltaTime);
+					MoveEnemy(index, direction, (enemy.hound ? 3.25f : 2.35f) * movementScale, deltaTime);
 				}
 				break;
 
 			case ENEMY_SPITTER:
-				shouldAttack = distanceToPlayer >= 2.3f && distanceToPlayer <= 7.f;
+				shouldAttack = distanceToPlayer >= 2.3f && distanceToPlayer <= 8.2f;
 				if (distanceToPlayer < 2.3f)
 				{
-					MoveEnemy(index, {-direction.x, -direction.z}, 1.55f * movementScale, deltaTime);
+					MoveEnemy(index, {-direction.x, -direction.z}, 1.65f * movementScale, deltaTime);
 				}
-				else if (distanceToPlayer > 5.8f && distanceToPlayer < 8.5f)
+				else if (distanceToPlayer > 6.2f && distanceToPlayer < 9.5f)
 				{
-					MoveEnemy(index, direction, 1.15f * movementScale, deltaTime);
+					MoveEnemy(index, direction, 1.25f * movementScale, deltaTime);
 				}
 				break;
 
 			case ENEMY_BULWARK:
-				shouldAttack = distanceToPlayer <= 1.85f;
-				if (!shouldAttack && distanceToPlayer < 7.5f)
+				shouldAttack = distanceToPlayer <= 2.15f;
+				if (!shouldAttack && distanceToPlayer < 8.f)
 				{
-					MoveEnemy(index, direction, 0.92f * movementScale, deltaTime);
+					MoveEnemy(index, direction, 1.05f * movementScale, deltaTime);
 				}
 				break;
 
 			case ENEMY_ALPHA:
-				shouldAttack = distanceToPlayer <= 5.6f;
-				if (!shouldAttack && distanceToPlayer < 12.f)
+				shouldAttack = distanceToPlayer <= (enemy.bossPattern == 0 ? 6.2f : 9.2f);
+				if (!shouldAttack && distanceToPlayer < 13.5f)
 				{
-					MoveEnemy(index, direction, 1.30f * movementScale, deltaTime);
+					MoveEnemy(index, direction, (enemy.phaseTwo ? 1.75f : 1.38f) * movementScale, deltaTime);
 				}
 				break;
 			}
@@ -4845,6 +5390,8 @@ namespace
 			}
 
 			g_PlayerStats.health = g_PlayerStats.maxHealth;
+			g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+			g_EnemyProjectiles.clear();
 			g_DodgeTimer = 0.f;
 			g_DodgeCooldown = 0.f;
 			g_PlayerInvulnerabilityTimer = 1.f;
@@ -5235,6 +5782,19 @@ namespace
 			}
 			++i;
 		}
+		for (size_t i = 0; i < g_FloatingTexts.size();)
+		{
+			FloatingText& text = g_FloatingTexts[i];
+			text.life -= realDelta;
+			if (text.life <= 0.f)
+			{
+				g_FloatingTexts.erase(g_FloatingTexts.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			text.height += text.vy * realDelta;
+			text.vy -= 95.f * realDelta;
+			++i;
+		}
 		g_WorldTime += deltaTime;
 		Vec2 playerSite = GetActorPosition(g_PlayerActor);
 		static int lastTown = -2;
@@ -5429,6 +5989,46 @@ namespace
 			ScopedPerformanceStage projectileStage(g_PerformanceProfiler,
 			                                       PERFORMANCE_STAGE_PROJECTILE_UPDATE);
 			UpdateProjectiles(deltaTime);
+			Vec2 currentPlayerPos = GetActorPosition(g_PlayerActor);
+			for (size_t i = 0; i < g_EnemyProjectiles.size();)
+			{
+				EnemyProjectile& bolt = g_EnemyProjectiles[i];
+				Vec2 next = {bolt.position.x + bolt.velocity.x * deltaTime,
+				             bolt.position.z + bolt.velocity.z * deltaTime};
+				bolt.life -= deltaTime;
+				float hitFrac = 0.f;
+				bool hitPlayer =
+				    FindSegmentCircleHitFraction(bolt.position, next, currentPlayerPos, bolt.radius, &hitFrac);
+				bool expired = bolt.life <= 0.f || fabsf(next.x) > WORLD_HALF_EXTENT ||
+				               fabsf(next.z) > WORLD_HALF_EXTENT;
+				if (hitPlayer)
+				{
+					Vec2 impactPos = {bolt.position.x + (next.x - bolt.position.x) * hitFrac,
+					                  bolt.position.z + (next.z - bolt.position.z) * hitFrac};
+					SpawnBurst(impactPos, 20.f, 10, 5.f, 4.5f, 0.30f, bolt.red, bolt.green, bolt.blue, true);
+					if (bolt.leavesField && bolt.ownerIndex < g_Enemies.size())
+					{
+						g_Enemies[bolt.ownerIndex].fieldCenter = impactPos;
+						g_Enemies[bolt.ownerIndex].fieldTime = 2.2f;
+					}
+					DamagePlayer(bolt.damage, L"적의 플라즈마 포탄에 맞았습니다.");
+					g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				if (expired)
+				{
+					SpawnBurst(next, 16.f, 7, 3.8f, 3.8f, 0.28f, bolt.red, bolt.green, bolt.blue, bolt.leavesField);
+					if (bolt.leavesField && bolt.ownerIndex < g_Enemies.size())
+					{
+						g_Enemies[bolt.ownerIndex].fieldCenter = next;
+						g_Enemies[bolt.ownerIndex].fieldTime = 2.2f;
+					}
+					g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				bolt.position = next;
+				++i;
+			}
 		}
 
 		{
@@ -5871,6 +6471,11 @@ namespace
 		g_PlayerStats.experience = 0;
 		g_PlayerFacing = {0.7071068f, 0.7071068f};
 		SetActorPosition(g_PlayerActor, PLAYER_START);
+		g_Particles.clear();
+		g_BeamTrails.clear();
+		g_DashGhosts.clear();
+		g_FloatingTexts.clear();
+		g_EnemyProjectiles.clear();
 		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
 		return died && respawned && projectileHit && quest && navigation && tracking && controls && font &&
