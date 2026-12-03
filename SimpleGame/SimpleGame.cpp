@@ -34,15 +34,15 @@ namespace
 	const float PLAYER_ACCELERATION_RESPONSE = 19.f;
 	const float PLAYER_DECELERATION_RESPONSE = 24.f;
 	const float CAMERA_FOLLOW_RESPONSE = 8.f;
-	const float PROJECTILE_SPEED = 10.5f;
-	const float PROJECTILE_LIFETIME = 1.35f;
-	const float PROJECTILE_HIT_RADIUS = 0.42f;
-	const size_t MAX_PROJECTILES = 20;
+	const float PROJECTILE_SPEED = 18.f;
+	const float PROJECTILE_LIFETIME = 1.15f;
+	const float PROJECTILE_HIT_RADIUS = 0.44f;
+	const size_t MAX_PROJECTILES = 48;
 	const float MONITORING_PUBLISH_INTERVAL = 0.25f;
-	const float DODGE_SPEED = 12.f;
+	const float DODGE_SPEED = 13.5f;
 	const float DODGE_DURATION = 0.18f;
-	const float DODGE_INVULNERABILITY = 0.30f;
-	const float DODGE_COOLDOWN = 0.85f;
+	const float DODGE_INVULNERABILITY = 0.32f;
+	const float DODGE_COOLDOWN = 0.80f;
 	const float WORLD_HALF_EXTENT = 150.f;
 
 	struct Vec2
@@ -211,6 +211,17 @@ namespace
 	bool g_WalkMode = false;
 	Vec2 g_PlayerVelocity = {0.f, 0.f};
 	Vec2 g_CameraPosition = PLAYER_START;
+	Vec2 g_CameraShakeWorld = {0.f, 0.f};
+	float g_CameraShakeTime = 0.f;
+	float g_CameraShakeDuration = 0.f;
+	float g_CameraShakeIntensity = 0.f;
+	float g_HitStopTimer = 0.f;
+	int g_MouseX = INITIAL_WIDTH / 2;
+	int g_MouseY = INITIAL_HEIGHT / 2;
+	bool g_MouseAimActive = false;
+	bool g_LeftMouseDown = false;
+	float g_CrosshairSpread = 0.f;
+	float g_DashGhostTimer = 0.f;
 	Vec2 g_PlayerFacing = {0.7071068f, 0.7071068f};
 	bool g_KeyDown[256] = {false};
 	bool g_AttackRequested = false;
@@ -242,9 +253,277 @@ namespace
 	const float FIELD_RADIUS = 2.f;
 	const float LEAP_TIME = 0.52f;
 
+	struct CombatParticle
+	{
+		Vec2 position;
+		float height;
+		Vec2 velocity;
+		float verticalVelocity;
+		float life;
+		float maxLife;
+		float size;
+		float red;
+		float green;
+		float blue;
+		bool ring;
+	};
+
+	struct BeamTrail
+	{
+		Vec2 start;
+		Vec2 end;
+		float life;
+		float maxLife;
+		float width;
+		float red;
+		float green;
+		float blue;
+	};
+
+	struct DashGhost
+	{
+		Vec2 position;
+		int frame;
+		bool mirror;
+		float life;
+		float maxLife;
+	};
+
+	std::vector<CombatParticle> g_Particles;
+	std::vector<BeamTrail> g_BeamTrails;
+	std::vector<DashGhost> g_DashGhosts;
+
+	struct CachedWav
+	{
+		WAVEFORMATEX format{};
+		std::vector<char> samples;
+		bool loaded = false;
+	};
+
+	struct SoundVoice
+	{
+		HWAVEOUT handle = NULL;
+		WAVEHDR header{};
+		bool active = false;
+	};
+
+	std::map<std::wstring, CachedWav> g_SoundCache;
+	SoundVoice g_SoundVoices[8];
+
+	bool LoadWavFile(const std::wstring& path, CachedWav& out)
+	{
+		std::ifstream file(path, std::ios::binary);
+		if (!file)
+		{
+			return false;
+		}
+		char riff[12] = {};
+		file.read(riff, 12);
+		if (!file || memcmp(riff, "RIFF", 4) != 0 || memcmp(riff + 8, "WAVE", 4) != 0)
+		{
+			return false;
+		}
+		bool hasFmt = false;
+		bool hasData = false;
+		while (file && (!hasFmt || !hasData))
+		{
+			char chunkId[4] = {};
+			unsigned int chunkSize = 0;
+			file.read(chunkId, 4);
+			file.read(reinterpret_cast<char*>(&chunkSize), 4);
+			if (!file)
+			{
+				break;
+			}
+			if (memcmp(chunkId, "fmt ", 4) == 0 && chunkSize >= 16)
+			{
+				std::vector<char> fmtBuf(chunkSize);
+				file.read(fmtBuf.data(), chunkSize);
+				memcpy(&out.format, fmtBuf.data(), std::min(sizeof(WAVEFORMATEX), fmtBuf.size()));
+				out.format.cbSize = 0;
+				hasFmt = true;
+			}
+			else if (memcmp(chunkId, "data", 4) == 0 && chunkSize > 0 && chunkSize <= 4 * 1024 * 1024)
+			{
+				out.samples.resize(chunkSize);
+				file.read(out.samples.data(), chunkSize);
+				hasData = static_cast<bool>(file);
+			}
+			else
+			{
+				file.seekg(chunkSize, std::ios::cur);
+			}
+			if (chunkSize & 1)
+			{
+				file.seekg(1, std::ios::cur);
+			}
+		}
+		out.loaded = hasFmt && hasData;
+		return out.loaded;
+	}
+
+	void ShutdownAudioMixer()
+	{
+		for (SoundVoice& voice : g_SoundVoices)
+		{
+			if (voice.handle != NULL)
+			{
+				waveOutReset(voice.handle);
+				if (voice.active)
+				{
+					waveOutUnprepareHeader(voice.handle, &voice.header, sizeof(WAVEHDR));
+				}
+				waveOutClose(voice.handle);
+				voice.handle = NULL;
+				voice.active = false;
+			}
+		}
+		g_SoundCache.clear();
+	}
+
 	void CombatSound(const wchar_t* path)
 	{
-		PlaySoundW(path, nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+		if (g_ResourceSmokeTest)
+		{
+			return;
+		}
+		std::wstring key(path);
+		auto it = g_SoundCache.find(key);
+		if (it == g_SoundCache.end())
+		{
+			CachedWav wav;
+			LoadWavFile(key, wav);
+			it = g_SoundCache.emplace(key, std::move(wav)).first;
+		}
+		if (!it->second.loaded)
+		{
+			PlaySoundW(path, nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+			return;
+		}
+		SoundVoice* chosen = nullptr;
+		for (SoundVoice& voice : g_SoundVoices)
+		{
+			if (voice.active && (voice.header.dwFlags & WHDR_DONE))
+			{
+				waveOutUnprepareHeader(voice.handle, &voice.header, sizeof(WAVEHDR));
+				waveOutClose(voice.handle);
+				voice.handle = NULL;
+				voice.active = false;
+			}
+			if (!voice.active && chosen == nullptr)
+			{
+				chosen = &voice;
+			}
+		}
+		if (chosen == nullptr)
+		{
+			chosen = &g_SoundVoices[0];
+			waveOutReset(chosen->handle);
+			waveOutUnprepareHeader(chosen->handle, &chosen->header, sizeof(WAVEHDR));
+			waveOutClose(chosen->handle);
+			chosen->handle = NULL;
+			chosen->active = false;
+		}
+		if (waveOutOpen(&chosen->handle, WAVE_MAPPER, &it->second.format, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
+		{
+			chosen->handle = NULL;
+			return;
+		}
+		memset(&chosen->header, 0, sizeof(WAVEHDR));
+		chosen->header.lpData = it->second.samples.data();
+		chosen->header.dwBufferLength = static_cast<DWORD>(it->second.samples.size());
+		if (waveOutPrepareHeader(chosen->handle, &chosen->header, sizeof(WAVEHDR)) == MMSYSERR_NOERROR &&
+		    waveOutWrite(chosen->handle, &chosen->header, sizeof(WAVEHDR)) == MMSYSERR_NOERROR)
+		{
+			chosen->active = true;
+		}
+		else
+		{
+			waveOutClose(chosen->handle);
+			chosen->handle = NULL;
+		}
+	}
+
+	void AddCameraShake(float intensity, float duration)
+	{
+		if (g_ResourceSmokeTest)
+		{
+			return;
+		}
+		if (intensity >= g_CameraShakeIntensity || g_CameraShakeTime <= 0.f)
+		{
+			g_CameraShakeIntensity = intensity;
+			g_CameraShakeDuration = std::max(duration, 0.01f);
+			g_CameraShakeTime = duration;
+		}
+	}
+
+	void TriggerHitStop(float seconds)
+	{
+		if (!g_ResourceSmokeTest && seconds > g_HitStopTimer)
+		{
+			g_HitStopTimer = seconds;
+		}
+	}
+
+	void SpawnParticle(Vec2 position,
+	                   float height,
+	                   Vec2 velocity,
+	                   float verticalVelocity,
+	                   float life,
+	                   float size,
+	                   float red,
+	                   float green,
+	                   float blue,
+	                   bool ring = false)
+	{
+		if (g_Particles.size() >= 220)
+		{
+			g_Particles.erase(g_Particles.begin());
+		}
+		g_Particles.push_back({position, height, velocity, verticalVelocity, life, life, size, red, green, blue, ring});
+	}
+
+	void SpawnBurst(Vec2 position,
+	                float height,
+	                int count,
+	                float speed,
+	                float size,
+	                float life,
+	                float red,
+	                float green,
+	                float blue,
+	                bool addRing = false)
+	{
+		if (addRing)
+		{
+			SpawnParticle(position, height * 0.4f, {0.f, 0.f}, 0.f, life * 0.8f, size * 4.5f, red, green, blue, true);
+		}
+		for (int i = 0; i < count; ++i)
+		{
+			float angle = (static_cast<float>(i) / std::max(1, count)) * 6.2831853f +
+			              static_cast<float>(i * 37 % 100) * 0.008f;
+			float factor = 0.45f + static_cast<float>((i * 53) % 100) * 0.008f;
+			SpawnParticle(position,
+			              height,
+			              {cosf(angle) * speed * factor, sinf(angle) * speed * factor},
+			              1.5f + factor * 3.5f,
+			              life * (0.65f + factor * 0.4f),
+			              size * (0.7f + factor * 0.5f),
+			              red,
+			              green,
+			              blue,
+			              false);
+		}
+	}
+
+	void SpawnBeam(Vec2 start, Vec2 end, float life, float width, float red, float green, float blue)
+	{
+		if (g_BeamTrails.size() >= 24)
+		{
+			g_BeamTrails.erase(g_BeamTrails.begin());
+		}
+		g_BeamTrails.push_back({start, end, life, life, width, red, green, blue});
 	}
 
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
@@ -1135,12 +1414,37 @@ namespace
 
 	Vec2 WorldToScreen(float worldX, float worldZ)
 	{
-		float relativeX = worldX - g_CameraPosition.x;
-		float relativeZ = worldZ - g_CameraPosition.z;
+		float relativeX = worldX - (g_CameraPosition.x + g_CameraShakeWorld.x);
+		float relativeZ = worldZ - (g_CameraPosition.z + g_CameraShakeWorld.z);
 		Vec2 result;
 		result.x = (relativeX - relativeZ) * TILE_HALF_WIDTH;
 		result.z = -(relativeX + relativeZ) * TILE_HALF_HEIGHT - 15.f;
 		return result;
+	}
+
+	Vec2 ScreenToWorld(int mouseX, int mouseY)
+	{
+		float screenX = static_cast<float>(mouseX) - g_WindowWidth * 0.5f;
+		float screenY = g_WindowHeight * 0.5f - static_cast<float>(mouseY);
+		float diff = screenX / TILE_HALF_WIDTH;
+		float sum = -(screenY + 15.f) / TILE_HALF_HEIGHT;
+		return {g_CameraPosition.x + g_CameraShakeWorld.x + (sum + diff) * 0.5f,
+		        g_CameraPosition.z + g_CameraShakeWorld.z + (sum - diff) * 0.5f};
+	}
+
+	Vec2 GetAimDirection()
+	{
+		if (g_MouseAimActive && g_PlayerActor != NULL)
+		{
+			Vec2 player = GetActorPosition(g_PlayerActor);
+			Vec2 cursor = ScreenToWorld(g_MouseX, g_MouseY);
+			Vec2 delta = {cursor.x - player.x, cursor.z - player.z};
+			if (Length(delta) > 0.08f)
+			{
+				return Normalize(delta);
+			}
+		}
+		return Normalize(g_PlayerFacing);
 	}
 
 	bool IsVisibleOnScreen(Vec2 screen, float margin)
@@ -1794,42 +2098,52 @@ namespace
 	{
 		Vec2 screen = WorldToScreen(position.x, position.z);
 
-		if (!IsVisibleOnScreen(screen, 50.f))
+		if (!IsVisibleOnScreen(screen, 60.f))
 		{
 			return;
 		}
 
-		float red = 0.24f;
-		float green = 0.72f;
+		float red = 0.30f;
+		float green = 0.88f;
 		float blue = 1.f;
+		float coreSize = 4.5f;
+		float trailLength = 0.55f;
 
 		if (projectile.coreAbility == CORE_ABILITY_PIERCE)
 		{
 			red = 1.f;
-			green = 0.58f;
-			blue = 0.18f;
+			green = 0.62f;
+			blue = 0.16f;
+			coreSize = 5.5f;
+			trailLength = 1.15f;
 		}
 		else if (projectile.coreAbility == CORE_ABILITY_STASIS)
 		{
-			red = 0.32f;
-			green = 0.82f;
+			red = 0.42f;
+			green = 0.90f;
 			blue = 1.f;
+			coreSize = 4.2f;
+			trailLength = 0.45f;
 		}
 		else if (projectile.coreAbility == CORE_ABILITY_SIPHON)
 		{
-			red = 0.46f;
-			green = 0.94f;
-			blue = 0.48f;
+			red = 0.36f;
+			green = 0.98f;
+			blue = 0.56f;
+			coreSize = 4.0f;
+			trailLength = 0.52f;
 		}
 		else if (projectile.coreAbility == CORE_ABILITY_OVERLOAD)
 		{
 			red = 1.f;
-			green = 0.16f;
-			blue = 0.08f;
+			green = 0.28f;
+			blue = 0.12f;
+			coreSize = 7.5f;
+			trailLength = 0.72f;
 		}
 
 		Vec2 direction = Normalize(projectile.velocity);
-		Vec2 trailPosition = {position.x - direction.x * 0.38f, position.z - direction.z * 0.38f};
+		Vec2 trailPosition = {position.x - direction.x * trailLength, position.z - direction.z * trailLength};
 		Vec2 trailScreen = WorldToScreen(trailPosition.x, trailPosition.z);
 		float screenDirectionX = screen.x - trailScreen.x;
 		float screenDirectionY = screen.z - trailScreen.z;
@@ -1837,24 +2151,26 @@ namespace
 
 		if (screenLength > 0.001f)
 		{
-			float perpendicularX = -screenDirectionY / screenLength * 2.4f;
-			float perpendicularY = screenDirectionX / screenLength * 2.4f;
+			float perpendicularX = -screenDirectionY / screenLength * (coreSize * 0.72f);
+			float perpendicularY = screenDirectionX / screenLength * (coreSize * 0.72f);
 			g_Renderer->DrawSolidQuad(screen.x + perpendicularX,
-			                          screen.z + 18.f + perpendicularY,
+			                          screen.z + 20.f + perpendicularY,
 			                          screen.x - perpendicularX,
-			                          screen.z + 18.f - perpendicularY,
-			                          trailScreen.x - perpendicularX * 0.3f,
-			                          trailScreen.z + 18.f - perpendicularY * 0.3f,
-			                          trailScreen.x + perpendicularX * 0.3f,
-			                          trailScreen.z + 18.f + perpendicularY * 0.3f,
+			                          screen.z + 20.f - perpendicularY,
+			                          trailScreen.x - perpendicularX * 0.2f,
+			                          trailScreen.z + 20.f - perpendicularY * 0.2f,
+			                          trailScreen.x + perpendicularX * 0.2f,
+			                          trailScreen.z + 20.f + perpendicularY * 0.2f,
 			                          red,
 			                          green,
 			                          blue,
-			                          0.45f);
+			                          0.72f);
 		}
 
-		screen.z += 18.f;
-		DrawCachedModel(modelName, screen, 1.f, red, green, blue, 0.f, 0.f);
+		screen.z += 20.f;
+		g_Renderer->DrawEllipse(screen.x, screen.z, coreSize * 2.1f, coreSize * 1.4f, red, green, blue, 0.32f, 14);
+		g_Renderer->DrawEllipse(screen.x, screen.z, coreSize, coreSize * 0.8f, 1.f, 0.98f, 0.94f, 0.98f, 12);
+		(void)modelName;
 	}
 
 	void DrawCore(Vec2 position, int index)
@@ -1992,8 +2308,11 @@ namespace
 				centers[i * 2] = g_World.towns[i].center.x;
 				centers[i * 2 + 1] = g_World.towns[i].center.z;
 			}
-			g_Renderer->DrawMeadow(
-			    g_CameraPosition.x, g_CameraPosition.z, g_WorldTime, centers, g_World.serviceTrail.data());
+			g_Renderer->DrawMeadow(g_CameraPosition.x + g_CameraShakeWorld.x,
+			                       g_CameraPosition.z + g_CameraShakeWorld.z,
+			                       g_WorldTime,
+			                       centers,
+			                       g_World.serviceTrail.data());
 			break;
 		}
 
@@ -2157,7 +2476,8 @@ namespace
 			    clip == "jump" ? sinf((g_WorldTime - g_PlayerJumpStart) / 1.333f * 3.14159265f) * 30.f : 0.f;
 			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.f : 0.f;
 			bool blink = g_PlayerInvulnerabilityTimer > 0.f && sinf(g_WorldTime * 30.f) > 0.f;
-			g_Renderer->DrawEllipse(screen.x, screen.z, 21.f, 7.f, 0.95f, 0.91f, 0.51f, 0.45f, 24);
+			float flash = g_PlayerHitFlash > 0.15f ? 0.65f : (g_DodgeTimer > 0.f ? 0.35f : 0.f);
+			g_Renderer->DrawEllipse(screen.x, screen.z, 20.f, 6.5f, 0.26f, 0.84f, 0.90f, 0.28f, 24);
 			g_Renderer->DrawSprite(0,
 			                       frame,
 			                       screen.x,
@@ -2165,7 +2485,8 @@ namespace
 			                       95.f,
 			                       95.f,
 			                       g_PlayerFacing.x - g_PlayerFacing.z < 0.f,
-			                       blink ? 0.5f : 1.f);
+			                       blink ? 0.52f : 1.f,
+			                       flash);
 			DrawPlayerAttack(position);
 			break;
 		}
@@ -2251,6 +2572,119 @@ namespace
 		}
 	}
 
+	void DrawCombatEffects()
+	{
+		g_Renderer->SetDrawCallCategory(DRAW_CATEGORY_EFFECT);
+		ScopedPerformanceStage effectStage(g_PerformanceProfiler, PERFORMANCE_STAGE_EFFECT_RENDER);
+		for (const DashGhost& ghost : g_DashGhosts)
+		{
+			float ratio = std::max(0.f, ghost.life / ghost.maxLife);
+			Vec2 screen = WorldToScreen(ghost.position.x, ghost.position.z);
+			g_Renderer->DrawSprite(0, ghost.frame, screen.x, screen.z, 95.f, 95.f, ghost.mirror, ratio * 0.42f, 0.35f);
+		}
+		for (const BeamTrail& beam : g_BeamTrails)
+		{
+			float ratio = std::max(0.f, beam.life / beam.maxLife);
+			Vec2 a = WorldToScreen(beam.start.x, beam.start.z);
+			Vec2 b = WorldToScreen(beam.end.x, beam.end.z);
+			float dx = b.x - a.x;
+			float dy = b.z - a.z;
+			float length = sqrtf(dx * dx + dy * dy);
+			if (length < 0.01f)
+			{
+				continue;
+			}
+			float nx = -dy / length;
+			float ny = dx / length;
+			float outer = beam.width * (0.55f + 0.45f * ratio);
+			float inner = outer * 0.36f;
+			g_Renderer->DrawSolidQuad(a.x + nx * outer,
+			                          a.z + 22.f + ny * outer,
+			                          b.x + nx * outer,
+			                          b.z + 22.f + ny * outer,
+			                          b.x - nx * outer,
+			                          b.z + 22.f - ny * outer,
+			                          a.x - nx * outer,
+			                          a.z + 22.f - ny * outer,
+			                          beam.red,
+			                          beam.green,
+			                          beam.blue,
+			                          ratio * 0.42f);
+			g_Renderer->DrawSolidQuad(a.x + nx * inner,
+			                          a.z + 22.f + ny * inner,
+			                          b.x + nx * inner,
+			                          b.z + 22.f + ny * inner,
+			                          b.x - nx * inner,
+			                          b.z + 22.f - ny * inner,
+			                          a.x - nx * inner,
+			                          a.z + 22.f - ny * inner,
+			                          1.f,
+			                          0.97f,
+			                          0.92f,
+			                          ratio * 0.95f);
+		}
+		for (const CombatParticle& p : g_Particles)
+		{
+			float ratio = std::max(0.f, p.life / p.maxLife);
+			Vec2 screen = WorldToScreen(p.position.x, p.position.z);
+			if (!IsVisibleOnScreen(screen, 80.f))
+			{
+				continue;
+			}
+			if (p.ring)
+			{
+				float expand = 1.f - ratio;
+				float rx = p.size * (0.35f + expand * 1.15f);
+				float ry = rx * 0.48f;
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + p.height, rx, ry, p.red, p.green, p.blue, ratio * 0.48f, 24);
+			}
+			else
+			{
+				float sz = p.size * (0.4f + 0.6f * ratio);
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + p.height, sz, sz, p.red, p.green, p.blue, ratio * 0.92f, 10);
+			}
+		}
+	}
+
+	void DrawCrosshair()
+	{
+		if (!g_MouseAimActive || g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
+		{
+			return;
+		}
+		float cx = static_cast<float>(g_MouseX) - g_WindowWidth * 0.5f;
+		float cy = g_WindowHeight * 0.5f - static_cast<float>(g_MouseY);
+		float spread = 7.f + g_CrosshairSpread * 12.f;
+		float red = 0.34f;
+		float green = 0.93f;
+		float blue = 0.96f;
+		if (g_SelectedCoreAbility == CORE_ABILITY_PIERCE)
+		{
+			red = 1.f;
+			green = 0.68f;
+			blue = 0.24f;
+		}
+		else if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
+		{
+			red = 0.42f;
+			green = 0.96f;
+			blue = 0.54f;
+		}
+		else if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
+		{
+			red = 1.f;
+			green = 0.34f;
+			blue = 0.22f;
+		}
+		g_Renderer->DrawEllipse(cx, cy, 2.2f, 2.2f, 1.f, 0.98f, 0.94f, 0.95f, 12);
+		g_Renderer->DrawSolidRect(cx - spread - 5.f, cy, 8.f, 2.f, red, green, blue, 0.92f);
+		g_Renderer->DrawSolidRect(cx + spread + 5.f, cy, 8.f, 2.f, red, green, blue, 0.92f);
+		g_Renderer->DrawSolidRect(cx, cy + spread + 5.f, 2.f, 8.f, red, green, blue, 0.92f);
+		g_Renderer->DrawSolidRect(cx, cy - spread - 5.f, 2.f, 8.f, red, green, blue, 0.92f);
+	}
+
 	void DrawWorldActors()
 	{
 		std::vector<Actor*> renderQueue;
@@ -2274,6 +2708,8 @@ namespace
 
 			DrawActor(*renderQueue[index]);
 		}
+
+		DrawCombatEffects();
 	}
 
 	void UiPanel(float left,
@@ -2931,6 +3367,7 @@ namespace
 			       0.82f,
 			       14);
 		}
+		DrawCrosshair();
 	}
 
 	void RenderScene()
@@ -3021,7 +3458,28 @@ namespace
 			return;
 		}
 
-		Vec2 direction = Normalize(g_PlayerFacing);
+		Vec2 moveInput = {0.f, 0.f};
+		if (g_KeyDown['w'])
+		{
+			moveInput.x -= 1.f;
+			moveInput.z -= 1.f;
+		}
+		if (g_KeyDown['s'])
+		{
+			moveInput.x += 1.f;
+			moveInput.z += 1.f;
+		}
+		if (g_KeyDown['a'])
+		{
+			moveInput.x -= 1.f;
+			moveInput.z += 1.f;
+		}
+		if (g_KeyDown['d'])
+		{
+			moveInput.x += 1.f;
+			moveInput.z -= 1.f;
+		}
+		Vec2 direction = Length(moveInput) > 0.01f ? Normalize(moveInput) : GetAimDirection();
 		if (Length(direction) <= 0.0001f)
 		{
 			return;
@@ -3031,6 +3489,9 @@ namespace
 		g_DodgeTimer = DODGE_DURATION;
 		g_DodgeCooldown = DODGE_COOLDOWN;
 		g_PlayerInvulnerabilityTimer = DODGE_INVULNERABILITY;
+		g_DashGhostTimer = 0.f;
+		SpawnBurst(GetActorPosition(g_PlayerActor), 10.f, 8, 4.2f, 4.f, 0.28f, 0.34f, 0.90f, 0.96f, true);
+		CombatSound(L"Assets/Audio/skill.wav");
 	}
 
 	void DamagePlayer(float rawDamage, const wchar_t* message)
@@ -3135,6 +3596,26 @@ namespace
 		enemy.lastDamage = static_cast<int>(ceilf(damage));
 		enemy.damageTextTimer = 0.7f;
 
+		Vec2 enemyPosForFx = GetActorPosition(g_EnemyActors[enemyIndex]);
+		if (exposedSpitter || exposedBulwark)
+		{
+			SpawnBurst(enemyPosForFx, 26.f, 12, 6.5f, 5.f, 0.36f, 1.f, 0.62f, 0.18f, true);
+			AddCameraShake(0.16f, 0.14f);
+			TriggerHitStop(0.028f);
+		}
+		else if (coreAbility == CORE_ABILITY_STASIS)
+		{
+			SpawnBurst(enemyPosForFx, 22.f, 7, 4.2f, 4.f, 0.32f, 0.42f, 0.92f, 1.f, false);
+		}
+		else if (coreAbility == CORE_ABILITY_SIPHON)
+		{
+			SpawnBurst(enemyPosForFx, 22.f, 6, 3.8f, 3.8f, 0.30f, 0.38f, 0.98f, 0.56f, false);
+		}
+		else
+		{
+			SpawnBurst(enemyPosForFx, 22.f, 6, 4.5f, 3.5f, 0.24f, 1.f, 0.86f, 0.46f, false);
+		}
+
 		if (enemy.health > 0.f)
 		{
 			if (exposedBulwark)
@@ -3145,6 +3626,30 @@ namespace
 		}
 
 		Vec2 enemyPosition = GetActorPosition(g_EnemyActors[enemyIndex]);
+		bool isBoss = enemy.archetype == ENEMY_ALPHA;
+		SpawnBurst(enemyPosition,
+		           24.f,
+		           isBoss ? 28 : 16,
+		           isBoss ? 8.5f : 6.2f,
+		           isBoss ? 7.f : 5.f,
+		           isBoss ? 0.62f : 0.44f,
+		           1.f,
+		           0.46f,
+		           0.16f,
+		           true);
+		SpawnBurst(enemyPosition,
+		           16.f,
+		           isBoss ? 14 : 8,
+		           4.f,
+		           isBoss ? 5.5f : 4.f,
+		           0.48f,
+		           0.32f,
+		           0.88f,
+		           0.96f,
+		           false);
+		AddCameraShake(isBoss ? 0.42f : 0.22f, isBoss ? 0.34f : 0.18f);
+		TriggerHitStop(isBoss ? 0.065f : 0.036f);
+		CombatSound(L"Assets/Audio/breach.wav");
 		enemy.alive = false;
 		g_World.spawns[enemyIndex].position = WorldPoint(enemyPosition.x, enemyPosition.z);
 		enemy.respawnTimer = RandomRange(g_World.respawnMinimumSeconds, g_World.respawnMaximumSeconds);
@@ -3188,59 +3693,127 @@ namespace
 		}
 	}
 
-	bool SpawnProjectile()
+	bool SpawnSingleProjectile(Vec2 direction,
+	                           float speed,
+	                           float lifetime,
+	                           float damage,
+	                           CoreAbility ability,
+	                           int remainingHits)
 	{
-		Vec2 direction = Normalize(g_PlayerFacing);
-
 		if (Length(direction) <= 0.0001f || g_PlayerActor == NULL)
 		{
 			return false;
 		}
-
+		direction = Normalize(direction);
 		for (size_t index = 0; index < g_Projectiles.size() && index < g_ProjectileActors.size(); ++index)
 		{
 			Projectile& projectile = g_Projectiles[index];
-
 			if (projectile.active)
 			{
 				continue;
 			}
-
 			Vec2 playerPosition = GetActorPosition(g_PlayerActor);
 			Vec2 spawnPosition = {playerPosition.x + direction.x * 0.72f,
 			                      playerPosition.z + direction.z * 0.72f};
-			projectile.velocity = {direction.x * PROJECTILE_SPEED, direction.z * PROJECTILE_SPEED};
-			projectile.coreAbility = g_SelectedCoreAbility;
-			projectile.damage = g_PlayerStats.attackPower;
-			projectile.remainingHits = 1;
+			projectile.velocity = {direction.x * speed, direction.z * speed};
+			projectile.coreAbility = ability;
+			projectile.damage = damage;
+			projectile.remainingHits = remainingHits;
 			projectile.lastHitEnemyIndex = -1;
-
-			if (projectile.coreAbility == CORE_ABILITY_PIERCE)
-			{
-				projectile.damage *= 0.82f;
-				projectile.remainingHits = 3;
-			}
-			else if (projectile.coreAbility == CORE_ABILITY_STASIS)
-			{
-				projectile.damage *= 0.88f;
-			}
-			else if (projectile.coreAbility == CORE_ABILITY_SIPHON)
-			{
-				projectile.damage *= 0.78f;
-			}
-			else if (projectile.coreAbility == CORE_ABILITY_OVERLOAD)
-			{
-				projectile.damage *= 1.22f;
-			}
-
-			projectile.remainingLifetime = PROJECTILE_LIFETIME;
+			projectile.remainingLifetime = lifetime;
 			projectile.active = true;
 			SetActorPosition(g_ProjectileActors[index], spawnPosition);
 			g_ProjectileActors[index]->SetActive(true);
 			return true;
 		}
-
 		return false;
+	}
+
+	bool SpawnProjectile()
+	{
+		Vec2 direction = GetAimDirection();
+		if (Length(direction) <= 0.0001f || g_PlayerActor == NULL)
+		{
+			return false;
+		}
+		g_PlayerFacing = direction;
+		Vec2 playerPosition = GetActorPosition(g_PlayerActor);
+		Vec2 muzzlePosition = {playerPosition.x + direction.x * 0.78f,
+		                       playerPosition.z + direction.z * 0.78f};
+		float baseDamage = g_PlayerStats.attackPower;
+
+		if (g_SelectedCoreAbility == CORE_ABILITY_PIERCE)
+		{
+			// High-velocity railgun bolt + instant glowing beam streak
+			if (!SpawnSingleProjectile(direction, 30.f, 0.72f, baseDamage * 1.15f, CORE_ABILITY_PIERCE, 4))
+			{
+				return false;
+			}
+			Vec2 beamEnd = {muzzlePosition.x + direction.x * 9.5f, muzzlePosition.z + direction.z * 9.5f};
+			SpawnBeam(muzzlePosition, beamEnd, 0.14f, 5.5f, 1.f, 0.62f, 0.18f);
+			SpawnBurst(muzzlePosition, 22.f, 6, 4.5f, 3.2f, 0.18f, 1.f, 0.72f, 0.25f);
+			AddCameraShake(0.11f, 0.10f);
+			return true;
+		}
+		if (g_SelectedCoreAbility == CORE_ABILITY_STASIS)
+		{
+			// Cryo scattergun: 4-pellet fan burst
+			const float spreads[] = {-0.22f, -0.075f, 0.075f, 0.22f};
+			bool spawnedAny = false;
+			for (float angle : spreads)
+			{
+				float c = cosf(angle);
+				float s = sinf(angle);
+				Vec2 pelletDir = {direction.x * c - direction.z * s, direction.x * s + direction.z * c};
+				if (SpawnSingleProjectile(
+				        pelletDir, 16.5f, 0.62f, baseDamage * 0.42f, CORE_ABILITY_STASIS, 1))
+				{
+					spawnedAny = true;
+				}
+			}
+			if (spawnedAny)
+			{
+				SpawnBurst(muzzlePosition, 22.f, 7, 4.2f, 3.5f, 0.20f, 0.42f, 0.92f, 1.f);
+				AddCameraShake(0.09f, 0.09f);
+			}
+			return spawnedAny;
+		}
+		if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
+		{
+			// Rapid-fire plasma repeater with slight organic spread
+			float jitter = (static_cast<float>(NextRandom() % 100) / 100.f - 0.5f) * 0.09f;
+			float c = cosf(jitter);
+			float s = sinf(jitter);
+			Vec2 rapidDir = {direction.x * c - direction.z * s, direction.x * s + direction.z * c};
+			if (!SpawnSingleProjectile(rapidDir, 20.5f, 0.95f, baseDamage * 0.62f, CORE_ABILITY_SIPHON, 1))
+			{
+				return false;
+			}
+			SpawnBurst(muzzlePosition, 22.f, 3, 3.2f, 2.8f, 0.14f, 0.36f, 0.98f, 0.56f);
+			AddCameraShake(0.04f, 0.05f);
+			return true;
+		}
+		if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
+		{
+			// Heavy explosive launcher
+			if (!SpawnSingleProjectile(direction, 14.5f, 1.15f, baseDamage * 1.45f, CORE_ABILITY_OVERLOAD, 1))
+			{
+				return false;
+			}
+			SpawnBurst(muzzlePosition, 22.f, 8, 5.2f, 4.2f, 0.22f, 1.f, 0.36f, 0.14f);
+			AddCameraShake(0.16f, 0.14f);
+			return true;
+		}
+
+		// Default pulse sidearm
+		if (!SpawnSingleProjectile(
+		        direction, PROJECTILE_SPEED, PROJECTILE_LIFETIME, baseDamage, CORE_ABILITY_NONE, 1))
+		{
+			return false;
+		}
+		SpawnBurst(muzzlePosition, 22.f, 4, 3.6f, 3.0f, 0.16f, 0.36f, 0.90f, 1.f);
+		AddCameraShake(0.05f, 0.06f);
+		return true;
 	}
 
 	void TryAttack()
@@ -3253,9 +3826,27 @@ namespace
 		if (SpawnProjectile())
 		{
 			CombatSound(L"Assets/Audio/shot.wav");
-			g_AttackCooldown = g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 0.72f : 0.34f;
+			float cooldown = 0.24f;
+			if (g_SelectedCoreAbility == CORE_ABILITY_PIERCE)
+			{
+				cooldown = 0.42f;
+			}
+			else if (g_SelectedCoreAbility == CORE_ABILITY_STASIS)
+			{
+				cooldown = 0.48f;
+			}
+			else if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
+			{
+				cooldown = 0.16f;
+			}
+			else if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
+			{
+				cooldown = 0.68f;
+			}
+			g_AttackCooldown = cooldown;
 			g_AttackEffectTimer = 0.12f;
 			g_PlayerAttackStart = g_WorldTime;
+			g_CrosshairSpread = std::min(1.f, g_CrosshairSpread + 0.55f);
 		}
 	}
 
@@ -3314,10 +3905,20 @@ namespace
 				    currentPosition.x + (nextPosition.x - currentPosition.x) * closestHitFraction,
 				    currentPosition.z + (nextPosition.z - currentPosition.z) * closestHitFraction};
 				SetActorPosition(projectileActor, hitPosition);
+				Vec2 impactDir = Normalize(projectile.velocity);
+				if (g_Enemies[hitEnemyIndex].archetype != ENEMY_ALPHA &&
+				    g_Enemies[hitEnemyIndex].pushTime <= 0.f)
+				{
+					g_Enemies[hitEnemyIndex].pushDirection = impactDir;
+					g_Enemies[hitEnemyIndex].pushTime =
+					    projectile.coreAbility == CORE_ABILITY_OVERLOAD ? 0.14f : 0.045f;
+				}
 				DamageEnemy(hitEnemyIndex, projectile.damage, projectile.coreAbility);
 
 				if (projectile.coreAbility == CORE_ABILITY_OVERLOAD)
 				{
+					SpawnBurst(hitPosition, 20.f, 18, 7.2f, 6.2f, 0.44f, 1.f, 0.34f, 0.12f, true);
+					AddCameraShake(0.24f, 0.20f);
 					for (size_t splashIndex = 0; splashIndex < g_Enemies.size(); ++splashIndex)
 					{
 						if (splashIndex == hitEnemyIndex || !g_Enemies[splashIndex].alive)
@@ -3326,9 +3927,12 @@ namespace
 						}
 
 						Vec2 splashPosition = GetActorPosition(g_EnemyActors[splashIndex]);
-						if (Distance(hitPosition, splashPosition) <= 2.4f)
+						if (Distance(hitPosition, splashPosition) <= 3.2f)
 						{
-							DamageEnemy(splashIndex, projectile.damage * 0.55f, CORE_ABILITY_NONE);
+							g_Enemies[splashIndex].pushDirection = Normalize(
+							    {splashPosition.x - hitPosition.x, splashPosition.z - hitPosition.z});
+							g_Enemies[splashIndex].pushTime = 0.16f;
+							DamageEnemy(splashIndex, projectile.damage * 0.60f, CORE_ABILITY_NONE);
 						}
 					}
 				}
@@ -3900,7 +4504,8 @@ namespace
 		}
 
 		Vec2 origin = GetActorPosition(g_PlayerActor);
-		Vec2 facing = Normalize(g_PlayerFacing);
+		Vec2 facing = GetAimDirection();
+		g_PlayerFacing = facing;
 		SkillEffect& effect = g_Skills[ability];
 		float range = ability == CORE_ABILITY_STASIS ? 5.f : 10.f;
 		effect.end = {origin.x + facing.x * range, origin.z + facing.z * range};
@@ -3951,6 +4556,16 @@ namespace
 		g_SkillCooldown[ability] = cooldown[ability];
 		SetActorPosition(effect.actor, origin);
 		effect.actor->SetActive(true);
+		if (ability == CORE_ABILITY_PIERCE)
+		{
+			SpawnBeam(origin, effect.end, 0.24f, 8.f, 1.f, 0.72f, 0.22f);
+			AddCameraShake(0.20f, 0.16f);
+		}
+		else if (ability == CORE_ABILITY_OVERLOAD)
+		{
+			SpawnBurst(origin, 18.f, 22, 8.f, 7.f, 0.46f, 1.f, 0.36f, 0.14f, true);
+			AddCameraShake(0.28f, 0.22f);
+		}
 		CombatSound(L"Assets/Audio/skill.wav");
 	}
 
@@ -4560,7 +5175,65 @@ namespace
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
 		if (g_ShowWorldMap || g_Talk.open || g_Journal || g_Title)
 		{
+			g_LeftMouseDown = false;
 			return;
+		}
+		float realDelta = deltaTime;
+		if (g_HitStopTimer > 0.f)
+		{
+			g_HitStopTimer = std::max(0.f, g_HitStopTimer - realDelta);
+			deltaTime *= 0.08f;
+		}
+		g_CrosshairSpread = std::max(0.f, g_CrosshairSpread - realDelta * 4.5f);
+		if (g_CameraShakeTime > 0.f)
+		{
+			g_CameraShakeTime = std::max(0.f, g_CameraShakeTime - realDelta);
+			float fade = g_CameraShakeTime / std::max(0.01f, g_CameraShakeDuration);
+			float amp = g_CameraShakeIntensity * fade;
+			g_CameraShakeWorld.x = sinf(g_WorldTime * 95.f + 0.7f) * amp;
+			g_CameraShakeWorld.z = cosf(g_WorldTime * 113.f + 1.9f) * amp;
+		}
+		else
+		{
+			g_CameraShakeWorld = {0.f, 0.f};
+			g_CameraShakeIntensity = 0.f;
+		}
+		for (size_t i = 0; i < g_Particles.size();)
+		{
+			CombatParticle& p = g_Particles[i];
+			p.life -= realDelta;
+			if (p.life <= 0.f)
+			{
+				g_Particles.erase(g_Particles.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			p.position.x += p.velocity.x * realDelta;
+			p.position.z += p.velocity.z * realDelta;
+			p.velocity.x *= std::max(0.f, 1.f - 4.5f * realDelta);
+			p.velocity.z *= std::max(0.f, 1.f - 4.5f * realDelta);
+			p.height = std::max(2.f, p.height + p.verticalVelocity * realDelta * 12.f);
+			p.verticalVelocity -= 18.f * realDelta;
+			++i;
+		}
+		for (size_t i = 0; i < g_BeamTrails.size();)
+		{
+			g_BeamTrails[i].life -= realDelta;
+			if (g_BeamTrails[i].life <= 0.f)
+			{
+				g_BeamTrails.erase(g_BeamTrails.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			++i;
+		}
+		for (size_t i = 0; i < g_DashGhosts.size();)
+		{
+			g_DashGhosts[i].life -= realDelta;
+			if (g_DashGhosts[i].life <= 0.f)
+			{
+				g_DashGhosts.erase(g_DashGhosts.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			++i;
 		}
 		g_WorldTime += deltaTime;
 		Vec2 playerSite = GetActorPosition(g_PlayerActor);
@@ -4667,12 +5340,33 @@ namespace
 		{
 			direction.x /= inputLength;
 			direction.z /= inputLength;
-			g_PlayerFacing = direction;
+			if (!g_MouseAimActive)
+			{
+				g_PlayerFacing = direction;
+			}
+		}
+		if (g_MouseAimActive && g_DodgeTimer <= 0.f)
+		{
+			g_PlayerFacing = GetAimDirection();
 		}
 
 		if (g_DodgeTimer > 0.f)
 		{
 			g_PlayerVelocity = {g_DodgeDirection.x * DODGE_SPEED, g_DodgeDirection.z * DODGE_SPEED};
+			g_DashGhostTimer -= deltaTime;
+			if (g_DashGhostTimer <= 0.f && g_PlayerActor != NULL)
+			{
+				g_DashGhostTimer = 0.032f;
+				if (g_DashGhosts.size() >= 16)
+				{
+					g_DashGhosts.erase(g_DashGhosts.begin());
+				}
+				g_DashGhosts.push_back({GetActorPosition(g_PlayerActor),
+				                        1,
+				                        g_DodgeDirection.x - g_DodgeDirection.z < 0.f,
+				                        0.22f,
+				                        0.22f});
+			}
 		}
 		else
 		{
@@ -4725,7 +5419,7 @@ namespace
 		g_CameraPosition.x += (playerPosition.x - g_CameraPosition.x) * cameraBlend;
 		g_CameraPosition.z += (playerPosition.z - g_CameraPosition.z) * cameraBlend;
 
-		if (g_AttackRequested || g_KeyDown[' '])
+		if (g_AttackRequested || g_KeyDown[' '] || g_LeftMouseDown)
 		{
 			TryAttack();
 		}
@@ -4906,26 +5600,64 @@ namespace
 
 	void MapMouseButton(int button, int state, int x, int y)
 	{
+		g_MouseX = x;
+		g_MouseY = y;
 		if (g_ShowWorldMap && button == GLUT_LEFT_BUTTON)
 		{
 			g_MapDragging = state == GLUT_DOWN;
 			g_MapMouseX = x;
 			g_MapMouseY = y;
+			return;
+		}
+		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
+		{
+			g_LeftMouseDown = false;
+			return;
+		}
+		g_MouseAimActive = true;
+		if (button == GLUT_LEFT_BUTTON)
+		{
+			g_LeftMouseDown = (state == GLUT_DOWN);
+			if (state == GLUT_DOWN)
+			{
+				g_AttackRequested = true;
+			}
+		}
+		else if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN)
+		{
+			g_DodgeRequested = true;
 		}
 	}
 
 	void MapMouseMotion(int x, int y)
 	{
-		if (!g_ShowWorldMap || !g_MapDragging)
+		g_MouseX = x;
+		g_MouseY = y;
+		if (g_ShowWorldMap)
 		{
+			if (!g_MapDragging)
+			{
+				return;
+			}
+			float dx = (x - g_MapMouseX) * 768.f / ((g_WindowWidth - 116.f) * g_MapZoom * 1.1f);
+			float dz = (y - g_MapMouseY) * 512.f / ((g_WindowHeight - 235.f) * g_MapZoom * 0.55f);
+			g_MapFocus.x = std::max(-150.f, std::min(150.f, g_MapFocus.x - (dx + dz) * 0.5f));
+			g_MapFocus.z = std::max(-150.f, std::min(150.f, g_MapFocus.z - (dz - dx) * 0.5f));
+			g_MapMouseX = x;
+			g_MapMouseY = y;
 			return;
 		}
-		float dx = (x - g_MapMouseX) * 768.f / ((g_WindowWidth - 116.f) * g_MapZoom * 1.1f);
-		float dz = (y - g_MapMouseY) * 512.f / ((g_WindowHeight - 235.f) * g_MapZoom * 0.55f);
-		g_MapFocus.x = std::max(-150.f, std::min(150.f, g_MapFocus.x - (dx + dz) * 0.5f));
-		g_MapFocus.z = std::max(-150.f, std::min(150.f, g_MapFocus.z - (dz - dx) * 0.5f));
-		g_MapMouseX = x;
-		g_MapMouseY = y;
+		g_MouseAimActive = true;
+	}
+
+	void MousePassiveMotion(int x, int y)
+	{
+		g_MouseX = x;
+		g_MouseY = y;
+		if (!g_ShowWorldMap && !g_Title && !g_Journal && !g_Talk.open)
+		{
+			g_MouseAimActive = true;
+		}
 	}
 
 	void MapMouseWheel(int, int direction, int, int)
@@ -5335,6 +6067,7 @@ int main(int argc, char** argv)
 	glutKeyboardUpFunc(KeyUp);
 	glutMouseFunc(MapMouseButton);
 	glutMotionFunc(MapMouseMotion);
+	glutPassiveMotionFunc(MousePassiveMotion);
 	glutMouseWheelFunc(MapMouseWheel);
 	glutReshapeFunc(Reshape);
 	glutIgnoreKeyRepeat(1);
@@ -5344,6 +6077,7 @@ int main(int argc, char** argv)
 		SaveJourney();
 	}
 
+	ShutdownAudioMixer();
 	g_MonitoringServer.Stop();
 	g_PerformanceProfiler.Shutdown();
 	g_TacticalMap.Shutdown();
