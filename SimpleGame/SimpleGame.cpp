@@ -223,6 +223,7 @@ namespace
 	float g_PlayerHitFlash = 0.f;
 	Vec2 g_DodgeDirection = {0.f, 0.f};
 	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 5.2f};
+	float g_PlayerDisplayHealth = 100.f;
 	int g_CombatCoreCount = 0;
 
 	struct SkillEffect
@@ -2115,15 +2116,20 @@ namespace
 				{
 					DrawQuestMarker(position);
 				}
-				if (Distance(position, GetActorPosition(g_PlayerActor)) < 3.5f)
+				if (Distance(position, GetActorPosition(g_PlayerActor)) < 3.8f)
 				{
 					Vec2 screen = WorldToScreen(position.x, position.z);
-					DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - 40.f),
-					         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 82.f),
-					         Utf8ToWide(npc.role + " " + npc.name),
-					         0.24f,
-					         0.23f,
-					         0.16f);
+					std::wstring label = Utf8ToWide(npc.role + " " + npc.name);
+					float labelWidth = g_FontRenderer.Measure(label, 15) + 14.f;
+					g_Renderer->DrawSolidRect(
+					    screen.x, screen.z + 90.f, labelWidth, 22.f, 0.04f, 0.07f, 0.10f, 0.78f);
+					DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - labelWidth * 0.5f + 7.f),
+					         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 83.f),
+					         label,
+					         0.86f,
+					         0.94f,
+					         0.96f,
+					         15);
 				}
 			}
 			break;
@@ -2270,22 +2276,47 @@ namespace
 		}
 	}
 
-	void UiPanel(float left, float top, float width, float height)
+	void UiPanel(float left,
+	             float top,
+	             float width,
+	             float height,
+	             float accentRed = 0.25f,
+	             float accentGreen = 0.83f,
+	             float accentBlue = 0.87f)
 	{
 		float x = left + width * 0.5f - g_WindowWidth * 0.5f;
 		float y = g_WindowHeight * 0.5f - top - height * 0.5f;
-		g_Renderer->DrawSolidRect(x + 3.f, y - 4.f, width, height, 0.015f, 0.035f, 0.045f, 0.22f);
-		g_Renderer->DrawSolidRect(x, y, width, height, 0.12f, 0.24f, 0.27f, 0.96f);
-		g_Renderer->DrawSolidRect(x, y, width - 3.f, height - 3.f, 0.97f, 0.95f, 0.87f, 0.96f);
-		g_Renderer->DrawSolidRect(x, y + height * 0.5f - 3.f, width - 6.f, 3.f, 0.27f, 0.69f, 0.69f, 1.f);
+		// Soft drop shadow
+		g_Renderer->DrawSolidRect(x + 2.f, y - 3.f, width + 2.f, height + 2.f, 0.0f, 0.01f, 0.02f, 0.42f);
+		// Outer subtle tactical frame
+		g_Renderer->DrawSolidRect(x, y, width, height, 0.24f, 0.45f, 0.52f, 0.62f);
+		// Dark translucent slate interior
+		g_Renderer->DrawSolidRect(
+		    x, y, std::max(0.f, width - 2.f), std::max(0.f, height - 2.f), 0.043f, 0.070f, 0.102f, 0.86f);
+		// Top accent strip
+		g_Renderer->DrawSolidRect(
+		    x, y + height * 0.5f - 1.5f, width, 3.f, accentRed, accentGreen, accentBlue, 0.96f);
+		// Bottom tactical corner ticks
+		float tick = std::min(10.f, width * 0.18f);
+		float leftEdge = x - width * 0.5f;
+		float rightEdge = x + width * 0.5f;
+		float bottomEdge = y - height * 0.5f;
+		g_Renderer->DrawSolidRect(
+		    leftEdge + tick * 0.5f, bottomEdge + 1.f, tick, 2.f, accentRed, accentGreen, accentBlue, 0.9f);
+		g_Renderer->DrawSolidRect(
+		    leftEdge + 1.f, bottomEdge + tick * 0.5f, 2.f, tick, accentRed, accentGreen, accentBlue, 0.9f);
+		g_Renderer->DrawSolidRect(
+		    rightEdge - tick * 0.5f, bottomEdge + 1.f, tick, 2.f, accentRed, accentGreen, accentBlue, 0.9f);
+		g_Renderer->DrawSolidRect(
+		    rightEdge - 1.f, bottomEdge + tick * 0.5f, 2.f, tick, accentRed, accentGreen, accentBlue, 0.9f);
 	}
 
 	void UiText(float left,
 	            float top,
 	            const std::wstring& text,
-	            float red = 0.16f,
-	            float green = 0.25f,
-	            float blue = 0.26f,
+	            float red = 0.88f,
+	            float green = 0.93f,
+	            float blue = 0.95f,
 	            int size = 18,
 	            bool bold = false)
 	{
@@ -2299,17 +2330,25 @@ namespace
 		         bold);
 	}
 
-	void UiWrappedText(float left, float top, float width, const std::wstring& text)
+	void UiWrappedText(float left,
+	                   float top,
+	                   float width,
+	                   const std::wstring& text,
+	                   float red = 0.86f,
+	                   float green = 0.92f,
+	                   float blue = 0.94f,
+	                   int size = 17)
 	{
 		std::wstring line;
+		float lineHeight = static_cast<float>(size) + 7.f;
 		for (wchar_t letter : text)
 		{
 			std::wstring candidate = line + letter;
-			float measured = g_FontRenderer.Measure(candidate, 17);
+			float measured = g_FontRenderer.Measure(candidate, size);
 			if ((measured > width || letter == L'\n') && !line.empty())
 			{
-				UiText(left, top, line, 0.16f, 0.25f, 0.26f, 17);
-				top += 24.f;
+				UiText(left, top, line, red, green, blue, size);
+				top += lineHeight;
 				line.clear();
 			}
 			if (letter != L'\n')
@@ -2319,47 +2358,54 @@ namespace
 		}
 		if (!line.empty())
 		{
-			UiText(left, top, line, 0.16f, 0.25f, 0.26f, 17);
+			UiText(left, top, line, red, green, blue, size);
 		}
 	}
 
 	void DrawConversation()
 	{
+		g_Renderer->DrawSolidRect(0.f,
+		                          0.f,
+		                          static_cast<float>(g_WindowWidth),
+		                          static_cast<float>(g_WindowHeight),
+		                          0.01f,
+		                          0.02f,
+		                          0.035f,
+		                          0.45f);
 		float width = std::min(790.f, g_WindowWidth - 24.f);
 		float left = (g_WindowWidth - width) * 0.5f;
-		float top = g_WindowHeight - 208.f;
-		UiPanel(left, top, width, 194.f);
-		float inset = width >= 480.f ? 112.f : 16.f;
+		float top = g_WindowHeight - 216.f;
+		UiPanel(left, top, width, 198.f, 0.28f, 0.85f, 0.89f);
+		float inset = width >= 480.f ? 124.f : 18.f;
 		if (width >= 480.f && g_Talk.portrait >= 0)
 		{
-			g_Renderer->DrawSprite(0,
-			                       g_Talk.portrait,
-			                       left + 56.f - g_WindowWidth * 0.5f,
-			                       g_WindowHeight * 0.5f - top - 150.f,
-			                       112.f,
-			                       112.f);
+			float portraitX = left + 62.f - g_WindowWidth * 0.5f;
+			float portraitY = g_WindowHeight * 0.5f - top - 99.f;
+			g_Renderer->DrawSolidRect(portraitX, portraitY, 96.f, 152.f, 0.08f, 0.14f, 0.19f, 0.90f);
+			g_Renderer->DrawSprite(
+			    0, g_Talk.portrait, portraitX, g_WindowHeight * 0.5f - top - 154.f, 112.f, 112.f);
 		}
 		UiText(
-		    left + inset, top + 14.f, g_Talk.speaker + L"  ·  " + g_Talk.role, 0.10f, 0.34f, 0.38f, 21, true);
-		UiWrappedText(left + inset, top + 52.f, width - inset - 18.f, g_Talk.line);
+		    left + inset, top + 16.f, g_Talk.speaker + L"  ·  " + g_Talk.role, 0.38f, 0.88f, 0.92f, 20, true);
+		UiWrappedText(left + inset, top + 52.f, width - inset - 20.f, g_Talk.line, 0.90f, 0.94f, 0.96f, 17);
 		if (!g_Talk.question.empty())
 		{
-			UiText(left + inset, top + 125.f, L"[1] " + g_Talk.question, 0.18f, 0.36f, 0.40f, 16, true);
+			UiText(left + inset, top + 124.f, L"[1] " + g_Talk.question, 0.98f, 0.78f, 0.36f, 16, true);
 		}
 		if (g_Talk.routing || g_Choice == 1 || g_Choice == 2)
 		{
 			UiText(left + inset,
-			       top + 146.f,
+			       top + 148.f,
 			       g_Choice == 1   ? L"[2] 객실 녹음 복구"
 			       : g_Choice == 2 ? L"[E] 오늘은 명부를 보관한다"
 			                       : L"[2] 새벽 초소로 구조 신호 전송",
-			       0.18f,
+			       0.98f,
+			       0.78f,
 			       0.36f,
-			       0.40f,
 			       16,
 			       true);
 		}
-		UiText(left + inset, top + 170.f, L"E / Esc  대화 마치기", 0.32f, 0.40f, 0.42f, 15);
+		UiText(left + inset, top + 173.f, L"E / Esc  대화 마치기", 0.56f, 0.68f, 0.73f, 14);
 	}
 
 	bool GetTrackedObjective(Vec2& target, std::wstring& label)
@@ -2463,39 +2509,76 @@ namespace
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 		if (g_Title || g_Journal)
 		{
-			float w = std::min(680.f, g_WindowWidth - 24.f), x = (g_WindowWidth - w) * 0.5f,
-			      y = g_WindowHeight * 0.26f;
-			UiPanel(x, y, w, 278.f);
-			UiText(x + 22,
-			       y + 16,
-			       g_Title ? L"잔광의 항로" : L"항해 수첩 · 열일곱 호",
-			       0.12f,
-			       0.34f,
+			g_Renderer->DrawSolidRect(0.f,
+			                          0.f,
+			                          static_cast<float>(g_WindowWidth),
+			                          static_cast<float>(g_WindowHeight),
+			                          0.012f,
+			                          0.022f,
+			                          0.036f,
+			                          0.74f);
+			float w = std::min(660.f, g_WindowWidth - 28.f);
+			float x = (g_WindowWidth - w) * 0.5f;
+			float y = g_WindowHeight * 0.24f;
+			UiPanel(x, y, w, 286.f, 0.28f, 0.85f, 0.89f);
+			UiText(x + 24.f,
+			       y + 18.f,
+			       g_Title ? L"잔광의 항로  //  AFTERLIGHT" : L"항해 수첩  ·  열일곱 호",
 			       0.38f,
-			       25,
+			       0.89f,
+			       0.93f,
+			       24,
 			       true);
 			if (g_Title)
 			{
-				UiText(x + 22, y + 90, g_HasSave ? L"[1] 이어하기" : L"기록된 항로가 없습니다.");
-				UiText(x + 22, y + 140, L"[2] 새 게임");
-				UiWrappedText(x + 22, y + 190, w - 44, g_Message);
+				UiText(x + 24.f,
+				       y + 52.f,
+				       L"전쟁 이후의 행성 · 2.5D 오픈월드 액션 RPG",
+				       0.58f,
+				       0.72f,
+				       0.78f,
+				       15);
+				UiText(x + 24.f,
+				       y + 102.f,
+				       g_HasSave ? L"[1]  이어하기" : L"[1]  기록된 항로가 없습니다",
+				       g_HasSave ? 0.98f : 0.46f,
+				       g_HasSave ? 0.80f : 0.54f,
+				       g_HasSave ? 0.36f : 0.58f,
+				       19,
+				       g_HasSave);
+				UiText(x + 24.f, y + 146.f, L"[2]  새 게임 시작", 0.92f, 0.96f, 0.98f, 19, true);
+				UiWrappedText(x + 24.f, y + 196.f, w - 48.f, g_Message, 0.72f, 0.82f, 0.86f, 15);
+				UiText(x + 24.f, y + 252.f, L"ESC 종료", 0.52f, 0.64f, 0.70f, 14);
 			}
 			else
 			{
-				UiText(x + 22,
-				       y + 68,
-				       g_Trip.tag ? L"금속 이름표 · 열일곱 호 / 좌석 08" : L"정비로 · 울타리에 매달린 물건");
-				UiWrappedText(x + 22,
-				              y + 109,
-				              w - 44,
+				UiText(x + 24.f,
+				       y + 72.f,
+				       g_Trip.tag ? L"금속 이름표 · 열일곱 호 / 좌석 08" : L"정비로 · 울타리에 매달린 물건",
+				       0.96f,
+				       0.82f,
+				       0.46f,
+				       17,
+				       true);
+				UiWrappedText(x + 24.f,
+				              y + 112.f,
+				              w - 48.f,
 				              g_Trip.decoded ? L"녹음 · 돌아오지 말라는 명령을 어겨 줘서 고마워요, 지휘관."
-				                             : L"회전 안테나 · 전파가 잠깐씩 끊긴다.");
-				UiText(x + 22,
-				       y + 170,
+				                             : L"회전 안테나 · 전파가 잠깐씩 끊긴다. 정지장을 겹쳐 보자.",
+				              0.86f,
+				              0.92f,
+				              0.95f,
+				              16);
+				UiText(x + 24.f,
+				       y + 178.f,
 				       g_Trip.manifest && g_Trip.tag ? L"명부 대조 · 좌석 08 한이솔"
-				       : g_Trip.gate                 ? L"수송로 정비문 개방"
-				                                     : L"수송로 · 정비문");
-				UiText(x + 22, y + 226, L"N / Esc 닫기");
+				       : g_Trip.gate                 ? L"수송로 정비문 개방 완료"
+				                                     : L"수송로 · 잠긴 정비문",
+				       0.46f,
+				       0.88f,
+				       0.90f,
+				       17);
+				UiText(x + 24.f, y + 242.f, L"N / Esc  수첩 닫기", 0.56f, 0.68f, 0.73f, 15);
 			}
 			return;
 		}
@@ -2506,54 +2589,56 @@ namespace
 		}
 		Vec2 player = GetActorPosition(g_PlayerActor);
 		int region = g_World.TownAt(WorldPoint(player.x, player.z));
-		std::wstring place = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"잊힌 항로 · 외곽 숲";
-		UiPanel(18.f, 18.f, 306.f, 69.f);
-		UiText(34.f, 28.f, L"잔광의 항로 / AFTERLIGHT", 0.12f, 0.40f, 0.44f, 22, true);
-		UiText(34.f, 56.f, place);
+		std::wstring place = region >= 0 ? Utf8ToWide(g_World.towns[region].name) : L"잊힌 항로 · 외곽 폐허";
 
 		Vec2 target;
 		std::wstring targetName;
 		bool tracked = GetTrackedObjective(target, targetName);
 		float distance = tracked ? Distance(player, target) : 0.f;
-		UiPanel(18.f, 102.f, 306.f, 153.f);
-		UiText(34.f,
-		       113.f,
-		       SignalTracked() ? L"끊어진 구조 신호"
-		       : g_TrackBoss   ? L"추적 임무 · 봉인 수호기"
-		                       : L"첫 번째 항로 · 되살아나는 물");
-		UiWrappedText(34.f,
-		              144.f,
+
+		// Top-left: Compact tactical mission tracker
+		UiPanel(18.f, 18.f, 298.f, 108.f, 0.25f, 0.83f, 0.87f);
+		UiText(32.f, 28.f, place, 0.36f, 0.89f, 0.92f, 15, true);
+		UiWrappedText(32.f,
+		              51.f,
 		              270.f,
 		              SignalTracked() ? L"표시된 장치에서 E로 무전을 확인하세요."
-		              : g_TrackBoss   ? L"코어의 힘으로 수호기의 봉인을 해제하세요."
-		                              : QuestObjective());
-		UiText(34.f,
-		       198.f,
+		              : g_TrackBoss   ? L"봉인 수호기 A-03 제압"
+		                              : QuestObjective(),
+		              0.92f,
+		              0.95f,
+		              0.97f,
+		              16);
+		UiText(32.f,
+		       98.f,
 		       targetName + L" · " + std::to_wstring(static_cast<int>(ceilf(distance))) + L"m",
-		       0.11f,
-		       0.45f,
-		       0.49f);
-		UiText(34.f, 225.f, L"T 보스 추적 전환   E 대화 / 회수", 0.43f, 0.43f, 0.36f, 15);
+		       0.98f,
+		       0.78f,
+		       0.34f,
+		       14,
+		       true);
+		UiText(198.f, 28.f, L"[T] 보스  [N] 수첩", 0.56f, 0.70f, 0.76f, 13);
 
+		// On-screen directional objective pip
 		if (tracked && distance > 1.5f)
 		{
 			Vec2 screen = WorldToScreen(target.x, target.z);
 			float x =
-			    std::max(-g_WindowWidth * 0.5f + 347.f, std::min(g_WindowWidth * 0.5f - 310.f, screen.x));
-			float y = std::max(-g_WindowHeight * 0.5f + 160.f,
-			                   std::min(g_WindowHeight * 0.5f - 130.f, screen.z + 96.f));
+			    std::max(-g_WindowWidth * 0.5f + 332.f, std::min(g_WindowWidth * 0.5f - 270.f, screen.x));
+			float y = std::max(-g_WindowHeight * 0.5f + 130.f,
+			                   std::min(g_WindowHeight * 0.5f - 110.f, screen.z + 96.f));
 			float pulse = sinf(g_WorldTime * 3.f) * 2.f;
-			g_Renderer->DrawEllipse(x, y + pulse, 17.f, 17.f, 0.12f, 0.31f, 0.33f, 0.9f, 24);
+			g_Renderer->DrawEllipse(x, y + pulse, 15.f, 15.f, 0.05f, 0.11f, 0.15f, 0.88f, 24);
 			float angle = atan2f(screen.z - y, screen.x - x);
-			g_Renderer->DrawSolidTriangle(x + cosf(angle) * 12.f,
-			                              y + sinf(angle) * 12.f + pulse,
-			                              x + cosf(angle + 2.4f) * 8.f,
-			                              y + sinf(angle + 2.4f) * 8.f + pulse,
-			                              x + cosf(angle - 2.4f) * 8.f,
-			                              y + sinf(angle - 2.4f) * 8.f + pulse,
+			g_Renderer->DrawSolidTriangle(x + cosf(angle) * 11.f,
+			                              y + sinf(angle) * 11.f + pulse,
+			                              x + cosf(angle + 2.4f) * 7.f,
+			                              y + sinf(angle + 2.4f) * 7.f + pulse,
+			                              x + cosf(angle - 2.4f) * 7.f,
+			                              y + sinf(angle - 2.4f) * 7.f + pulse,
 			                              1.f,
-			                              0.83f,
-			                              0.35f,
+			                              0.80f,
+			                              0.28f,
 			                              1.f);
 		}
 
@@ -2595,168 +2680,255 @@ namespace
 		playerMarker.label = L"현재 위치";
 		playerMarker.kind = 4;
 		mapMarkers.push_back(playerMarker);
-		float mapLeft = static_cast<float>(g_WindowWidth) - 286.f;
-		UiPanel(mapLeft, 18.f, 268.f, 218.f);
-		UiText(mapLeft + 14.f, 28.f, L"주변 탐색", 0.12f, 0.34f, 0.38f, 19, true);
-		UiText(mapLeft + 166.f, 32.f, L"M 전체 지도", 0.36f, 0.45f, 0.45f, 14);
+
+		// Top-right: Compact dark tactical radar
+		float mapWidth = 236.f;
+		float mapLeft = static_cast<float>(g_WindowWidth) - mapWidth - 18.f;
+		UiPanel(mapLeft, 18.f, mapWidth, 180.f, 0.25f, 0.83f, 0.87f);
+		UiText(mapLeft + 12.f, 27.f, L"전술 레이더", 0.36f, 0.89f, 0.92f, 15, true);
+		UiText(mapLeft + mapWidth - 94.f, 29.f, L"[M] 전체 지도", 0.56f, 0.70f, 0.76f, 13);
 		g_TacticalMap.Draw(*g_Renderer,
 		                   g_FontRenderer,
 		                   g_WindowWidth,
 		                   g_WindowHeight,
-		                   mapLeft + 9.f,
-		                   61.f,
-		                   250.f,
-		                   133.f,
+		                   mapLeft + 8.f,
+		                   52.f,
+		                   mapWidth - 16.f,
+		                   136.f,
 		                   {player.x, player.z},
 		                   3.6f,
 		                   mapMarkers,
 		                   false);
-		UiText(mapLeft + 13.f, 205.f, L"청록 거점   빨강 적   노랑 목표", 0.28f, 0.40f, 0.40f, 14);
 
+		// Top-center: Boss encounter bar
 		for (size_t i = 0; i < g_Enemies.size(); ++i)
 		{
 			const auto& enemy = g_Enemies[i];
 			if (!enemy.alive || enemy.archetype != ENEMY_ALPHA ||
-			    Distance(player, GetActorPosition(g_EnemyActors[i])) > 14.f)
+			    Distance(player, GetActorPosition(g_EnemyActors[i])) > 16.f)
 			{
 				continue;
 			}
-			UiPanel(g_WindowWidth * 0.5f - 171.f, 18.f, 342.f, 68.f);
-			UiText(g_WindowWidth * 0.5f - 95.f, 29.f, L"봉인 수호기 A-03", 0.58f, 0.20f, 0.16f);
+			float bossWidth = std::min(360.f, g_WindowWidth * 0.34f);
+			UiPanel(g_WindowWidth * 0.5f - bossWidth * 0.5f, 18.f, bossWidth, 54.f, 0.93f, 0.30f, 0.25f);
+			UiText(g_WindowWidth * 0.5f - bossWidth * 0.5f + 16.f,
+			       26.f,
+			       L"봉인 수호기 A-03  ·  COMMAND WALKER",
+			       0.98f,
+			       0.56f,
+			       0.48f,
+			       14,
+			       true);
 			float ratio = std::max(0.f, enemy.health / enemy.maxHealth);
-			float y = g_WindowHeight * 0.5f - 66.f;
-			g_Renderer->DrawSolidRect(0.f, y, 302.f, 8.f, 0.31f, 0.30f, 0.24f, 1.f);
+			float barLen = bossWidth - 32.f;
+			float y = g_WindowHeight * 0.5f - 54.f;
+			g_Renderer->DrawSolidRect(0.f, y, barLen, 10.f, 0.12f, 0.08f, 0.10f, 0.95f);
 			g_Renderer->DrawSolidRect(
-			    -151.f * (1.f - ratio), y, 302.f * ratio, 6.f, 0.87f, 0.34f, 0.24f, 1.f);
+			    -barLen * 0.5f * (1.f - ratio), y, barLen * ratio, 8.f, 0.92f, 0.27f, 0.22f, 1.f);
 		}
 
-		float bottom = static_cast<float>(g_WindowHeight) - 110.f;
-		float statusWidth = std::min(388.f, g_WindowWidth * 0.31f);
-		UiPanel(18.f, bottom, statusWidth, 74.f);
-		UiText(34.f, bottom + 8.f, L"LV." + std::to_wstring(g_PlayerStats.level) + L"  기억을 잃은 여행자");
-		float health = std::max(0.f, g_PlayerStats.health / g_PlayerStats.maxHealth);
-		float xp = static_cast<float>(g_PlayerStats.experience) / g_PlayerStats.experienceToNextLevel;
-		float barWidth = statusWidth - 38.f;
-		float barX = 18.f + statusWidth * 0.5f - g_WindowWidth * 0.5f;
-		float barY = g_WindowHeight * 0.5f - bottom - 40.f;
-		g_Renderer->DrawSolidRect(barX, barY, barWidth, 10.f, 0.30f, 0.33f, 0.28f, 1.f);
-		g_Renderer->DrawSolidRect(
-		    barX - barWidth * 0.5f * (1.f - health), barY, barWidth * health, 7.f, 0.89f, 0.39f, 0.31f, 1.f);
-		g_Renderer->DrawSolidRect(barX, barY - 17.f, barWidth, 5.f, 0.77f, 0.78f, 0.65f, 1.f);
-		g_Renderer->DrawSolidRect(
-		    barX - barWidth * 0.5f * (1.f - xp), barY - 17.f, barWidth * xp, 4.f, 0.18f, 0.62f, 0.67f, 1.f);
+		// Bottom-left: Player vitals with white damage delay bar & dodge stamina
+		float bottom = static_cast<float>(g_WindowHeight) - 102.f;
+		float statusWidth = std::min(336.f, g_WindowWidth * 0.29f);
+		UiPanel(18.f, bottom, statusWidth, 84.f, 0.25f, 0.83f, 0.87f);
+		UiText(32.f,
+		       bottom + 10.f,
+		       L"LV." + std::to_wstring(g_PlayerStats.level) + L"  기억을 잃은 병기",
+		       0.92f,
+		       0.96f,
+		       0.98f,
+		       16,
+		       true);
+		std::wstring hpLabel = std::to_wstring(static_cast<int>(ceilf(std::max(0.f, g_PlayerStats.health)))) +
+		                       L" / " + std::to_wstring(static_cast<int>(g_PlayerStats.maxHealth));
+		float hpLabelW = g_FontRenderer.Measure(hpLabel, 14);
+		UiText(18.f + statusWidth - hpLabelW - 14.f, bottom + 12.f, hpLabel, 0.98f, 0.55f, 0.48f, 14, true);
 
-		float slotLeft = std::max(statusWidth + 38.f, g_WindowWidth * 0.5f - 175.f);
+		float health = std::max(0.f, std::min(1.f, g_PlayerStats.health / g_PlayerStats.maxHealth));
+		float delayedHealth =
+		    std::max(health, std::min(1.f, g_PlayerDisplayHealth / g_PlayerStats.maxHealth));
+		float dodgeReady = 1.f - std::max(0.f, std::min(1.f, g_DodgeCooldown / DODGE_COOLDOWN));
+		float xp = std::max(
+		    0.f, std::min(1.f, static_cast<float>(g_PlayerStats.experience) / g_PlayerStats.experienceToNextLevel));
+		float barWidth = statusWidth - 28.f;
+		float barX = 18.f + statusWidth * 0.5f - g_WindowWidth * 0.5f;
+		float barY = g_WindowHeight * 0.5f - bottom - 41.f;
+		g_Renderer->DrawSolidRect(barX, barY, barWidth, 12.f, 0.11f, 0.14f, 0.18f, 0.95f);
+		g_Renderer->DrawSolidRect(barX - barWidth * 0.5f * (1.f - delayedHealth),
+		                          barY,
+		                          barWidth * delayedHealth,
+		                          10.f,
+		                          0.97f,
+		                          0.91f,
+		                          0.78f,
+		                          0.88f);
+		g_Renderer->DrawSolidRect(
+		    barX - barWidth * 0.5f * (1.f - health), barY, barWidth * health, 10.f, 0.89f, 0.27f, 0.24f, 1.f);
+		// Dodge gauge
+		UiText(32.f, bottom + 53.f, L"회피", 0.58f, 0.74f, 0.80f, 13);
+		float dodgeBarW = barWidth - 42.f;
+		float dodgeBarX = 32.f + 42.f + dodgeBarW * 0.5f - g_WindowWidth * 0.5f;
+		float dodgeBarY = g_WindowHeight * 0.5f - bottom - 60.f;
+		g_Renderer->DrawSolidRect(dodgeBarX, dodgeBarY, dodgeBarW, 6.f, 0.09f, 0.14f, 0.18f, 0.95f);
+		g_Renderer->DrawSolidRect(dodgeBarX - dodgeBarW * 0.5f * (1.f - dodgeReady),
+		                          dodgeBarY,
+		                          dodgeBarW * dodgeReady,
+		                          5.f,
+		                          dodgeReady >= 0.99f ? 0.30f : 0.22f,
+		                          dodgeReady >= 0.99f ? 0.87f : 0.56f,
+		                          dodgeReady >= 0.99f ? 0.90f : 0.64f,
+		                          1.f);
+		// Slim XP bar along bottom
+		float xpY = g_WindowHeight * 0.5f - bottom - 74.f;
+		g_Renderer->DrawSolidRect(barX, xpY, barWidth, 4.f, 0.10f, 0.14f, 0.18f, 0.95f);
+		g_Renderer->DrawSolidRect(
+		    barX - barWidth * 0.5f * (1.f - xp), xpY, barWidth * xp, 3.f, 0.96f, 0.74f, 0.28f, 1.f);
+
+		// Bottom-center: 4 core weapon slots + F active skill gauge
+		float clusterWidth = 4.f * 74.f + 108.f;
+		float slotLeft = std::max(statusWidth + 32.f, (g_WindowWidth - clusterWidth) * 0.5f);
 		const wchar_t* names[] = {L"관통", L"정지", L"흡수", L"과부하"};
 		for (int i = 0; i < 4; ++i)
 		{
 			CoreAbility ability = static_cast<CoreAbility>(i + 1);
-			float x = slotLeft + i * 82.f;
-			UiPanel(x, bottom, 73.f, 74.f);
-			if (g_SelectedCoreAbility == ability)
-			{
-				g_Renderer->DrawSolidRect(x + 36.f - g_WindowWidth * 0.5f,
-				                          g_WindowHeight * 0.5f - bottom - 3.f,
-				                          70.f,
-				                          5.f,
-				                          0.95f,
-				                          0.63f,
-				                          0.18f,
-				                          1.f);
-			}
+			bool active = g_SelectedCoreAbility == ability;
+			bool unlocked = g_UnlockedCoreAbilities[ability];
+			float x = slotLeft + i * 74.f;
+			UiPanel(x,
+			        bottom,
+			        68.f,
+			        84.f,
+			        active ? 0.98f : 0.22f,
+			        active ? 0.66f : 0.62f,
+			        active ? 0.22f : 0.68f);
 			g_Renderer->DrawSprite(3,
 			                       static_cast<int>(ability),
-			                       x + 44.f - g_WindowWidth * 0.5f,
-			                       g_WindowHeight * 0.5f - bottom - 35.f,
-			                       30.f,
-			                       30.f,
+			                       x + 34.f - g_WindowWidth * 0.5f,
+			                       g_WindowHeight * 0.5f - bottom - 47.f,
+			                       36.f,
+			                       36.f,
 			                       false,
-			                       g_UnlockedCoreAbilities[ability] ? 1.f : 0.35f);
-			UiText(x + 8.f, bottom + 8.f, std::to_wstring(i + 1), 0.47f, 0.43f, 0.34f);
-			UiText(x + 10.f,
-			       bottom + 36.f,
-			       g_UnlockedCoreAbilities[ability] ? names[i] : L"미발견",
-			       g_UnlockedCoreAbilities[ability] ? 0.12f : 0.60f,
-			       0.42f,
-			       0.43f);
+			                       unlocked ? 1.f : 0.25f);
+			UiText(x + 7.f, bottom + 6.f, std::to_wstring(i + 1), 0.56f, 0.70f, 0.76f, 13, true);
+			UiText(x + 9.f,
+			       bottom + 62.f,
+			       unlocked ? names[i] : L"잠김",
+			       active ? 0.99f : (unlocked ? 0.86f : 0.45f),
+			       active ? 0.82f : (unlocked ? 0.92f : 0.52f),
+			       active ? 0.44f : (unlocked ? 0.94f : 0.56f),
+			       14,
+			       active);
 		}
-		UiPanel(static_cast<float>(g_WindowWidth) - 286.f, bottom, 268.f, 74.f);
-		UiText(static_cast<float>(g_WindowWidth) - 274.f, bottom + 10.f, L"Space 사격    Q 회피");
-		UiText(static_cast<float>(g_WindowWidth) - 274.f,
-		       bottom + 39.f,
-		       g_SelectedCoreAbility == CORE_ABILITY_NONE
-		           ? L"F · 전투 코어 필요"
-		           : std::wstring(L"F · ") + SKILL_NAMES[g_SelectedCoreAbility] +
-		                 (g_SkillCooldown[g_SelectedCoreAbility] > 0.f
-		                      ? L"  " +
-		                            std::to_wstring(
-		                                static_cast<int>(ceilf(g_SkillCooldown[g_SelectedCoreAbility]))) +
-		                            L"초"
-		                      : L"  준비"));
-		UiText(22.f,
-		       static_cast<float>(g_WindowHeight) - 28.f,
-		       L"WASD 이동   E 상호작용   N 수첩   1~4 코어 교체   T 보스 추적   M 지도   ESC 종료",
-		       0.13f,
-		       0.24f,
-		       0.24f);
-
-		if (g_MessageTimer > 0.f)
+		float skillX = slotLeft + 4.f * 74.f;
+		bool skillUnlocked = g_SelectedCoreAbility != CORE_ABILITY_NONE;
+		float skillMaxCd = g_SelectedCoreAbility == CORE_ABILITY_PIERCE     ? 3.f
+		                   : g_SelectedCoreAbility == CORE_ABILITY_STASIS   ? 5.f
+		                   : g_SelectedCoreAbility == CORE_ABILITY_SIPHON   ? 6.f
+		                   : g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 8.f
+		                                                                    : 1.f;
+		float skillRatio =
+		    skillUnlocked ? (1.f - std::max(0.f, std::min(1.f, g_SkillCooldown[g_SelectedCoreAbility] / skillMaxCd)))
+		                  : 0.f;
+		UiPanel(skillX, bottom, 108.f, 84.f, 0.28f, 0.88f, 0.92f);
+		UiText(skillX + 10.f, bottom + 8.f, L"[F] 코어 기술", 0.36f, 0.89f, 0.92f, 13, true);
+		UiText(skillX + 10.f,
+		       bottom + 31.f,
+		       skillUnlocked ? SKILL_NAMES[g_SelectedCoreAbility] : L"미장착",
+		       skillUnlocked ? 0.94f : 0.50f,
+		       skillUnlocked ? 0.97f : 0.58f,
+		       skillUnlocked ? 0.99f : 0.62f,
+		       15,
+		       skillUnlocked);
+		float sBarW = 88.f;
+		float sBarX = skillX + 54.f - g_WindowWidth * 0.5f;
+		float sBarY = g_WindowHeight * 0.5f - bottom - 67.f;
+		g_Renderer->DrawSolidRect(sBarX, sBarY, sBarW, 10.f, 0.10f, 0.16f, 0.20f, 0.95f);
+		g_Renderer->DrawSolidRect(
+		    sBarX - sBarW * 0.5f * (1.f - skillRatio), sBarY, sBarW * skillRatio, 8.f, 0.28f, 0.88f, 0.92f, 1.f);
+		if (skillUnlocked && g_SkillCooldown[g_SelectedCoreAbility] > 0.f)
 		{
-			float width = std::min(690.f, static_cast<float>(g_WindowWidth) - 40.f);
-			float left = (g_WindowWidth - width) * 0.5f;
-			UiPanel(left, bottom - 110.f, width, 94.f);
-			UiWrappedText(left + 18.f, bottom - 97.f, width - 36.f, g_Message);
+			UiText(skillX + 42.f,
+			       bottom + 60.f,
+			       std::to_wstring(static_cast<int>(ceilf(g_SkillCooldown[g_SelectedCoreAbility]))) + L"s",
+			       0.98f,
+			       0.84f,
+			       0.46f,
+			       12,
+			       true);
 		}
+
+		// Bottom-right: Compact keycaps (only when window has room)
+		if (g_WindowWidth >= 1060)
+		{
+			float keyW = 204.f;
+			float keyX = static_cast<float>(g_WindowWidth) - keyW - 18.f;
+			UiPanel(keyX, bottom + 24.f, keyW, 60.f, 0.25f, 0.83f, 0.87f);
+			UiText(keyX + 12.f, bottom + 34.f, L"[LMB/Space] 사격", 0.88f, 0.93f, 0.95f, 14);
+			UiText(keyX + 12.f, bottom + 56.f, L"[RMB/Q] 회피   [E] 조사", 0.64f, 0.78f, 0.84f, 13);
+		}
+
+		// Slim transient toast notification (only when message is active)
+		if (g_MessageTimer > 0.f && !g_Message.empty())
+		{
+			float textWidth = g_FontRenderer.Measure(g_Message, 15);
+			float width = std::min(std::max(340.f, textWidth + 36.f), static_cast<float>(g_WindowWidth) - 48.f);
+			float height = textWidth > width - 32.f ? 62.f : 38.f;
+			float left = (g_WindowWidth - width) * 0.5f;
+			float top = bottom - height - 14.f;
+			UiPanel(left, top, width, height, 0.96f, 0.70f, 0.28f);
+			UiWrappedText(left + 16.f, top + 10.f, width - 32.f, g_Message, 0.96f, 0.92f, 0.80f, 15);
+		}
+
 		if (g_ShowWorldMap)
 		{
 			g_Renderer->DrawSolidRect(0.f,
 			                          0.f,
 			                          static_cast<float>(g_WindowWidth),
 			                          static_cast<float>(g_WindowHeight),
+			                          0.012f,
 			                          0.025f,
-			                          0.055f,
-			                          0.075f,
-			                          0.83f);
+			                          0.040f,
+			                          0.86f);
 			float left = 42.f, top = 38.f;
 			float width = static_cast<float>(g_WindowWidth) - 84.f;
 			float height = static_cast<float>(g_WindowHeight) - 76.f;
-			UiPanel(left, top, width, height);
-			UiText(left + 22.f, top + 16.f, L"항로 탐색 / PLANET SURVEY", 0.12f, 0.33f, 0.37f, 25, true);
-			UiText(left + width - 222.f, top + 25.f, L"M 또는 ESC 닫기", 0.35f, 0.43f, 0.43f, 16);
+			UiPanel(left, top, width, height, 0.28f, 0.86f, 0.90f);
+			UiText(left + 22.f, top + 16.f, L"항로 탐색  //  PLANET SURVEY", 0.36f, 0.89f, 0.92f, 23, true);
+			UiText(left + width - 210.f, top + 24.f, L"M 또는 ESC 닫기", 0.62f, 0.76f, 0.82f, 15);
 			g_TacticalMap.Draw(*g_Renderer,
 			                   g_FontRenderer,
 			                   g_WindowWidth,
 			                   g_WindowHeight,
 			                   left + 16.f,
-			                   top + 67.f,
+			                   top + 64.f,
 			                   width - 32.f,
-			                   height - 159.f,
+			                   height - 154.f,
 			                   g_MapFocus,
 			                   g_MapZoom,
 			                   mapMarkers,
 			                   true);
-			UiText(left + 23.f,
-			       top + height - 75.f,
+			UiText(left + 22.f,
+			       top + height - 74.f,
 			       L"추적 중  " + targetName + L"  /  " + std::to_wstring(static_cast<int>(ceilf(distance))) +
 			           L"m",
-			       0.10f,
-			       0.39f,
-			       0.43f,
-			       18,
+			       0.98f,
+			       0.78f,
+			       0.34f,
+			       17,
 			       true);
-			UiText(left + 23.f,
-			       top + height - 39.f,
+			UiText(left + 22.f,
+			       top + height - 38.f,
 			       L"휠 확대·축소   마우스 끌기 이동   T 보스 추적   [지도 열림: 시간 정지]",
-			       0.34f,
-			       0.43f,
-			       0.43f,
-			       15);
-			UiText(left + width - 425.f,
-			       top + height - 73.f,
+			       0.62f,
+			       0.76f,
+			       0.82f,
+			       14);
+			UiText(left + width - 410.f,
+			       top + height - 72.f,
 			       L"청록 거점   파랑 호수   빨강 수호기   노랑 목표",
-			       0.34f,
-			       0.43f,
-			       0.43f,
+			       0.62f,
+			       0.76f,
+			       0.82f,
 			       14);
 		}
 	}
@@ -4446,6 +4618,15 @@ namespace
 		g_DodgeCooldown = std::max(0.f, g_DodgeCooldown - deltaTime);
 		g_PlayerInvulnerabilityTimer = std::max(0.f, g_PlayerInvulnerabilityTimer - deltaTime);
 		g_PlayerHitFlash = std::max(0.f, g_PlayerHitFlash - deltaTime * 2.6f);
+		if (g_PlayerDisplayHealth > g_PlayerStats.health)
+		{
+			g_PlayerDisplayHealth =
+			    std::max(g_PlayerStats.health, g_PlayerDisplayHealth - g_PlayerStats.maxHealth * 0.42f * deltaTime);
+		}
+		else
+		{
+			g_PlayerDisplayHealth = g_PlayerStats.health;
+		}
 
 		if (g_DodgeRequested)
 		{
