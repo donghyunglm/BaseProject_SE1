@@ -308,6 +308,7 @@ namespace
 	bool g_LakeSmokeTest = false;
 	bool g_SmallSmokeTest = false;
 	bool g_MapSmokeTest = false;
+	bool g_InventorySmokeTest = false;
 	int g_ResourceSmokeFrames = 0;
 	Actor* g_WildernessRoot = NULL;
 	Actor* g_ProjectileRoot = NULL;
@@ -879,6 +880,16 @@ namespace
 		g_Overcharge = std::min(100.f, g_Overcharge + overchargeGain);
 	}
 
+	bool g_InventoryOpen = false;
+	int g_SelectedItem = 0;
+	int g_Inventory[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
+	int g_UpgradeLevels[4] = {0, 0, 0, 0}; // 0:weapon, 1:armor, 2:cooler, 3:thruster
+	float g_OverdriveTimer = 0.f;
+	std::vector<LootToast> g_LootToasts;
+	UiRect g_ItemRowRects[ITEM_COUNT]{};
+	UiRect g_RecipeRowRects[6]{};
+	UiRect g_UseItemBtnRect{};
+
 	void PushLootToast(const std::wstring& title,
 	                   const std::wstring& usage,
 	                   int iconCell,
@@ -991,15 +1002,6 @@ namespace
 
 	Expedition g_Trip;
 	bool g_Journal = false, g_Title = true, g_HasSave = false;
-	bool g_InventoryOpen = false;
-	int g_SelectedItem = 0;
-	int g_Inventory[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
-	int g_UpgradeLevels[4] = {0, 0, 0, 0}; // 0:weapon, 1:armor, 2:cooler, 3:thruster
-	float g_OverdriveTimer = 0.f;
-	std::vector<LootToast> g_LootToasts;
-	UiRect g_ItemRowRects[ITEM_COUNT]{};
-	UiRect g_RecipeRowRects[6]{};
-	UiRect g_UseItemBtnRect{};
 	int g_Choice = 0;
 	bool g_VerifySave = false;
 	unsigned int g_SitesVisited = 0;
@@ -3769,6 +3771,7 @@ namespace
 			                          : (beacon.label + L" (" + std::to_wstring(beacon.killsProgress) + L"/" +
 			                             std::to_wstring(beacon.killsRequired) + L")");
 			float tw = g_FontRenderer.Measure(status, 13);
+			g_Renderer->DrawSolidRect(screen.x, screen.z + 93.f, tw + 14.f, 20.f, 0.04f, 0.07f, 0.10f, 0.84f);
 			DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - tw * 0.5f),
 			         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 86.f),
 			         status,
@@ -4689,7 +4692,7 @@ namespace
 			marker.position = town.center;
 			bool reclaimed = (i < 5) ? g_TownReclaimed[i] : true;
 			marker.label = Utf8ToWide(town.name) + (reclaimed ? L"" : L" [미개척]");
-			marker.kind = reclaimed ? 0 : 2;
+			marker.kind = reclaimed ? 0 : 5;
 			mapMarkers.push_back(marker);
 		}
 		MapMarker lakeMarker;
@@ -5070,7 +5073,8 @@ namespace
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
 				glReadPixels(0, 0, g_WindowWidth, g_WindowHeight, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
 				const char* snapshot =
-				    g_MapSmokeTest ? "../output/integration/map.ppm"
+				    g_InventorySmokeTest ? "../output/integration/inventory.ppm"
+				    : g_MapSmokeTest     ? "../output/integration/map.ppm"
 				    : g_LakeSmokeTest
 				        ? "../output/integration/lake.ppm"
 				        : (g_SmallSmokeTest ? "../output/integration/small.ppm"
@@ -8579,12 +8583,30 @@ namespace
 		g_Enemies[1] = savedEnemy;
 		SetActorPosition(g_EnemyActors[1], savedPosition);
 		g_PlayerStats.health = savedHealth;
+		// Verify inventory add, crafting/upgrade and quick-use consumable loop
+		int savedInv[ITEM_COUNT];
+		int savedUpg[4];
+		std::copy_n(g_Inventory, ITEM_COUNT, savedInv);
+		std::copy_n(g_UpgradeLevels, 4, savedUpg);
+		float savedAtk = g_PlayerStats.attackPower;
+		AddItem(ITEM_ALLOY_SCRAP, 5, false);
+		AddItem(ITEM_ENERGY_CELL, 3, false);
+		bool craftOk = TryCraftRecipe(0) && TryCraftRecipe(2) && (g_PlayerStats.attackPower > savedAtk);
+		g_PlayerStats.health = g_PlayerStats.maxHealth * 0.4f;
+		bool useOk = UseConsumable(ITEM_NANO_MEDKIT) && (g_PlayerStats.health > g_PlayerStats.maxHealth * 0.9f);
+		bool inventoryCrafting = craftOk && useOk;
+		std::copy_n(savedInv, ITEM_COUNT, g_Inventory);
+		std::copy_n(savedUpg, 4, g_UpgradeLevels);
+		g_PlayerStats.attackPower = savedAtk;
+		g_PlayerStats.health = g_PlayerStats.maxHealth;
+		g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+
 		bool font = g_FontRenderer.Measure(L"한글ABC", 18) > g_FontRenderer.Measure(L"ABC", 18);
 		std::cout << "[smoke] death=" << died << " respawn=" << respawned
 		          << " projectile_hit=" << projectileHit << " tutorial_chain=" << quest
 		          << " quest_navigation=" << navigation << " live_boss_tracking=" << tracking
-		          << " active_skills=" << skills << " map_controls=" << controls << " korean_font=" << font
-		          << std::endl;
+		          << " active_skills=" << skills << " map_controls=" << controls
+		          << " inventory_crafting=" << inventoryCrafting << " korean_font=" << font << std::endl;
 		g_Quest = QUEST_MEET_ARCHIVIST;
 		g_CoreCount = 0;
 		for (int core = 0; core < 3; ++core)
@@ -8604,14 +8626,18 @@ namespace
 		g_Scorches.clear();
 		g_ShellCasings.clear();
 		g_MagneticOrbs.clear();
+		g_LootToasts.clear();
 		g_ComboHits = 0;
 		g_ComboTimer = 0.f;
 		g_Overcharge = 0.f;
+		g_OverdriveTimer = 0.f;
 		g_ShotComboCount = 0;
+		const int defaultInv[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
+		std::copy_n(defaultInv, ITEM_COUNT, g_Inventory);
 		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
 		return died && respawned && projectileHit && quest && navigation && tracking && controls && font &&
-		       skills;
+		       skills && inventoryCrafting;
 	}
 
 	void Reshape(int width, int height)
@@ -8686,6 +8712,11 @@ int main(int argc, char** argv)
 		{
 			g_ResourceSmokeTest = true;
 			g_WildlifeSmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-inventory")
+		{
+			g_ResourceSmokeTest = true;
+			g_InventorySmokeTest = true;
 		}
 	}
 	glutInit(&argc, argv);
@@ -8771,6 +8802,10 @@ int main(int argc, char** argv)
 	if (g_MapSmokeTest)
 	{
 		g_ShowWorldMap = true;
+	}
+	if (g_InventorySmokeTest)
+	{
+		g_InventoryOpen = true;
 	}
 	if (g_SmallSmokeTest)
 	{

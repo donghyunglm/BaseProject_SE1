@@ -213,6 +213,12 @@ void TacticalMap::Draw(Renderer& renderer,
 			green = 0.35f;
 			blue = 0.27f;
 		}
+		if (marker.kind == 5)
+		{
+			red = 0.98f;
+			green = 0.46f;
+			blue = 0.28f;
+		}
 		if (marker.kind == 3 || marker.kind == 4)
 		{
 			red = 1.f;
@@ -233,6 +239,11 @@ void TacticalMap::Draw(Renderer& renderer,
 			renderer.DrawSprite(1, 0, sx, sy, labels ? 48.f : 26.f, labels ? 48.f : 26.f);
 			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, 1.f);
 		}
+		else if (marker.kind == 5)
+		{
+			renderer.DrawSprite(1, 0, sx, sy, labels ? 40.f : 22.f, labels ? 40.f : 22.f, false, 0.55f);
+			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, 1.f);
+		}
 		else if (marker.kind == 3)
 		{
 			renderer.DrawSolidTriangle(
@@ -242,7 +253,7 @@ void TacticalMap::Draw(Renderer& renderer,
 		{
 			renderer.DrawEllipse(sx, sy, 4.f, 4.f, red, green, blue, 1.f, 16);
 		}
-		if (marker.kind == 0 || (labels && zoom >= 2.f && marker.kind != 4))
+		if (marker.kind == 0 || marker.kind == 5 || (labels && zoom >= 2.f && marker.kind != 4))
 		{
 			int size = labels ? 17 : 13;
 			float textWidth = font.Measure(marker.label, size, true);
