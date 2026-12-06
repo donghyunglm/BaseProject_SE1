@@ -87,6 +87,106 @@ namespace
 		CORE_ABILITY_COUNT
 	};
 
+	enum ItemId
+	{
+		ITEM_ALLOY_SCRAP = 0,
+		ITEM_ENERGY_CELL = 1,
+		ITEM_BULWARK_PLATE = 2,
+		ITEM_OVERCHARGE_CAP = 3,
+		ITEM_NANO_MEDKIT = 4,
+		ITEM_OVERDRIVE_AMP = 5,
+		ITEM_COUNT
+	};
+
+	struct ItemMeta
+	{
+		const wchar_t* name;
+		const wchar_t* category;
+		const wchar_t* description;
+		const wchar_t* usage;
+		int iconCell;
+		float red;
+		float green;
+		float blue;
+		bool consumable;
+	};
+
+	const ItemMeta ITEM_CATALOG[ITEM_COUNT] = {
+	    {L"합금 파편",
+	     L"기본 재료",
+	     L"전쟁 병기의 장갑에서 회수한 고강도 합금 조각입니다.",
+	     L"사용처: [I] 인벤토리에서 무기·장갑·부스터 강화 및 나노킷 제작",
+	     0,
+	     0.74f,
+	     0.86f,
+	     0.92f,
+	     false},
+	    {L"전술 에너지 셀",
+	     L"희귀 재료",
+	     L"포격 드론과 정예 병기에서 추출한 고밀도 전지입니다.",
+	     L"사용처: [I] 인벤토리에서 무기·냉각기 개조 및 앰플·나노킷 제작",
+	     2,
+	     0.32f,
+	     0.90f,
+	     1.f,
+	     false},
+	    {L"방벽 합금판",
+	     L"희귀 재료",
+	     L"방벽 기체의 전면 실드를 구성하던 내충격 금속판입니다.",
+	     L"사용처: [I] 인벤토리에서 외골격 장갑 및 추력 부스터 개조",
+	     3,
+	     0.42f,
+	     0.96f,
+	     0.64f,
+	     false},
+	    {L"과충전 축전기",
+	     L"고급 재료",
+	     L"정예 개체와 보스의 출력 회로에서 얻은 희귀 증폭 부품입니다.",
+	     L"사용처: [I] 인벤토리에서 코어 냉각기 개조 및 과충전 앰플 제작",
+	     4,
+	     1.f,
+	     0.66f,
+	     0.22f,
+	     false},
+	    {L"의료 나노킷",
+	     L"소비 아이템",
+	     L"손상된 생체 병기 조직을 즉시 봉합하는 응급 회복 키트입니다.",
+	     L"사용처: 전투 중 [H] 키 또는 [I] 인벤토리에서 즉시 체력 60% 회복",
+	     3,
+	     0.36f,
+	     0.98f,
+	     0.54f,
+	     true},
+	    {L"전술 과충전 앰플",
+	     L"소비 아이템",
+	     L"코어 출력을 임계치까지 끌어올리는 일회용 전술 증폭제입니다.",
+	     L"사용처: 전투 중 [G] 키로 12초간 무한 과충전 + 공격력 35% 증가",
+	     1,
+	     1.f,
+	     0.76f,
+	     0.26f,
+	     true}};
+
+	struct LootToast
+	{
+		std::wstring title;
+		std::wstring usage;
+		int iconCell = 0;
+		float red = 0.34f;
+		float green = 0.90f;
+		float blue = 0.98f;
+		float life = 4.6f;
+		float maxLife = 4.6f;
+	};
+
+	struct UiRect
+	{
+		float left = 0.f;
+		float top = 0.f;
+		float width = 0.f;
+		float height = 0.f;
+	};
+
 	struct Enemy
 	{
 		float pushTime = 0.f;
@@ -779,6 +879,52 @@ namespace
 		g_Overcharge = std::min(100.f, g_Overcharge + overchargeGain);
 	}
 
+	void PushLootToast(const std::wstring& title,
+	                   const std::wstring& usage,
+	                   int iconCell,
+	                   float red,
+	                   float green,
+	                   float blue)
+	{
+		if (g_LootToasts.size() >= 3)
+		{
+			g_LootToasts.erase(g_LootToasts.begin());
+		}
+		g_LootToasts.push_back({title, usage, iconCell, red, green, blue, 4.8f, 4.8f});
+	}
+
+	void AddItem(ItemId id, int amount, bool showToast = true)
+	{
+		if (id < 0 || id >= ITEM_COUNT || amount <= 0)
+		{
+			return;
+		}
+		g_Inventory[id] += amount;
+		if (showToast)
+		{
+			const ItemMeta& meta = ITEM_CATALOG[id];
+			std::wstring title =
+			    std::wstring(L"[획득] ") + meta.name + L" ×" + std::to_wstring(amount) + L"  (" + meta.category + L")";
+			PushLootToast(title, meta.usage, meta.iconCell, meta.red, meta.green, meta.blue);
+		}
+	}
+
+	bool PointInRect(float px, float py, const UiRect& r)
+	{
+		return r.width > 0.f && r.height > 0.f && px >= r.left && px <= r.left + r.width && py >= r.top &&
+		       py <= r.top + r.height;
+	}
+
+	float GetSkillCooldownScale()
+	{
+		return std::max(0.55f, 1.f - static_cast<float>(g_UpgradeLevels[2]) * 0.10f);
+	}
+
+	float GetDodgeCooldownMax()
+	{
+		return std::max(0.45f, DODGE_COOLDOWN - static_cast<float>(g_UpgradeLevels[3]) * 0.08f);
+	}
+
 	void SpawnMagneticOrbs(Vec2 origin, int count, int expPerOrb, float red, float green, float blue)
 	{
 		for (int i = 0; i < count; ++i)
@@ -845,6 +991,15 @@ namespace
 
 	Expedition g_Trip;
 	bool g_Journal = false, g_Title = true, g_HasSave = false;
+	bool g_InventoryOpen = false;
+	int g_SelectedItem = 0;
+	int g_Inventory[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
+	int g_UpgradeLevels[4] = {0, 0, 0, 0}; // 0:weapon, 1:armor, 2:cooler, 3:thruster
+	float g_OverdriveTimer = 0.f;
+	std::vector<LootToast> g_LootToasts;
+	UiRect g_ItemRowRects[ITEM_COUNT]{};
+	UiRect g_RecipeRowRects[6]{};
+	UiRect g_UseItemBtnRect{};
 	int g_Choice = 0;
 	bool g_VerifySave = false;
 	unsigned int g_SitesVisited = 0;
@@ -3773,7 +3928,7 @@ namespace
 
 	void DrawCrosshair()
 	{
-		if (!g_MouseAimActive || g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
+		if (!g_MouseAimActive || g_Title || g_Journal || g_Talk.open || g_ShowWorldMap || g_InventoryOpen)
 		{
 			return;
 		}
@@ -3922,6 +4077,313 @@ namespace
 		if (!line.empty())
 		{
 			UiText(left, top, line, red, green, blue, size);
+		}
+	}
+
+	struct RecipeSpec
+	{
+		const wchar_t* title;
+		const wchar_t* effect;
+		ItemId matA;
+		int countA;
+		ItemId matB;
+		int countB;
+		int currentLevel;
+		int maxLevel;
+		int iconCell;
+	};
+
+	RecipeSpec GetRecipeSpec(int index)
+	{
+		switch (index)
+		{
+		case 0:
+			return {L"의료 나노킷 제작", L"즉시 체력 60% 회복 ([H])", ITEM_ALLOY_SCRAP, 2, ITEM_ENERGY_CELL, 1, g_Inventory[ITEM_NANO_MEDKIT], 99, 3};
+		case 1:
+			return {L"과충전 앰플 제작", L"12초 무한 과충전 + 공+35% ([G])", ITEM_ENERGY_CELL, 2, ITEM_OVERCHARGE_CAP, 1, g_Inventory[ITEM_OVERDRIVE_AMP], 99, 1};
+		case 2:
+			return {L"무기 출력 강화", L"영구 공격력 +4", ITEM_ALLOY_SCRAP, 3 + g_UpgradeLevels[0] * 2, ITEM_ENERGY_CELL, 1 + g_UpgradeLevels[0], g_UpgradeLevels[0], 6, 1};
+		case 3:
+			return {L"외골격 장갑 강화", L"영구 최대 HP +25 · 방어 +2", ITEM_ALLOY_SCRAP, 3 + g_UpgradeLevels[1] * 2, ITEM_BULWARK_PLATE, 1 + g_UpgradeLevels[1], g_UpgradeLevels[1], 6, 3};
+		case 4:
+			return {L"코어 냉각기 개조", L"모든 스킬 쿨타임 -10%", ITEM_ENERGY_CELL, 2 + g_UpgradeLevels[2] * 2, ITEM_OVERCHARGE_CAP, 1 + g_UpgradeLevels[2] / 2, g_UpgradeLevels[2], 4, 2};
+		default:
+			return {L"추력 부스터 개조", L"이동 속도 +0.35 · 대시 쿨 감소", ITEM_ALLOY_SCRAP, 3 + g_UpgradeLevels[3] * 2, ITEM_BULWARK_PLATE, 1 + g_UpgradeLevels[3], g_UpgradeLevels[3], 4, 4};
+		}
+	}
+
+	bool UseConsumable(ItemId id)
+	{
+		if (id == ITEM_NANO_MEDKIT)
+		{
+			if (g_Inventory[ITEM_NANO_MEDKIT] <= 0)
+			{
+				SetMessage(L"의료 나노킷이 없습니다. [I] 인벤토리에서 합금 파편+에너지 셀로 제작하세요.", 3.f);
+				return false;
+			}
+			if (g_PlayerStats.health >= g_PlayerStats.maxHealth - 0.5f)
+			{
+				SetMessage(L"체력이 이미 가득 차 있습니다.", 2.f);
+				return false;
+			}
+			--g_Inventory[ITEM_NANO_MEDKIT];
+			float heal = g_PlayerStats.maxHealth * 0.60f;
+			g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + heal);
+			g_PlayerDisplayHealth = g_PlayerStats.health;
+			if (g_PlayerActor != NULL)
+			{
+				Vec2 pos = GetActorPosition(g_PlayerActor);
+				SpawnBurst(pos, 22.f, 16, 5.2f, 4.6f, 0.40f, 0.34f, 0.98f, 0.54f, true);
+				SpawnFloatingText(pos, 96.f, L"+" + std::to_wstring(static_cast<int>(ceilf(heal))) + L" HP", FCT_HEAL);
+			}
+			CombatSound(L"Assets/Audio/skill.wav");
+			SetMessage(L"의료 나노킷 사용! 체력을 60% 회복했습니다.", 2.5f);
+			return true;
+		}
+		if (id == ITEM_OVERDRIVE_AMP)
+		{
+			if (g_Inventory[ITEM_OVERDRIVE_AMP] <= 0)
+			{
+				SetMessage(L"과충전 앰플이 없습니다. [I] 인벤토리에서 에너지 셀+축전기로 제작하세요.", 3.f);
+				return false;
+			}
+			--g_Inventory[ITEM_OVERDRIVE_AMP];
+			g_OverdriveTimer = 12.f;
+			g_Overcharge = 100.f;
+			if (g_PlayerActor != NULL)
+			{
+				Vec2 pos = GetActorPosition(g_PlayerActor);
+				SpawnBurst(pos, 24.f, 22, 7.2f, 5.8f, 0.48f, 1.f, 0.72f, 0.22f, true);
+				SpawnFloatingText(pos, 106.f, L"과충전 폭주 12초!", FCT_STATUS);
+			}
+			AddCameraShake(0.18f, 0.16f);
+			CombatSound(L"Assets/Audio/breach.wav");
+			SetMessage(L"전술 과충전 앰플 주입! 12초간 무한 과충전과 공격력 +35%가 유지됩니다.", 3.5f);
+			return true;
+		}
+		return false;
+	}
+
+	bool TryCraftRecipe(int index)
+	{
+		if (index < 0 || index >= 6)
+		{
+			return false;
+		}
+		RecipeSpec spec = GetRecipeSpec(index);
+		if (index >= 2 && spec.currentLevel >= spec.maxLevel)
+		{
+			SetMessage(std::wstring(spec.title) + L" · 이미 최대 강화 단계입니다.", 2.5f);
+			return false;
+		}
+		if (g_Inventory[spec.matA] < spec.countA || g_Inventory[spec.matB] < spec.countB)
+		{
+			SetMessage(L"재료가 부족합니다. 필드 병기·정예·비컨에서 재료를 수집하세요.", 2.5f);
+			return false;
+		}
+		g_Inventory[spec.matA] -= spec.countA;
+		g_Inventory[spec.matB] -= spec.countB;
+		if (index == 0)
+		{
+			AddItem(ITEM_NANO_MEDKIT, 1, false);
+			SetMessage(L"의료 나노킷 1개를 제작했습니다! 전투 중 [H]로 즉시 회복하세요.", 3.f);
+		}
+		else if (index == 1)
+		{
+			AddItem(ITEM_OVERDRIVE_AMP, 1, false);
+			SetMessage(L"전술 과충전 앰플 1개를 제작했습니다! 전투 중 [G]로 사용하세요.", 3.f);
+		}
+		else if (index == 2)
+		{
+			++g_UpgradeLevels[0];
+			g_PlayerStats.attackPower += 4.f;
+			SetMessage(L"무기 출력 강화 완료! 공격력이 " +
+			               std::to_wstring(static_cast<int>(g_PlayerStats.attackPower)) + L"으로 상승했습니다.",
+			           3.5f);
+		}
+		else if (index == 3)
+		{
+			++g_UpgradeLevels[1];
+			g_PlayerStats.maxHealth += 25.f;
+			g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + 25.f);
+			g_PlayerDisplayHealth = g_PlayerStats.health;
+			g_PlayerStats.defense += 2.f;
+			SetMessage(L"외골격 장갑 강화 완료! 최대 HP +25, 방어력 +2 상승했습니다.", 3.5f);
+		}
+		else if (index == 4)
+		{
+			++g_UpgradeLevels[2];
+			SetMessage(L"코어 냉각기 개조 완료! 모든 스킬 쿨타임이 영구 감소했습니다.", 3.5f);
+		}
+		else if (index == 5)
+		{
+			++g_UpgradeLevels[3];
+			g_PlayerStats.moveSpeed += 0.35f;
+			SetMessage(L"추력 부스터 개조 완료! 이동 속도와 대시 회전율이 향상되었습니다.", 3.5f);
+		}
+		if (g_PlayerActor != NULL)
+		{
+			Vec2 pos = GetActorPosition(g_PlayerActor);
+			SpawnBurst(pos, 22.f, 18, 6.f, 5.f, 0.40f, 0.98f, 0.76f, 0.28f, true);
+		}
+		CombatSound(L"Assets/Audio/skill.wav");
+		return true;
+	}
+
+	void DrawLootToasts()
+	{
+		if (g_LootToasts.empty())
+		{
+			return;
+		}
+		float cardW = std::min(372.f, g_WindowWidth * 0.34f);
+		float left = static_cast<float>(g_WindowWidth) - cardW - 18.f;
+		float startTop = (g_ComboHits >= 2 || g_Overcharge >= 12.f) ? 294.f : 214.f;
+		for (size_t i = 0; i < g_LootToasts.size(); ++i)
+		{
+			const LootToast& t = g_LootToasts[i];
+			float top = startTop + static_cast<float>(i) * 66.f;
+			UiPanel(left, top, cardW, 58.f, t.red, t.green, t.blue);
+			g_Renderer->DrawSprite(3,
+			                       t.iconCell,
+			                       left + 26.f - g_WindowWidth * 0.5f,
+			                       g_WindowHeight * 0.5f - top - 32.f,
+			                       32.f,
+			                       32.f);
+			UiText(left + 48.f, top + 8.f, t.title, t.red, t.green, t.blue, 14, true);
+			UiWrappedText(left + 48.f, top + 29.f, cardW - 58.f, t.usage, 0.80f, 0.88f, 0.92f, 12);
+		}
+	}
+
+	void DrawInventoryPanel()
+	{
+		g_Renderer->DrawSolidRect(0.f,
+		                          0.f,
+		                          static_cast<float>(g_WindowWidth),
+		                          static_cast<float>(g_WindowHeight),
+		                          0.01f,
+		                          0.02f,
+		                          0.035f,
+		                          0.82f);
+		float width = std::min(960.f, static_cast<float>(g_WindowWidth) - 36.f);
+		float height = std::min(600.f, static_cast<float>(g_WindowHeight) - 44.f);
+		float left = (g_WindowWidth - width) * 0.5f;
+		float top = (g_WindowHeight - height) * 0.5f;
+		UiPanel(left, top, width, height, 0.28f, 0.88f, 0.94f);
+		UiText(left + 22.f, top + 16.f, L"전술 인벤토리 · 현장 제작 및 강화", 0.36f, 0.90f, 0.96f, 22, true);
+		int reclaimedCount = 0;
+		for (int t = 0; t < 5; ++t)
+		{
+			reclaimedCount += g_TownReclaimed[t] ? 1 : 0;
+		}
+		std::wstring statSummary = L"공격 " + std::to_wstring(static_cast<int>(g_PlayerStats.attackPower)) +
+		                           L"  ·  방어 " + std::to_wstring(static_cast<int>(g_PlayerStats.defense)) +
+		                           L"  ·  개척 거점 " + std::to_wstring(reclaimedCount) + L"/5   [I / Esc 닫기]";
+		float sumW = g_FontRenderer.Measure(statSummary, 14);
+		UiText(left + width - sumW - 20.f, top + 22.f, statSummary, 0.72f, 0.84f, 0.90f, 14);
+
+		float colGap = 18.f;
+		float leftColW = (width - 44.f - colGap) * 0.45f;
+		float rightColW = (width - 44.f - colGap) * 0.55f;
+		float leftColX = left + 22.f;
+		float rightColX = leftColX + leftColW + colGap;
+		float bodyTop = top + 60.f;
+
+		// Left column: Owned items list (clickable)
+		UiText(leftColX, bodyTop, L"보유 아이템 (클릭 또는 W/S 선택)", 0.96f, 0.80f, 0.36f, 15, true);
+		for (int i = 0; i < ITEM_COUNT; ++i)
+		{
+			const ItemMeta& meta = ITEM_CATALOG[i];
+			float rowY = bodyTop + 26.f + static_cast<float>(i) * 48.f;
+			g_ItemRowRects[i] = {leftColX, rowY, leftColW, 42.f};
+			bool selected = (g_SelectedItem == i);
+			UiPanel(leftColX,
+			        rowY,
+			        leftColW,
+			        42.f,
+			        selected ? 0.98f : meta.red * 0.6f,
+			        selected ? 0.74f : meta.green * 0.6f,
+			        selected ? 0.24f : meta.blue * 0.6f);
+			g_Renderer->DrawSprite(3,
+			                       meta.iconCell,
+			                       leftColX + 22.f - g_WindowWidth * 0.5f,
+			                       g_WindowHeight * 0.5f - rowY - 23.f,
+			                       28.f,
+			                       28.f);
+			UiText(leftColX + 42.f, rowY + 6.f, meta.name, meta.red, meta.green, meta.blue, 15, selected);
+			UiText(leftColX + 42.f, rowY + 23.f, meta.category, 0.60f, 0.72f, 0.78f, 12);
+			std::wstring qty = L"×" + std::to_wstring(g_Inventory[i]);
+			float qw = g_FontRenderer.Measure(qty, 16, true);
+			UiText(leftColX + leftColW - qw - 12.f, rowY + 11.f, qty, 0.95f, 0.97f, 0.99f, 16, true);
+		}
+
+		// Left bottom: Selected item detail & usage card
+		const ItemMeta& sel = ITEM_CATALOG[std::max(0, std::min(ITEM_COUNT - 1, g_SelectedItem))];
+		float detailTop = bodyTop + 26.f + ITEM_COUNT * 48.f + 10.f;
+		float detailH = std::max(130.f, top + height - detailTop - 18.f);
+		UiPanel(leftColX, detailTop, leftColW, detailH, sel.red, sel.green, sel.blue);
+		UiText(leftColX + 14.f, detailTop + 10.f, std::wstring(sel.name) + L"  ·  " + sel.category, sel.red, sel.green, sel.blue, 16, true);
+		UiWrappedText(leftColX + 14.f, detailTop + 36.f, leftColW - 28.f, sel.description, 0.88f, 0.93f, 0.96f, 14);
+		UiWrappedText(leftColX + 14.f, detailTop + 76.f, leftColW - 28.f, sel.usage, 0.98f, 0.82f, 0.42f, 13);
+		g_UseItemBtnRect = {};
+		if (sel.consumable && g_Inventory[g_SelectedItem] > 0)
+		{
+			float btnW = 148.f;
+			float btnH = 28.f;
+			float btnX = leftColX + leftColW - btnW - 12.f;
+			float btnY = detailTop + detailH - btnH - 10.f;
+			g_UseItemBtnRect = {btnX, btnY, btnW, btnH};
+			UiPanel(btnX, btnY, btnW, btnH, 0.36f, 0.98f, 0.56f);
+			UiText(btnX + 16.f, btnY + 6.f, L"[E / 클릭] 즉시 사용", 0.38f, 0.98f, 0.58f, 13, true);
+		}
+
+		// Right column: 6 Crafting & Upgrade Recipes (clickable or keys 1..6)
+		UiText(rightColX, bodyTop, L"현장 제작 · 장비 강화 (클릭 또는 [1~6] 키)", 0.38f, 0.92f, 0.98f, 15, true);
+		for (int r = 0; r < 6; ++r)
+		{
+			RecipeSpec spec = GetRecipeSpec(r);
+			float rowY = bodyTop + 26.f + static_cast<float>(r) * 78.f;
+			g_RecipeRowRects[r] = {rightColX, rowY, rightColW, 70.f};
+			bool maxed = (r >= 2 && spec.currentLevel >= spec.maxLevel);
+			bool canAfford = !maxed && g_Inventory[spec.matA] >= spec.countA && g_Inventory[spec.matB] >= spec.countB;
+			UiPanel(rightColX,
+			        rowY,
+			        rightColW,
+			        70.f,
+			        canAfford ? 0.36f : 0.42f,
+			        canAfford ? 0.94f : 0.48f,
+			        canAfford ? 0.62f : 0.54f);
+			std::wstring head = L"[" + std::to_wstring(r + 1) + L"] " + spec.title +
+			                    (r >= 2 ? (L"  (LV." + std::to_wstring(spec.currentLevel) + L"/" +
+			                               std::to_wstring(spec.maxLevel) + L")")
+			                            : (L"  (보유 " + std::to_wstring(spec.currentLevel) + L")"));
+			UiText(rightColX + 14.f, rowY + 8.f, head, canAfford ? 0.95f : 0.74f, canAfford ? 0.98f : 0.80f, 0.99f, 15, true);
+			UiText(rightColX + 14.f, rowY + 28.f, spec.effect, 0.68f, 0.86f, 0.92f, 13);
+			std::wstring cost = std::wstring(ITEM_CATALOG[spec.matA].name) + L" " +
+			                    std::to_wstring(g_Inventory[spec.matA]) + L"/" + std::to_wstring(spec.countA) +
+			                    L"   ·   " + ITEM_CATALOG[spec.matB].name + L" " +
+			                    std::to_wstring(g_Inventory[spec.matB]) + L"/" + std::to_wstring(spec.countB);
+			UiText(rightColX + 14.f,
+			       rowY + 47.f,
+			       maxed ? L"최대 강화 완료" : cost,
+			       maxed ? 0.98f : (canAfford ? 0.42f : 0.96f),
+			       maxed ? 0.82f : (canAfford ? 0.96f : 0.44f),
+			       maxed ? 0.36f : (canAfford ? 0.62f : 0.38f),
+			       12,
+			       canAfford);
+			if (!maxed)
+			{
+				std::wstring tag = canAfford ? L"제작 가능" : L"재료 부족";
+				float tw = g_FontRenderer.Measure(tag, 13, true);
+				UiText(rightColX + rightColW - tw - 14.f,
+				       rowY + 25.f,
+				       tag,
+				       canAfford ? 0.38f : 0.62f,
+				       canAfford ? 0.98f : 0.66f,
+				       canAfford ? 0.58f : 0.70f,
+				       13,
+				       true);
+			}
 		}
 	}
 
@@ -4154,6 +4616,11 @@ namespace
 			}
 			return;
 		}
+		if (g_InventoryOpen)
+		{
+			DrawInventoryPanel();
+			return;
+		}
 		if (g_Talk.open)
 		{
 			DrawConversation();
@@ -4299,7 +4766,8 @@ namespace
 			UiPanel(g_WindowWidth * 0.5f - bossWidth * 0.5f, 18.f, bossWidth, 54.f, 0.93f, 0.30f, 0.25f);
 			UiText(g_WindowWidth * 0.5f - bossWidth * 0.5f + 16.f,
 			       26.f,
-			       L"봉인 수호기 A-03  ·  COMMAND WALKER",
+			       enemy.finalBoss ? L"중앙 감시자 Ω-00  ·  FINAL OVERSEER"
+			                       : L"봉인 수호기 A-03  ·  COMMAND WALKER",
 			       0.98f,
 			       0.56f,
 			       0.48f,
@@ -4336,7 +4804,7 @@ namespace
 		float health = std::max(0.f, std::min(1.f, g_PlayerStats.health / g_PlayerStats.maxHealth));
 		float delayedHealth =
 		    std::max(health, std::min(1.f, g_PlayerDisplayHealth / g_PlayerStats.maxHealth));
-		float dodgeReady = 1.f - std::max(0.f, std::min(1.f, g_DodgeCooldown / DODGE_COOLDOWN));
+		float dodgeReady = 1.f - std::max(0.f, std::min(1.f, g_DodgeCooldown / GetDodgeCooldownMax()));
 		float xp = std::max(
 		    0.f, std::min(1.f, static_cast<float>(g_PlayerStats.experience) / g_PlayerStats.experienceToNextLevel));
 		float barWidth = statusWidth - 28.f;
@@ -4409,11 +4877,12 @@ namespace
 			       active);
 		}
 		float skillX = slotLeft + 4.f * 74.f;
-		float skillMaxCd = g_SelectedCoreAbility == CORE_ABILITY_PIERCE     ? 3.f
-		                   : g_SelectedCoreAbility == CORE_ABILITY_STASIS   ? 5.f
-		                   : g_SelectedCoreAbility == CORE_ABILITY_SIPHON   ? 6.f
-		                   : g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 8.f
-		                                                                    : 4.f;
+		float skillMaxCd = (g_SelectedCoreAbility == CORE_ABILITY_PIERCE     ? 3.f
+		                    : g_SelectedCoreAbility == CORE_ABILITY_STASIS   ? 5.f
+		                    : g_SelectedCoreAbility == CORE_ABILITY_SIPHON   ? 6.f
+		                    : g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 8.f
+		                                                                     : 4.f) *
+		                   GetSkillCooldownScale();
 		float skillRatio =
 		    1.f - std::max(0.f, std::min(1.f, g_SkillCooldown[g_SelectedCoreAbility] / skillMaxCd));
 		bool skillReady = g_SkillCooldown[g_SelectedCoreAbility] <= 0.f;
@@ -4482,15 +4951,25 @@ namespace
 			                          1.f);
 		}
 
-		// Bottom-right: Compact keycaps (only when window has room)
+		// Bottom-right: Quick-use consumables + Inventory/Craft & keycaps
 		if (g_WindowWidth >= 1060)
 		{
-			float keyW = 216.f;
+			float keyW = 248.f;
 			float keyX = static_cast<float>(g_WindowWidth) - keyW - 18.f;
-			UiPanel(keyX, bottom + 24.f, keyW, 60.f, 0.25f, 0.83f, 0.87f);
-			UiText(keyX + 12.f, bottom + 33.f, L"[LMB] 사격  [RMB/V] 베기", 0.88f, 0.93f, 0.95f, 13);
-			UiText(keyX + 12.f, bottom + 55.f, L"[Shift/Q] 대시  [F] 스킬", 0.64f, 0.78f, 0.84f, 13);
+			UiPanel(keyX, bottom, keyW, 84.f, 0.25f, 0.83f, 0.87f);
+			UiText(keyX + 12.f,
+			       bottom + 9.f,
+			       L"[H] 나노킷 ×" + std::to_wstring(g_Inventory[ITEM_NANO_MEDKIT]) + L"   [G] 앰플 ×" +
+			           std::to_wstring(g_Inventory[ITEM_OVERDRIVE_AMP]),
+			       0.38f,
+			       0.96f,
+			       0.62f,
+			       13,
+			       true);
+			UiText(keyX + 12.f, bottom + 34.f, L"[I/Tab] 인벤토리 · 제작/강화", 0.98f, 0.80f, 0.36f, 13, true);
+			UiText(keyX + 12.f, bottom + 58.f, L"[LMB] 사격  [RMB] 베기  [Shift] 대시", 0.64f, 0.78f, 0.84f, 12);
 		}
+		DrawLootToasts();
 
 		// Slim transient toast notification (only when message is active)
 		if (g_MessageTimer > 0.f && !g_Message.empty())
@@ -4676,7 +5155,7 @@ namespace
 
 		g_DodgeDirection = direction;
 		g_DodgeTimer = DODGE_DURATION;
-		g_DodgeCooldown = DODGE_COOLDOWN;
+		g_DodgeCooldown = GetDodgeCooldownMax();
 		g_DashEmpowerTimer = 0.95f;
 		g_PlayerInvulnerabilityTimer = DODGE_INVULNERABILITY;
 		g_DashGhostTimer = 0.f;
@@ -5001,8 +5480,25 @@ namespace
 		if (enemy.peaceful)
 		{
 			DropLoot(enemyPosition, CORE_ABILITY_NONE, false);
-			SetMessage(L"변이 사슴이 회복 재료를 남겼습니다. [E 회수]", 3.f);
+			AddItem(ITEM_NANO_MEDKIT, 1, !g_ResourceSmokeTest);
+			SetMessage(L"변이 사슴에게서 의료 나노킷 재료를 확보했습니다.", 3.f);
 			return;
+		}
+		if (!g_ResourceSmokeTest)
+		{
+			AddItem(ITEM_ALLOY_SCRAP, isBoss ? 5 : (enemy.elite ? 3 : 1), true);
+			if (enemy.archetype == ENEMY_SPITTER)
+			{
+				AddItem(ITEM_ENERGY_CELL, enemy.elite ? 2 : 1, true);
+			}
+			else if (enemy.archetype == ENEMY_BULWARK)
+			{
+				AddItem(ITEM_BULWARK_PLATE, enemy.elite ? 2 : 1, true);
+			}
+			if (enemy.elite || isBoss)
+			{
+				AddItem(ITEM_OVERCHARGE_CAP, isBoss ? 2 : 1, true);
+			}
 		}
 		CoreAbility rewardAbility = GetEnemyCoreAbility(enemy.archetype);
 		bool guaranteedCore =
@@ -5104,7 +5600,8 @@ namespace
 		bool thirdShot = (shotStep == 2);
 		bool dashBoost = g_DashEmpowerTimer > 0.f;
 		bool empowered = thirdShot || dashBoost;
-		float overchargeBonus = 1.f + (g_Overcharge >= 50.f ? 0.18f : 0.f);
+		float overchargeBonus =
+		    1.f + (g_Overcharge >= 50.f ? 0.18f : 0.f) + (g_OverdriveTimer > 0.f ? 0.35f : 0.f);
 		float baseDamage = g_PlayerStats.attackPower * overchargeBonus * (empowered ? 1.42f : 1.f);
 		float coreR = 0.32f;
 		float coreG = 0.90f;
@@ -5687,24 +6184,43 @@ namespace
 				bool newlyUnlocked = !g_UnlockedCoreAbilities[loot.coreAbility];
 				g_UnlockedCoreAbilities[loot.coreAbility] = true;
 				g_SelectedCoreAbility = loot.coreAbility;
+				float cr = 0.34f, cg = 0.90f, cb = 1.f;
+				GetAbilityColor(loot.coreAbility, cr, cg, cb);
 
 				if (newlyUnlocked)
 				{
+					const wchar_t* coreUsage =
+					    loot.coreAbility == CORE_ABILITY_PIERCE
+					        ? L"사용처: [1] 레일건 장착 · [F] 오비탈 레일 초대형 광선"
+					    : loot.coreAbility == CORE_ABILITY_STASIS
+					        ? L"사용처: [2] 크라이오 산탄 장착 · [F] 빙결 돔 & 안테나 복원"
+					    : loot.coreAbility == CORE_ABILITY_SIPHON
+					        ? L"사용처: [3] 플라즈마 연사 장착 · [F] 연쇄 번개 흡수"
+					        : L"사용처: [4] 폭발 유탄 장착 · [F] 슈퍼노바 충격파";
+					PushLootToast(std::wstring(L"[전투 코어 해금] ") + GetCoreAbilityName(loot.coreAbility),
+					              coreUsage,
+					              static_cast<int>(loot.coreAbility),
+					              cr,
+					              cg,
+					              cb);
 					SetMessage(std::wstring(GetCoreAbilityName(loot.coreAbility)) + L" 획득 · F " +
 					               SKILL_NAMES[loot.coreAbility],
 					           6.f);
 				}
 				else
 				{
+					AddItem(ITEM_ENERGY_CELL, 1, !g_ResourceSmokeTest);
 					SetMessage(std::wstring(GetCoreAbilityName(loot.coreAbility)) +
-					               L"의 잔류 에너지를 회수했습니다.",
+					               L" 잔류 에너지를 전술 에너지 셀로 회수했습니다.",
 					           3.f);
 				}
 			}
 			else
 			{
-				g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + 35.f);
-				SetMessage(L"회복제를 획득하여 체력을 회복했습니다.", 3.f);
+				AddItem(ITEM_NANO_MEDKIT, 1, !g_ResourceSmokeTest);
+				g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + 20.f);
+				g_PlayerDisplayHealth = g_PlayerStats.health;
+				SetMessage(L"의료 나노킷을 인벤토리에 보관하고 응급 처치를 했습니다. ([H] 즉시 사용)", 3.f);
 			}
 
 			return;
@@ -5721,6 +6237,12 @@ namespace
 					g_CoreCollected[i] = true;
 					g_QuestCoreActors[i]->SetActive(false);
 					++g_CoreCount;
+					PushLootToast(L"[퀘스트 재료] 잔류 코어 (" + std::to_wstring(g_CoreCount) + L"/3)",
+					              L"사용처: 잿빛 나루터 교환 장치에서 호수 정화기로 등가교환",
+					              0,
+					              0.98f,
+					              0.76f,
+					              0.28f);
 					if (g_CoreCount == 3)
 					{
 						g_Quest = QUEST_EXCHANGE_CORES;
@@ -5875,6 +6397,9 @@ namespace
 				CombatSound(L"Assets/Audio/breach.wav");
 				SpawnFloatingText(gracePos, 126.f, L"거점 개척 완료!", FCT_STATUS);
 				GainExperience(90);
+				AddItem(ITEM_ALLOY_SCRAP, 3, !g_ResourceSmokeTest);
+				AddItem(ITEM_ENERGY_CELL, 2, !g_ResourceSmokeTest);
+				AddItem(ITEM_OVERCHARGE_CAP, 1, !g_ResourceSmokeTest);
 				g_World.RecordEvent("settlement_reclaimed",
 				                    g_World.towns[townIdx].name + "의 전력이 복구되어 거점이 개척되었습니다.",
 				                    {gracePos.x, gracePos.z},
@@ -5976,6 +6501,24 @@ namespace
 				g_Talk.line = g_Trip.bag ? L"이 손잡이… 내 가방이군요. 덕분에 오늘도 편지를 배달할 수 있어요."
 				                         : L"구호등이 보일 때야 살았다는 생각이 들었어요.";
 				g_Trip.thanked = true;
+			}
+			if (closest != 0 && npc.role == "정비사")
+			{
+				g_Talk.line = L"합금 파편과 에너지 셀을 모아 오시면 무기 출력, 외골격 장갑, 코어 냉각기를 바로 "
+				              L"개조해 드립니다.";
+				g_Talk.question = L"제작 · 장비 강화 창 열기 ([1])";
+				g_Choice = 3;
+			}
+			else if (closest != 0 && npc.role == "의료인")
+			{
+				g_PlayerStats.health = g_PlayerStats.maxHealth;
+				g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+				if (g_Inventory[ITEM_NANO_MEDKIT] == 0)
+				{
+					AddItem(ITEM_NANO_MEDKIT, 1, !g_ResourceSmokeTest);
+				}
+				g_Talk.line = L"손상된 장갑과 조직을 응급 봉합했습니다. 체력을 모두 회복해 두었으니 조심히 "
+				              L"다녀오세요.";
 			}
 			g_World.TellNpc(closest, g_Trip.manifest);
 			g_AttackRequested = false;
@@ -6273,7 +6816,7 @@ namespace
 		const float cooldown[] = {4.f, 3.f, 5.f, 6.f, 8.f};
 		effect.remaining = duration[ability];
 		effect.pulse = 0.f;
-		g_SkillCooldown[ability] = cooldown[ability];
+		g_SkillCooldown[ability] = cooldown[ability] * GetSkillCooldownScale();
 		SetActorPosition(effect.actor, origin);
 		effect.actor->SetActive(true);
 		if (ability == CORE_ABILITY_NONE)
@@ -7062,12 +7605,27 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
-		if (g_ShowWorldMap || g_Talk.open || g_Journal || g_Title)
+		if (g_ShowWorldMap || g_Talk.open || g_Journal || g_Title || g_InventoryOpen)
 		{
 			g_LeftMouseDown = false;
 			return;
 		}
 		float realDelta = deltaTime;
+		if (g_OverdriveTimer > 0.f)
+		{
+			g_OverdriveTimer = std::max(0.f, g_OverdriveTimer - realDelta);
+			g_Overcharge = 100.f;
+		}
+		for (size_t i = 0; i < g_LootToasts.size();)
+		{
+			g_LootToasts[i].life -= realDelta;
+			if (g_LootToasts[i].life <= 0.f)
+			{
+				g_LootToasts.erase(g_LootToasts.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			++i;
+		}
 		if (g_HitStopTimer > 0.f)
 		{
 			g_HitStopTimer = std::max(0.f, g_HitStopTimer - realDelta);
@@ -7547,6 +8105,44 @@ namespace
 			}
 			return;
 		}
+		if (!g_Talk.open && !g_ShowWorldMap && !g_Journal &&
+		    (((key == 'i' || key == 9) && !g_KeyDown[key]) || (g_InventoryOpen && key == 27)))
+		{
+			g_InventoryOpen = !g_InventoryOpen;
+			g_LeftMouseDown = false;
+			g_KeyDown[key] = true;
+			return;
+		}
+		if (g_InventoryOpen)
+		{
+			if (!g_KeyDown[key])
+			{
+				if (key == 'w')
+				{
+					g_SelectedItem = (g_SelectedItem + ITEM_COUNT - 1) % ITEM_COUNT;
+				}
+				else if (key == 's')
+				{
+					g_SelectedItem = (g_SelectedItem + 1) % ITEM_COUNT;
+				}
+				else if (key == 'e' && ITEM_CATALOG[g_SelectedItem].consumable)
+				{
+					if (UseConsumable(static_cast<ItemId>(g_SelectedItem)))
+					{
+						SaveJourney();
+					}
+				}
+				else if (key >= '1' && key <= '6')
+				{
+					if (TryCraftRecipe(key - '1'))
+					{
+						SaveJourney();
+					}
+				}
+			}
+			g_KeyDown[key] = true;
+			return;
+		}
 		if (!g_Talk.open && !g_ShowWorldMap && ((key == 'n' && !g_KeyDown[key]) || (g_Journal && key == 27)))
 		{
 			g_Journal = !g_Journal;
@@ -7574,6 +8170,12 @@ namespace
 					g_Talk.question.clear();
 					g_Talk.line = L"한서윤이 명부를 꼭 쥔다. ‘열일곱 번째 이름, 한 번만 더 읽어 주세요.’";
 					SaveJourney();
+				}
+				else if (g_Choice == 3 && key == '1')
+				{
+					g_Choice = 0;
+					g_Talk.open = false;
+					g_InventoryOpen = true;
 				}
 				else if (g_Talk.routing && (key == '1' || key == '2'))
 				{
@@ -7629,6 +8231,14 @@ namespace
 		{
 			g_MeleeRequested = true;
 		}
+		if (key == 'h' && !g_KeyDown[key])
+		{
+			UseConsumable(ITEM_NANO_MEDKIT);
+		}
+		if (key == 'g' && !g_KeyDown[key])
+		{
+			UseConsumable(ITEM_OVERDRIVE_AMP);
+		}
 		if (key >= '1' && key <= '4' && !g_KeyDown[key])
 		{
 			SelectCoreAbility(static_cast<CoreAbility>(CORE_ABILITY_PIERCE + key - '1'));
@@ -7667,6 +8277,43 @@ namespace
 	{
 		g_MouseX = x;
 		g_MouseY = y;
+		if (g_InventoryOpen)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				for (int i = 0; i < ITEM_COUNT; ++i)
+				{
+					if (PointInRect(fx, fy, g_ItemRowRects[i]))
+					{
+						g_SelectedItem = i;
+						return;
+					}
+				}
+				if (PointInRect(fx, fy, g_UseItemBtnRect) && ITEM_CATALOG[g_SelectedItem].consumable)
+				{
+					if (UseConsumable(static_cast<ItemId>(g_SelectedItem)))
+					{
+						SaveJourney();
+					}
+					return;
+				}
+				for (int r = 0; r < 6; ++r)
+				{
+					if (PointInRect(fx, fy, g_RecipeRowRects[r]))
+					{
+						if (TryCraftRecipe(r))
+						{
+							SaveJourney();
+						}
+						return;
+					}
+				}
+			}
+			return;
+		}
 		if (g_ShowWorldMap && button == GLUT_LEFT_BUTTON)
 		{
 			g_MapDragging = state == GLUT_DOWN;
@@ -7696,7 +8343,7 @@ namespace
 
 	void SpecialKeyDown(int key, int, int)
 	{
-		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
+		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap || g_InventoryOpen)
 		{
 			return;
 		}
