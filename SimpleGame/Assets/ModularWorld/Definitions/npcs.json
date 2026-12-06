@@ -90,8 +90,8 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  0,
-                                        "hair_palette":  3,
+                                        "skin_palette":  3,
+                                        "hair_palette":  0,
                                         "cloth_palette":  3
                                     },
                      "rumor_inventory":  [
@@ -124,9 +124,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  1,
-                                        "hair_palette":  0,
-                                        "cloth_palette":  0
+                                        "skin_palette":  0,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  4
                                     },
                      "rumor_inventory":  [
 
@@ -158,9 +158,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  2,
-                                        "hair_palette":  1,
-                                        "cloth_palette":  1
+                                        "skin_palette":  1,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  5
                                     },
                      "rumor_inventory":  [
 
@@ -192,9 +192,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  0,
-                                        "hair_palette":  2,
-                                        "cloth_palette":  2
+                                        "skin_palette":  2,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
                                     },
                      "rumor_inventory":  [
 
@@ -226,9 +226,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  1,
-                                        "hair_palette":  3,
-                                        "cloth_palette":  3
+                                        "skin_palette":  3,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
                                     },
                      "rumor_inventory":  [
 
@@ -260,9 +260,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  2,
-                                        "hair_palette":  0,
-                                        "cloth_palette":  0
+                                        "skin_palette":  0,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
                                     },
                      "rumor_inventory":  [
 
@@ -294,9 +294,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  0,
-                                        "hair_palette":  1,
-                                        "cloth_palette":  1
+                                        "skin_palette":  1,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  3
                                     },
                      "rumor_inventory":  [
 
@@ -328,9 +328,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  1,
-                                        "hair_palette":  2,
-                                        "cloth_palette":  2
+                                        "skin_palette":  2,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  4
                                     },
                      "rumor_inventory":  [
 
@@ -362,9 +362,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  2,
-                                        "hair_palette":  3,
-                                        "cloth_palette":  3
+                                        "skin_palette":  3,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  5
                                     },
                      "rumor_inventory":  [
 
@@ -498,8 +498,8 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  0,
-                                        "hair_palette":  3,
+                                        "skin_palette":  3,
+                                        "hair_palette":  0,
                                         "cloth_palette":  3
                                     },
                      "rumor_inventory":  [
@@ -532,9 +532,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  1,
-                                        "hair_palette":  0,
-                                        "cloth_palette":  0
+                                        "skin_palette":  0,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  4
                                     },
                      "rumor_inventory":  [
 
@@ -566,9 +566,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  2,
-                                        "hair_palette":  1,
-                                        "cloth_palette":  1
+                                        "skin_palette":  1,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  5
                                     },
                      "rumor_inventory":  [
 
@@ -600,9 +600,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  0,
-                                        "hair_palette":  2,
-                                        "cloth_palette":  2
+                                        "skin_palette":  2,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
                                     },
                      "rumor_inventory":  [
 
@@ -634,9 +634,9 @@
                      "appearance":  {
                                         "profile":  "civilian",
                                         "height_scale":  0.98,
-                                        "skin_palette":  1,
-                                        "hair_palette":  3,
-                                        "cloth_palette":  3
+                                        "skin_palette":  3,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
                                     },
                      "rumor_inventory":  [
 
@@ -668,9 +668,9 @@
                      "appearance":  {
                                         "profile":  "guard",
                                         "height_scale":  0.98,
-                                        "skin_palette":  2,
-                                        "hair_palette":  0,
-                                        "cloth_palette":  0
+                                        "skin_palette":  0,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
                                     },
                      "rumor_inventory":  [
 

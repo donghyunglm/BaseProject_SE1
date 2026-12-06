@@ -79,8 +79,13 @@ struct JourneySnapshot
 	Signal signal = Signal::Silent;
 	CoreAbility ability = CORE_ABILITY_NONE;
 	Expedition trip{};
-	int cores = 0, combat = 0;
-	bool boss = false, collected[3]{}, unlocked[CORE_ABILITY_COUNT]{};
+	int cores = 0, combat = 0, respawnTown = 0;
+	bool boss = false, finalBoss = false, sanctumEnding = false, collected[3]{}, unlocked[CORE_ABILITY_COUNT]{};
+	bool reclaimed[5]{true, false, false, false, false};
+	int inventory[ITEM_COUNT]{};
+	int upgrades[4]{};
+	bool beaconPurified[5]{};
+	int beaconKills[5]{};
 	float cooldown[CORE_ABILITY_COUNT]{};
 	WorldSimulation world;
 	std::vector<Enemy> enemies;
@@ -135,6 +140,23 @@ struct JourneySnapshot
 		for (auto& v : cooldown)
 		{
 			ar.field(v);
+		}
+		Fields(ar, respawnTown, finalBoss, sanctumEnding);
+		for (auto& v : reclaimed)
+		{
+			ar.field(v);
+		}
+		for (auto& v : inventory)
+		{
+			ar.field(v);
+		}
+		for (auto& v : upgrades)
+		{
+			ar.field(v);
+		}
+		for (int b = 0; b < 5; ++b)
+		{
+			Fields(ar, beaconPurified[b], beaconKills[b]);
 		}
 		size_t count = world.events.size();
 		ar.field(count);
@@ -255,7 +277,7 @@ void SaveJourney()
 		std::ofstream out(g_VerifySave ? "../output/integration/test-journey.tmp" : "Saves/journey.tmp",
 		                  std::ios::binary | std::ios::trunc);
 		out.exceptions(std::ios::failbit | std::ios::badbit);
-		out << "AFTERLIGHT 1 " << std::setprecision(9);
+		out << "AFTERLIGHT 2 " << std::setprecision(9);
 		JourneySnapshot snap;
 		snap.visited = g_SitesVisited;
 		snap.seed = g_WorldSeed;
@@ -271,9 +293,20 @@ void SaveJourney()
 		snap.cores = g_CoreCount;
 		snap.combat = g_CombatCoreCount;
 		snap.boss = g_BossDefeated;
+		snap.finalBoss = g_FinalBossDefeated;
+		snap.sanctumEnding = g_SanctumEndingReached;
+		snap.respawnTown = g_ActiveRespawnTown;
 		std::copy_n(g_CoreCollected, 3, snap.collected);
 		std::copy_n(g_UnlockedCoreAbilities, CORE_ABILITY_COUNT, snap.unlocked);
 		std::copy_n(g_SkillCooldown, CORE_ABILITY_COUNT, snap.cooldown);
+		std::copy_n(g_TownReclaimed, 5, snap.reclaimed);
+		std::copy_n(g_Inventory, ITEM_COUNT, snap.inventory);
+		std::copy_n(g_UpgradeLevels, 4, snap.upgrades);
+		for (size_t b = 0; b < 5 && b < g_FieldBeacons.size(); ++b)
+		{
+			snap.beaconPurified[b] = g_FieldBeacons[b].purified;
+			snap.beaconKills[b] = g_FieldBeacons[b].killsProgress;
+		}
 		snap.world = g_World;
 		snap.enemies = g_Enemies;
 		snap.loot = g_LootDrops;
@@ -309,7 +342,7 @@ bool LoadJourney()
 		std::string tag;
 		int version = 0;
 		in >> tag >> version;
-		if (tag != "AFTERLIGHT" || version != 1)
+		if (tag != "AFTERLIGHT" || version != 2)
 		{
 			throw std::runtime_error("Unknown save");
 		}
@@ -355,9 +388,21 @@ bool LoadJourney()
 		g_CoreCount = snap.cores;
 		g_CombatCoreCount = snap.combat;
 		g_BossDefeated = g_FirstLevelComplete = snap.boss;
+		g_FinalBossDefeated = snap.finalBoss;
+		g_SanctumEndingReached = snap.sanctumEnding;
+		g_ActiveRespawnTown = std::max(0, std::min(4, snap.respawnTown));
+		g_PlayerDisplayHealth = g_PlayerStats.health;
 		std::copy_n(snap.collected, 3, g_CoreCollected);
 		std::copy_n(snap.unlocked, CORE_ABILITY_COUNT, g_UnlockedCoreAbilities);
 		std::copy_n(snap.cooldown, CORE_ABILITY_COUNT, g_SkillCooldown);
+		std::copy_n(snap.reclaimed, 5, g_TownReclaimed);
+		std::copy_n(snap.inventory, ITEM_COUNT, g_Inventory);
+		std::copy_n(snap.upgrades, 4, g_UpgradeLevels);
+		for (size_t b = 0; b < 5 && b < g_FieldBeacons.size(); ++b)
+		{
+			g_FieldBeacons[b].purified = snap.beaconPurified[b];
+			g_FieldBeacons[b].killsProgress = snap.beaconKills[b];
+		}
 		SetActorPosition(g_PlayerActor, snap.player);
 		g_CameraPosition = snap.player;
 		g_Receiver->SetActive(g_Signal == Signal::Rescue || g_Signal == Signal::Archived);
