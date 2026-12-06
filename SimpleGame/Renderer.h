@@ -135,9 +135,9 @@ class Renderer
 	GLuint m_EffectShader = 0;
 	GLuint m_SpriteShader = 0;
 	GLuint m_MeadowShader = 0;
-	GLuint m_ArtTextures[4] = {0};
+	GLuint m_ArtTextures[5] = {0};
 	GLuint m_ArtVerticesVBO = 0;
-	float m_SpriteBaselines[4][16] = {};
+	float m_SpriteBaselines[5][16] = {};
 	GLuint m_SceneFramebuffer = 0;
 	GLuint m_SceneTexture = 0;
 	GLuint m_SceneDepthBuffer = 0;

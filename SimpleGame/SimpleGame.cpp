@@ -3440,7 +3440,7 @@ namespace
 			std::string clip =
 			    g_WorldTime - g_PlayerJumpStart < 1.333f
 			        ? "jump"
-			        : (g_WorldTime - g_PlayerAttackStart < 0.34f
+			        : (g_WorldTime - g_PlayerAttackStart < 0.24f
 			               ? "attack"
 			               : (g_PlayerMoving ? (Length(g_PlayerVelocity) < 2.3f ? "walk" : "run") : "idle"));
 			float coreR = 0.32f;
@@ -3470,56 +3470,127 @@ namespace
 				recoilOffset.x = backScreen.x - screen.x;
 				recoilOffset.z = backScreen.z - screen.z;
 			}
-			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 15.f)) % 4 : 0;
-			bool spriteFlipX = g_LastMoveFlipX;
-			if (clip == "attack" || g_CombatFaceTimer > 0.f)
+			// True 8-directional screen-space octant selection for both walking and shooting:
+			// 0:West(L) 1:SW(DL) 2:South(D) 3:SE(DR) 4:East(R) 5:NE(UR) 6:North(U) 7:NW(UL)
+			auto DirectionOctant = [](Vec2 dir) -> int
 			{
-				frame = 13;
-				spriteFlipX = (g_PlayerFacing.x - g_PlayerFacing.z) < 0.f;
-			}
-			else if (g_PlayerMoving)
-			{
-				float speed = Length(g_PlayerVelocity);
-				float velScreenX = g_PlayerVelocity.x - g_PlayerVelocity.z;
-				float velScreenY = -(g_PlayerVelocity.x + g_PlayerVelocity.z);
-				if (fabsf(velScreenX) > 0.15f)
+				float sx = (dir.x - dir.z) * TILE_HALF_WIDTH;
+				float sy = -(dir.x + dir.z) * TILE_HALF_HEIGHT;
+				if (fabsf(sx) < 0.001f && fabsf(sy) < 0.001f)
 				{
-					g_LastMoveFlipX = (velScreenX < 0.f);
+					return 2;
 				}
-				spriteFlipX = g_LastMoveFlipX;
-				// Walking upward/away from camera displays the back-facing pose cleanly
-				if (speed > 0.2f && velScreenY > speed * 0.55f && fabsf(velScreenX) < speed * 0.55f)
+				float angleDeg = atan2f(sy, sx) * (180.f / 3.14159265f);
+				return (static_cast<int>(floorf((angleDeg + 202.5f) / 45.f)) + 8) % 8;
+			};
+
+			int atlas = 0;
+			int frame = 0;
+			bool spriteFlipX = false;
+			bool attackingPose = (clip == "attack" || g_CombatFaceTimer > 0.f);
+			if (attackingPose)
+			{
+				int oct = DirectionOctant(g_PlayerFacing);
+				switch (oct)
 				{
-					frame = 12;
+				case 0: // Left
+					atlas = 0;
+					frame = 13;
+					spriteFlipX = true;
+					break;
+				case 1: // Diagonal Down-Left
+					atlas = 4;
+					frame = 9;
+					spriteFlipX = true;
+					break;
+				case 2: // Straight Down
+					atlas = 4;
+					frame = 8;
 					spriteFlipX = false;
+					break;
+				case 3: // Diagonal Down-Right
+					atlas = 4;
+					frame = 9;
+					spriteFlipX = false;
+					break;
+				case 4: // Right
+					atlas = 0;
+					frame = 13;
+					spriteFlipX = false;
+					break;
+				case 5: // Diagonal Up-Right
+					atlas = 4;
+					frame = 10;
+					spriteFlipX = false;
+					break;
+				case 6: // Straight Up
+					atlas = 4;
+					frame = 11;
+					spriteFlipX = false;
+					break;
+				case 7: // Diagonal Up-Left
+				default:
+					atlas = 4;
+					frame = 10;
+					spriteFlipX = true;
+					break;
 				}
 			}
 			else
 			{
-				if (g_PlayerFacing.x + g_PlayerFacing.z < -0.55f &&
-				    fabsf(g_PlayerFacing.x - g_PlayerFacing.z) < 0.55f)
+				Vec2 moveDir = g_PlayerMoving ? g_PlayerVelocity : g_PlayerFacing;
+				int oct = DirectionOctant(moveDir);
+				int step = g_PlayerMoving ? (static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 12.f)) % 4) : 0;
+				switch (oct)
 				{
-					frame = 12;
+				case 0: // Left
+				case 1: // Down-Left
+					atlas = 0;
+					frame = step;
+					spriteFlipX = true;
+					g_LastMoveFlipX = true;
+					break;
+				case 2: // Straight Down (front-facing walk/idle)
+					atlas = 4;
+					frame = step;
 					spriteFlipX = false;
-				}
-				else
-				{
-					if (fabsf(g_PlayerFacing.x - g_PlayerFacing.z) > 0.15f)
-					{
-						g_LastMoveFlipX = (g_PlayerFacing.x - g_PlayerFacing.z) < 0.f;
-					}
-					spriteFlipX = g_LastMoveFlipX;
+					break;
+				case 3: // Down-Right
+				case 4: // Right
+					atlas = 0;
+					frame = step;
+					spriteFlipX = false;
+					g_LastMoveFlipX = false;
+					break;
+				case 5: // Diagonal Up-Right (3/4 back-right)
+					atlas = 4;
+					frame = 12 + step;
+					spriteFlipX = false;
+					g_LastMoveFlipX = false;
+					break;
+				case 6: // Straight Up (rear-facing walk/idle)
+					atlas = 4;
+					frame = 4 + step;
+					spriteFlipX = false;
+					break;
+				case 7: // Diagonal Up-Left (3/4 back-left)
+				default:
+					atlas = 4;
+					frame = 12 + step;
+					spriteFlipX = true;
+					g_LastMoveFlipX = true;
+					break;
 				}
 			}
 			float jump =
 			    clip == "jump" ? sinf((g_WorldTime - g_PlayerJumpStart) / 1.333f * 3.14159265f) * 30.f : 0.f;
-			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.8f : sinf(g_WorldTime * 2.6f) * 0.8f;
+			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.6f : sinf(g_WorldTime * 2.6f) * 0.8f;
 			bool blink = g_PlayerInvulnerabilityTimer > 0.f && sinf(g_WorldTime * 30.f) > 0.f;
 			float flash = g_PlayerHitFlash > 0.15f ? 0.65f : (g_DodgeTimer > 0.f ? 0.35f : 0.f);
 			float spriteW = 95.f * (1.f + recoilScale * 0.08f);
 			float spriteH = 95.f * (1.f - recoilScale * 0.06f);
 			g_Renderer->DrawEllipse(screen.x, screen.z, 21.f, 7.f, coreR, coreG, coreB, 0.32f, 24);
-			g_Renderer->DrawSprite(0,
+			g_Renderer->DrawSprite(atlas,
 			                       frame,
 			                       screen.x + recoilOffset.x,
 			                       screen.z + recoilOffset.z + jump + bob,
@@ -5125,7 +5196,7 @@ namespace
 				image << "P6\n" << g_WindowWidth << " " << g_WindowHeight << "\n255\n";
 				image.write(reinterpret_cast<const char*>(pixels.data()), pixels.size());
 				GLenum error = glGetError();
-				std::cout << "\n[smoke] gl_error=" << error << " art_textures=4"
+				std::cout << "\n[smoke] gl_error=" << error << " art_textures=5"
 				          << " npcs=" << g_World.npcs.size() << " mobs=" << g_Enemies.size() << std::endl;
 				glutLeaveMainLoop();
 			}
@@ -7958,10 +8029,14 @@ namespace
 		{
 			direction.x /= inputLength;
 			direction.z /= inputLength;
-			if (g_CombatFaceTimer <= 0.f)
+			if (g_CombatFaceTimer <= 0.f && !g_LeftMouseDown)
 			{
 				g_PlayerFacing = direction;
 			}
+		}
+		if ((g_LeftMouseDown || g_CombatFaceTimer > 0.f) && g_MouseAimActive && g_DodgeTimer <= 0.f)
+		{
+			g_PlayerFacing = GetAimDirection();
 		}
 
 		if (g_DodgeTimer > 0.f)
