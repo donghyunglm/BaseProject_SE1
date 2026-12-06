@@ -109,6 +109,10 @@ namespace
 		float stunTimer = 0.f;
 		float dashTime = 0.f;
 		Vec2 dashDirection{};
+		float alertTimer = 0.f;
+		int burstRemaining = 0;
+		float burstTimer = 0.f;
+		float strafeSign = 1.f;
 		float displayHealth = 0.f;
 		Vec2 spawnPosition;
 		Vec2 home;
@@ -383,6 +387,29 @@ namespace
 		float maxLife;
 	};
 
+	struct MagneticOrb
+	{
+		Vec2 position;
+		float height;
+		Vec2 velocity;
+		float delay;
+		float life;
+		int expValue;
+		float overchargeValue;
+		float red;
+		float green;
+		float blue;
+	};
+
+	struct FieldBeacon
+	{
+		Vec2 position;
+		std::wstring label;
+		int killsRequired = 3;
+		int killsProgress = 0;
+		bool purified = false;
+	};
+
 	std::vector<CombatParticle> g_Particles;
 	std::vector<BeamTrail> g_BeamTrails;
 	std::vector<DashGhost> g_DashGhosts;
@@ -391,6 +418,8 @@ namespace
 	std::vector<SlashArc> g_SlashArcs;
 	std::vector<GroundScorch> g_Scorches;
 	std::vector<ShellCasing> g_ShellCasings;
+	std::vector<MagneticOrb> g_MagneticOrbs;
+	std::vector<FieldBeacon> g_FieldBeacons;
 
 	struct CachedWav
 	{
@@ -747,6 +776,30 @@ namespace
 		++g_ComboHits;
 		g_ComboTimer = 4.2f;
 		g_Overcharge = std::min(100.f, g_Overcharge + overchargeGain);
+	}
+
+	void SpawnMagneticOrbs(Vec2 origin, int count, int expPerOrb, float red, float green, float blue)
+	{
+		for (int i = 0; i < count; ++i)
+		{
+			if (g_MagneticOrbs.size() >= 80)
+			{
+				g_MagneticOrbs.erase(g_MagneticOrbs.begin());
+			}
+			float angle = (static_cast<float>(i) / std::max(1, count)) * 6.2831853f +
+			              static_cast<float>((i * 41) % 100) * 0.01f;
+			float speed = 3.2f + static_cast<float>((i * 23) % 100) * 0.03f;
+			g_MagneticOrbs.push_back({origin,
+			                          20.f,
+			                          {cosf(angle) * speed, sinf(angle) * speed},
+			                          0.26f + static_cast<float>(i % 4) * 0.05f,
+			                          6.f,
+			                          expPerOrb,
+			                          5.f,
+			                          red,
+			                          green,
+			                          blue});
+		}
 	}
 
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
@@ -1591,6 +1644,10 @@ namespace
 		enemy->fieldTime = 0.f;
 		enemy->pushTime = 0.f;
 		enemy->dashTime = 0.f;
+		enemy->alertTimer = 0.f;
+		enemy->burstRemaining = 0;
+		enemy->burstTimer = 0.f;
+		enemy->strafeSign = (NextRandom() % 2 == 0) ? 1.f : -1.f;
 		enemy->stunTimer = 0.f;
 		enemy->slowTimer = 0.f;
 		enemy->hitFlash = 0.f;
@@ -1723,6 +1780,20 @@ namespace
 			}
 			ConfigureEnemy(&enemy, archetype, tier, isElite, isPeaceful, isHound);
 			g_Enemies.push_back(enemy);
+		}
+		g_FieldBeacons.clear();
+		g_MagneticOrbs.clear();
+		const wchar_t* beaconNames[5] = {L"나루터 전초 비컨",
+		                                 L"철강 잔해 비컨",
+		                                 L"안개 협곡 비컨",
+		                                 L"심층 봉쇄 비컨",
+		                                 L"외곽 순환 비컨"};
+		for (size_t i = 0; i < g_World.towns.size() && i < 5; ++i)
+		{
+			const auto& a = g_World.towns[i].center;
+			const auto& b = g_World.towns[(i + 1) % g_World.towns.size()].center;
+			Vec2 mid = {(a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f};
+			g_FieldBeacons.push_back({mid, beaconNames[i], 3, 0, false});
 		}
 	}
 
@@ -2589,19 +2660,45 @@ namespace
 			    screen.x, screen.z + size * 0.78f, 18.f, 6.f, 1.f, 0.84f, 0.24f, 0.72f, 18);
 		}
 
-		// Bulwark visible shield vs exposed orange core
+		// Bulwark rotating hexagonal energy shield vs exposed orange core
 		if (enemy.archetype == ENEMY_BULWARK)
 		{
 			bool exposed = enemy.attackState == ENEMY_ATTACK_WINDUP || enemy.stunTimer > 0.f;
 			if (exposed)
 			{
 				g_Renderer->DrawEllipse(
-				    screen.x, screen.z + size * 0.38f, 24.f, 16.f, 1.f, 0.56f, 0.14f, 0.44f, 20);
+				    screen.x, screen.z + size * 0.38f, 26.f, 18.f, 1.f, 0.56f, 0.14f, 0.52f, 20);
 			}
 			else if (enemy.shield > 0.f)
 			{
 				g_Renderer->DrawEllipse(
-				    screen.x, screen.z + size * 0.34f, 34.f, 28.f, 0.24f, 0.78f, 1.f, 0.26f, 24);
+				    screen.x, screen.z + size * 0.34f, 36.f, 28.f, 0.24f, 0.78f, 1.f, 0.26f, 24);
+				for (int s = 0; s < 6; ++s)
+				{
+					float a0 = static_cast<float>(s) * 1.047197f + g_WorldTime * 1.8f;
+					float a1 = static_cast<float>(s + 1) * 1.047197f + g_WorldTime * 1.8f;
+					float x0 = screen.x + cosf(a0) * 34.f;
+					float y0 = screen.z + size * 0.34f + sinf(a0) * 24.f;
+					float x1 = screen.x + cosf(a1) * 34.f;
+					float y1 = screen.z + size * 0.34f + sinf(a1) * 24.f;
+					g_Renderer->DrawSolidQuad(x0, y0 + 1.5f, x1, y1 + 1.5f, x1, y1 - 1.5f, x0, y0 - 1.5f, 0.42f, 0.92f, 1.f, 0.72f);
+				}
+			}
+		}
+
+		// Elite / Boss orbiting tactical drones
+		if (enemy.elite || boss)
+		{
+			int droneCount = boss ? (enemy.phaseTwo ? 4 : 3) : 2;
+			float orbitRadius = boss ? 56.f : 36.f;
+			float orbitSpeed = boss && enemy.phaseTwo ? 4.2f : 2.6f;
+			for (int d = 0; d < droneCount; ++d)
+			{
+				float a = g_WorldTime * orbitSpeed + static_cast<float>(d) * (6.2831853f / droneCount);
+				float dx = screen.x + cosf(a) * orbitRadius;
+				float dy = screen.z + size * 0.48f + sinf(a) * (orbitRadius * 0.45f);
+				g_Renderer->DrawEllipse(dx, dy, 9.f, 9.f, 1.f, 0.24f, 0.16f, 0.34f, 12);
+				g_Renderer->DrawEllipse(dx, dy, 4.f, 4.f, 1.f, 0.82f, 0.42f, 0.96f, 10);
 			}
 		}
 
@@ -2614,6 +2711,20 @@ namespace
 		                       sinf(enemy.yaw) - cosf(enemy.yaw) < 0.f,
 		                       1.f,
 		                       enemy.hitFlash > 0.f ? 0.78f : 0.f);
+		if (enemy.alertTimer > 0.f)
+		{
+			float pop = 1.f + sinf(enemy.alertTimer * 12.f) * 0.15f;
+			g_Renderer->DrawEllipse(
+			    screen.x, screen.z + size + 16.f, 12.f * pop, 12.f * pop, 0.96f, 0.20f, 0.16f, 0.92f, 16);
+			DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - 4.f),
+			         static_cast<int>(screen.z + g_WindowHeight * 0.5f + size + 8.f),
+			         L"!",
+			         1.f,
+			         0.96f,
+			         0.86f,
+			         18,
+			         true);
+		}
 		(void)actor;
 
 		bool showBar = boss || enemy.elite || enemy.provoked || enemy.health < enemy.maxHealth ||
@@ -3406,6 +3517,48 @@ namespace
 			float ratio = std::max(0.f, shell.life / shell.maxLife);
 			g_Renderer->DrawSolidRect(screen.x, screen.z + shell.height, 4.5f, 2.2f, 0.98f, 0.80f, 0.36f, ratio);
 		}
+		for (const FieldBeacon& beacon : g_FieldBeacons)
+		{
+			Vec2 screen = WorldToScreen(beacon.position.x, beacon.position.z);
+			if (!IsVisibleOnScreen(screen, 150.f))
+			{
+				continue;
+			}
+			float pulse = 0.72f + 0.28f * sinf(g_WorldTime * 3.5f + beacon.position.x);
+			float r = beacon.purified ? 0.24f : 0.98f;
+			float g = beacon.purified ? 0.90f : 0.22f;
+			float b = beacon.purified ? 0.96f : 0.18f;
+			// Ground energy ring + skyward tactical beacon beam
+			g_Renderer->DrawEllipse(screen.x, screen.z + 2.f, 44.f * pulse, 20.f * pulse, r, g, b, 0.28f, 28);
+			g_Renderer->DrawEllipse(screen.x, screen.z + 2.f, 20.f, 9.f, r, g, b, 0.62f, 18);
+			g_Renderer->DrawSolidRect(screen.x, screen.z + 115.f, 18.f * pulse, 230.f, r, g, b, 0.22f);
+			g_Renderer->DrawSolidRect(screen.x, screen.z + 120.f, 5.f, 240.f, 1.f, 0.96f, 0.94f, 0.56f * pulse);
+			g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 84.f, 84.f);
+			std::wstring status = beacon.purified
+			                          ? (beacon.label + L" [정화됨]")
+			                          : (beacon.label + L" (" + std::to_wstring(beacon.killsProgress) + L"/" +
+			                             std::to_wstring(beacon.killsRequired) + L")");
+			float tw = g_FontRenderer.Measure(status, 13);
+			DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - tw * 0.5f),
+			         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 86.f),
+			         status,
+			         beacon.purified ? 0.42f : 1.f,
+			         beacon.purified ? 0.96f : 0.64f,
+			         beacon.purified ? 0.98f : 0.52f,
+			         13,
+			         true);
+		}
+		for (const MagneticOrb& orb : g_MagneticOrbs)
+		{
+			Vec2 screen = WorldToScreen(orb.position.x, orb.position.z);
+			if (!IsVisibleOnScreen(screen, 60.f))
+			{
+				continue;
+			}
+			g_Renderer->DrawEllipse(
+			    screen.x, screen.z + orb.height, 10.f, 10.f, orb.red, orb.green, orb.blue, 0.34f, 12);
+			g_Renderer->DrawEllipse(screen.x, screen.z + orb.height, 4.5f, 4.5f, 1.f, 0.99f, 0.92f, 0.96f, 10);
+		}
 		for (const BeamTrail& beam : g_BeamTrails)
 		{
 			float ratio = std::max(0.f, beam.life / beam.maxLife);
@@ -4002,6 +4155,17 @@ namespace
 				mapMarkers.push_back(marker);
 			}
 		}
+		for (const FieldBeacon& beacon : g_FieldBeacons)
+		{
+			if (!beacon.purified)
+			{
+				MapMarker marker;
+				marker.position = {beacon.position.x, beacon.position.z};
+				marker.label = beacon.label;
+				marker.kind = 2;
+				mapMarkers.push_back(marker);
+			}
+		}
 		if (tracked)
 		{
 			MapMarker marker;
@@ -4508,6 +4672,52 @@ namespace
 		CreateLootActor(g_LootDrops.size() - 1);
 	}
 
+	void AlertEnemySquad(size_t sourceIndex, Vec2 alertOrigin)
+	{
+		for (size_t i = 0; i < g_Enemies.size() && i < g_EnemyActors.size(); ++i)
+		{
+			Enemy& ally = g_Enemies[i];
+			if (!ally.alive || ally.peaceful)
+			{
+				continue;
+			}
+			Vec2 pos = GetActorPosition(g_EnemyActors[i]);
+			if (i == sourceIndex || Distance(alertOrigin, pos) <= 11.f)
+			{
+				if (!ally.provoked)
+				{
+					ally.provoked = true;
+					ally.alertTimer = 0.90f;
+				}
+			}
+		}
+	}
+
+	void NotifyBeaconKill(Vec2 killPosition)
+	{
+		for (FieldBeacon& beacon : g_FieldBeacons)
+		{
+			if (beacon.purified || Distance(killPosition, beacon.position) > 22.f)
+			{
+				continue;
+			}
+			++beacon.killsProgress;
+			if (beacon.killsProgress >= beacon.killsRequired)
+			{
+				beacon.purified = true;
+				SpawnBurst(beacon.position, 24.f, 32, 9.f, 7.2f, 0.58f, 0.28f, 0.94f, 1.f, true);
+				SpawnScorch(beacon.position, 2.4f, 8.f, 0.28f, 0.90f, 1.f, false);
+				SpawnMagneticOrbs(beacon.position, 12, 6, 0.34f, 0.94f, 1.f);
+				DropLoot(beacon.position, static_cast<CoreAbility>(1 + (NextRandom() % 3)), true);
+				GainExperience(65);
+				AddCameraShake(0.32f, 0.26f);
+				CombatSound(L"Assets/Audio/breach.wav");
+				SpawnFloatingText(beacon.position, 118.f, L"비컨 정화 완료!", FCT_STATUS);
+				SetMessage(beacon.label + L" 정화 완료! 주변 위협이 약화되고 코어가 분리되었습니다.", 5.f);
+			}
+		}
+	}
+
 	void DamageEnemy(size_t enemyIndex, float damage, CoreAbility coreAbility)
 	{
 		if (enemyIndex >= g_Enemies.size() || enemyIndex >= g_EnemyActors.size())
@@ -4583,7 +4793,14 @@ namespace
 			}
 		}
 
-		enemy.provoked = true;
+		if (!enemy.peaceful)
+		{
+			AlertEnemySquad(enemyIndex, enemyPosForFx);
+		}
+		else
+		{
+			enemy.provoked = true;
+		}
 		enemy.health -= damage;
 		enemy.hitFlash = 0.14f;
 		enemy.lastDamage = static_cast<int>(ceilf(damage));
@@ -4673,6 +4890,16 @@ namespace
 		CombatSound(L"Assets/Audio/breach.wav");
 		RegisterComboHit(isBoss ? 50.f : 18.f);
 		SpawnScorch(enemyPosition, isBoss ? 2.6f : 1.35f, isBoss ? 10.f : 6.f, 1.f, 0.42f, 0.14f, true);
+		SpawnMagneticOrbs(enemyPosition,
+		                  isBoss ? 16 : (enemy.elite ? 9 : 5),
+		                  isBoss ? 5 : 2,
+		                  isBoss ? 1.f : 0.36f,
+		                  isBoss ? 0.72f : 0.94f,
+		                  isBoss ? 0.24f : 1.f);
+		if (!enemy.peaceful)
+		{
+			NotifyBeaconKill(enemyPosition);
+		}
 		enemy.alive = false;
 		g_World.spawns[enemyIndex].position = WorldPoint(enemyPosition.x, enemyPosition.z);
 		enemy.respawnTimer = RandomRange(g_World.respawnMinimumSeconds, g_World.respawnMaximumSeconds);
@@ -5676,31 +5903,47 @@ namespace
 
 		case ENEMY_SPITTER:
 		{
-			// Fire actual visible plasma projectile instead of instant teleport hit
+			// Start 3-round plasma burst (player can dodge or blade-parry)
 			Vec2 shotDir = Normalize({enemy->attackTarget.x - enemyPosition.x, enemy->attackTarget.z - enemyPosition.z});
 			SpawnEnemyProjectile(enemyPosition,
 			                     shotDir,
 			                     enemy->elite ? 11.5f : 9.2f,
-			                     11.f * tierDamageScale,
+			                     10.f * tierDamageScale,
 			                     1.45f,
 			                     true,
 			                     enemyIndex,
 			                     0.82f,
 			                     0.26f,
 			                     0.98f);
-			SpawnBurst(enemyPosition, 24.f, 6, 4.f, 3.5f, 0.22f, 0.85f, 0.30f, 1.f, false);
+			enemy->burstRemaining = enemy->elite ? 3 : 2;
+			enemy->burstTimer = 0.17f;
+			SpawnBurst(enemyPosition, 24.f, 7, 4.2f, 3.6f, 0.22f, 0.85f, 0.30f, 1.f, false);
 			CombatSound(L"Assets/Audio/shot.wav");
 			break;
 		}
 
 		case ENEMY_BULWARK:
-			SpawnBurst(enemyPosition, 16.f, 14, 6.2f, 5.2f, 0.36f, 0.30f, 0.82f, 1.f, true);
-			AddCameraShake(0.16f, 0.14f);
+		{
+			SpawnBurst(enemyPosition, 16.f, 16, 6.4f, 5.4f, 0.38f, 0.30f, 0.82f, 1.f, true);
+			SpawnScorch(enemyPosition, 1.5f, 4.f, 0.30f, 0.82f, 1.f, false);
+			AddCameraShake(0.18f, 0.14f);
+			// Launch 3-way seismic shockwave bolts toward player
+			Vec2 baseDir = Normalize({playerPosition.x - enemyPosition.x, playerPosition.z - enemyPosition.z});
+			const float waveAngles[] = {-0.32f, 0.f, 0.32f};
+			for (float a : waveAngles)
+			{
+				float c = cosf(a);
+				float s = sinf(a);
+				Vec2 d = {baseDir.x * c - baseDir.z * s, baseDir.x * s + baseDir.z * c};
+				SpawnEnemyProjectile(
+				    enemyPosition, d, 8.8f, 11.f * tierDamageScale, 0.95f, false, enemyIndex, 0.32f, 0.84f, 1.f);
+			}
 			if (Distance(enemyPosition, playerPosition) <= 2.15f)
 			{
 				DamagePlayer(15.f * tierDamageScale, L"방벽 기체의 충격파에 맞았습니다.");
 			}
 			break;
+		}
 
 		case ENEMY_ALPHA:
 			if (enemy->bossPattern == 0)
@@ -6020,6 +6263,7 @@ namespace
 		{
 			Enemy& enemy = g_Enemies[index];
 			enemy.damageTextTimer = std::max(0.f, enemy.damageTextTimer - deltaTime);
+			enemy.alertTimer = std::max(0.f, enemy.alertTimer - deltaTime);
 			if (enemy.displayHealth > enemy.health)
 			{
 				enemy.displayHealth =
@@ -6088,9 +6332,37 @@ namespace
 			if (enemy.dashTime > 0.f)
 			{
 				float step = std::min(enemy.dashTime, deltaTime);
+				if (g_DashGhosts.size() < 24 && sinf(g_WorldTime * 60.f) > 0.4f)
+				{
+					g_DashGhosts.push_back(
+					    {current, enemy.hound ? 14 : 8, sinf(enemy.yaw) - cosf(enemy.yaw) < 0.f, 0.16f, 0.16f});
+				}
 				MoveEnemy(index, enemy.dashDirection, enemy.hound ? 11.5f : 9.f, step);
 				enemy.dashTime -= step;
 				continue;
+			}
+			if (enemy.burstRemaining > 0)
+			{
+				enemy.burstTimer -= deltaTime;
+				if (enemy.burstTimer <= 0.f)
+				{
+					float tierScale =
+					    (1.f + static_cast<float>(enemy.level - 1) * 0.16f) * (enemy.elite ? 1.30f : 1.f);
+					Vec2 leadDir = Normalize({playerPosition.x - current.x, playerPosition.z - current.z});
+					SpawnEnemyProjectile(current,
+					                     leadDir,
+					                     enemy.elite ? 11.5f : 9.5f,
+					                     9.5f * tierScale,
+					                     1.4f,
+					                     enemy.burstRemaining == 1,
+					                     index,
+					                     0.82f,
+					                     0.26f,
+					                     0.98f);
+					SpawnBurst(current, 24.f, 4, 3.6f, 3.f, 0.18f, 0.85f, 0.30f, 1.f);
+					--enemy.burstRemaining;
+					enemy.burstTimer = 0.17f;
+				}
 			}
 			enemy.fieldTime = std::max(0.f, enemy.fieldTime - deltaTime);
 			if (enemy.fieldTime > 0.f && Distance(enemy.fieldCenter, playerPosition) <= FIELD_RADIUS &&
@@ -6127,19 +6399,26 @@ namespace
 			const auto& temperament = g_World.spawns[index].temperament;
 			if (enemy.archetype != ENEMY_ALPHA && temperament != "dangerous" && !enemy.provoked)
 			{
-				Vec2 wander = {cosf(g_WorldTime * 0.3f + index), sinf(g_WorldTime * 0.3f + index)};
-				if (Distance(current, enemy.home) > 4.f)
+				if (playerDistance < 5.8f)
 				{
-					MoveEnemy(index,
-					          Normalize({enemy.home.x - current.x, enemy.home.z - current.z}),
-					          0.7f,
-					          deltaTime);
+					AlertEnemySquad(index, current);
 				}
-				else if (sinf(g_WorldTime + index) > 0.f)
+				else
 				{
-					MoveEnemy(index, wander, 0.5f, deltaTime);
+					Vec2 wander = {cosf(g_WorldTime * 0.3f + index), sinf(g_WorldTime * 0.3f + index)};
+					if (Distance(current, enemy.home) > 4.f)
+					{
+						MoveEnemy(index,
+						          Normalize({enemy.home.x - current.x, enemy.home.z - current.z}),
+						          0.7f,
+						          deltaTime);
+					}
+					else if (sinf(g_WorldTime + index) > 0.f)
+					{
+						MoveEnemy(index, wander, 0.5f, deltaTime);
+					}
+					continue;
 				}
-				continue;
 			}
 
 			enemy.slowTimer = std::max(0.f, enemy.slowTimer - deltaTime);
@@ -6205,9 +6484,11 @@ namespace
 			{
 			case ENEMY_STALKER:
 				shouldAttack = distanceToPlayer <= (enemy.hound ? 2.6f : 2.1f);
-				if (!shouldAttack && distanceToPlayer < 8.5f)
+				if (!shouldAttack && distanceToPlayer < 9.5f)
 				{
-					MoveEnemy(index, direction, (enemy.hound ? 3.25f : 2.35f) * movementScale, deltaTime);
+					Vec2 flank = {-direction.z * enemy.strafeSign * 0.34f, direction.x * enemy.strafeSign * 0.34f};
+					Vec2 moveDir = Normalize({direction.x + flank.x, direction.z + flank.z});
+					MoveEnemy(index, moveDir, (enemy.hound ? 3.4f : 2.5f) * movementScale, deltaTime);
 				}
 				break;
 
@@ -6703,6 +6984,51 @@ namespace
 				shell.velocity.z *= 0.55f;
 			}
 			++i;
+		}
+		if (g_PlayerActor != NULL)
+		{
+			Vec2 magnetTarget = GetActorPosition(g_PlayerActor);
+			for (size_t i = 0; i < g_MagneticOrbs.size();)
+			{
+				MagneticOrb& orb = g_MagneticOrbs[i];
+				orb.life -= realDelta;
+				if (orb.life <= 0.f)
+				{
+					g_MagneticOrbs.erase(g_MagneticOrbs.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				if (orb.delay > 0.f)
+				{
+					orb.delay -= realDelta;
+					orb.position.x += orb.velocity.x * realDelta;
+					orb.position.z += orb.velocity.z * realDelta;
+					orb.velocity.x *= std::max(0.f, 1.f - 4.5f * realDelta);
+					orb.velocity.z *= std::max(0.f, 1.f - 4.5f * realDelta);
+					orb.height = 14.f + sinf(orb.delay * 12.f) * 8.f;
+				}
+				else
+				{
+					Vec2 toPlayer = {magnetTarget.x - orb.position.x, magnetTarget.z - orb.position.z};
+					float dist = Length(toPlayer);
+					if (dist <= 0.85f)
+					{
+						g_Overcharge = std::min(100.f, g_Overcharge + orb.overchargeValue);
+						if (orb.expValue > 0)
+						{
+							GainExperience(orb.expValue);
+						}
+						SpawnParticle(magnetTarget, 22.f, {0.f, 0.f}, 1.5f, 0.20f, 5.f, orb.red, orb.green, orb.blue);
+						g_MagneticOrbs.erase(g_MagneticOrbs.begin() + static_cast<std::ptrdiff_t>(i));
+						continue;
+					}
+					Vec2 pull = Normalize(toPlayer);
+					float pullSpeed = 16.f + (1.f / std::max(0.4f, dist)) * 6.f;
+					orb.position.x += pull.x * pullSpeed * realDelta;
+					orb.position.z += pull.z * pullSpeed * realDelta;
+					orb.height = 18.f;
+				}
+				++i;
+			}
 		}
 		g_WorldTime += deltaTime;
 		Vec2 playerSite = GetActorPosition(g_PlayerActor);
@@ -7434,6 +7760,14 @@ namespace
 		g_DashGhosts.clear();
 		g_FloatingTexts.clear();
 		g_EnemyProjectiles.clear();
+		g_SlashArcs.clear();
+		g_Scorches.clear();
+		g_ShellCasings.clear();
+		g_MagneticOrbs.clear();
+		g_ComboHits = 0;
+		g_ComboTimer = 0.f;
+		g_Overcharge = 0.f;
+		g_ShotComboCount = 0;
 		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
 		return died && respawned && projectileHit && quest && navigation && tracking && controls && font &&
