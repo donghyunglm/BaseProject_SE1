@@ -100,6 +100,7 @@ namespace
 		bool provoked = false;
 		int level = 1;
 		bool elite = false;
+		bool finalBoss = false;
 		bool peaceful = false;
 		bool hound = false;
 		bool phaseTwo = false;
@@ -805,8 +806,13 @@ namespace
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
 	bool g_UnlockedCoreAbilities[CORE_ABILITY_COUNT] = {true, false, false, false, false};
 	bool g_BossDefeated = false;
+	bool g_FinalBossDefeated = false;
 	bool g_FirstLevelComplete = false;
 	bool g_DawnOutpostDiscovered = false;
+	bool g_TownReclaimed[5] = {true, false, false, false, false};
+	int g_ActiveRespawnTown = 0;
+	bool g_SanctumEndingReached = false;
+	Actor* g_GraceActors[5] = {NULL, NULL, NULL, NULL, NULL};
 	unsigned int g_WorldSeed = 0;
 	unsigned int g_RandomState = 0;
 	std::vector<Vec2> g_RandomTrees;
@@ -1392,6 +1398,13 @@ namespace
 		                                    villageRoots[0],
 		                                    {PLAYER_START.x - 2.f, PLAYER_START.z - 2.f},
 		                                    "terminal");
+		g_GraceActors[0] = g_ExchangeActor;
+		for (size_t townIndex = 1; townIndex < g_World.towns.size() && townIndex < 5; ++townIndex)
+		{
+			const auto& c = g_World.towns[townIndex].center;
+			g_GraceActors[townIndex] = CreateIndexedActor(
+			    "SettlementGrace", static_cast<int>(townIndex), ACTOR_PURIFIER, villageRoots[townIndex], {c.x, c.z}, "grace_terminal");
+		}
 		for (int i = 0; i < 3; ++i)
 		{
 			g_QuestCoreActors[i] = CreateIndexedActor(
@@ -1605,6 +1618,10 @@ namespace
 		}
 		if (enemy.archetype == ENEMY_ALPHA)
 		{
+			if (enemy.finalBoss)
+			{
+				return enemy.phaseTwo ? L"중앙 감시자 Ω-00 [폭주]" : L"중앙 감시자 Ω-00";
+			}
 			return enemy.phaseTwo ? L"봉인 수호기 A-03 [과부하]" : L"봉인 수호기 A-03";
 		}
 		if (enemy.hound)
@@ -1736,7 +1753,14 @@ namespace
 			enemy.home = enemy.spawnPosition;
 			int tier = GetRouteThreatLevel(spawn.pool);
 			bool isPeaceful = (spawn.temperament == "gentle" && i != 1 && i != 2 && i != 3 && i != 6 && i != 9);
-			EnemyArchetype archetype = i == 3 ? ENEMY_ALPHA : static_cast<EnemyArchetype>(i % 3);
+			bool isFinalBoss = (i + 1 == g_World.spawns.size());
+			EnemyArchetype archetype =
+			    (i == 3 || isFinalBoss) ? ENEMY_ALPHA : static_cast<EnemyArchetype>(i % 3);
+			if (isFinalBoss)
+			{
+				isPeaceful = false;
+				tier = 5;
+			}
 			if (spawn.pool == "route_03" && archetype == ENEMY_BULWARK && (i % 2 == 0))
 			{
 				archetype = ENEMY_STALKER;
@@ -1748,7 +1772,7 @@ namespace
 			bool isHound = (archetype == ENEMY_STALKER && !isPeaceful &&
 			                (spawn.species == "canine" || spawn.pool == "route_03"));
 			bool isElite = (spawn.temperament == "dangerous" && !isPeaceful && archetype != ENEMY_ALPHA &&
-			                tier >= 2 && (i % 7 == 0));
+			                tier >= 2 && (i % 5 == 0));
 			if (i == 6 || i == 9)
 			{
 				Vec2 truck = Site("truck");
@@ -1779,6 +1803,16 @@ namespace
 				}
 			}
 			ConfigureEnemy(&enemy, archetype, tier, isElite, isPeaceful, isHound);
+			if (isFinalBoss)
+			{
+				enemy.finalBoss = true;
+				enemy.level = 5;
+				enemy.maxHealth = 420.f;
+				enemy.health = enemy.maxHealth;
+				enemy.displayHealth = enemy.maxHealth;
+				enemy.scale = 1.85f;
+				enemy.experienceReward = 260;
+			}
 			g_Enemies.push_back(enemy);
 		}
 		g_FieldBeacons.clear();
@@ -1786,12 +1820,13 @@ namespace
 		const wchar_t* beaconNames[5] = {L"나루터 전초 비컨",
 		                                 L"철강 잔해 비컨",
 		                                 L"안개 협곡 비컨",
-		                                 L"심층 봉쇄 비컨",
-		                                 L"외곽 순환 비컨"};
-		for (size_t i = 0; i < g_World.towns.size() && i < 5; ++i)
+		                                 L"북부 봉쇄 비컨",
+		                                 L"성소 진입 비컨"};
+		const int routePairs[5][2] = {{0, 1}, {1, 2}, {1, 3}, {3, 4}, {2, 4}};
+		for (int i = 0; i < 5 && g_World.towns.size() >= 5; ++i)
 		{
-			const auto& a = g_World.towns[i].center;
-			const auto& b = g_World.towns[(i + 1) % g_World.towns.size()].center;
+			const auto& a = g_World.towns[routePairs[i][0]].center;
+			const auto& b = g_World.towns[routePairs[i][1]].center;
 			Vec2 mid = {(a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f};
 			g_FieldBeacons.push_back({mid, beaconNames[i], 3, 0, false});
 		}
@@ -3077,16 +3112,19 @@ namespace
 		case ACTOR_TERRAIN:
 		{
 			float centers[10] = {};
+			float lit[5] = {};
 			for (size_t i = 0; i < g_World.towns.size() && i < 5; ++i)
 			{
 				centers[i * 2] = g_World.towns[i].center.x;
 				centers[i * 2 + 1] = g_World.towns[i].center.z;
+				lit[i] = g_TownReclaimed[i] ? 1.f : 0.f;
 			}
 			g_Renderer->DrawMeadow(g_CameraPosition.x + g_CameraShakeWorld.x,
 			                       g_CameraPosition.z + g_CameraShakeWorld.z,
 			                       g_WorldTime,
 			                       centers,
-			                       g_World.serviceTrail.data());
+			                       g_World.serviceTrail.data(),
+			                       lit);
 			break;
 		}
 
@@ -3096,20 +3134,25 @@ namespace
 			Vec2 player = WorldToScreen(GetActorPosition(g_PlayerActor).x, GetActorPosition(g_PlayerActor).z);
 			bool obscures =
 			    fabsf(screen.x - player.x) < 84.f && player.z > screen.z && player.z < screen.z + 166.f;
-			float lampPulse = 0.14f + 0.03f * sinf(g_WorldTime * 2.2f + position.x * 0.3f);
-			if (dataIndex == 2)
+			int townIdx = g_World.TownAt(WorldPoint(position.x, position.z));
+			bool townLit = townIdx < 0 || (townIdx < 5 && g_TownReclaimed[townIdx]);
+			if (townLit)
 			{
-				g_Renderer->DrawEllipse(
-				    screen.x, screen.z + 6.f, 92.f, 34.f, 0.24f, 0.78f, 0.90f, lampPulse, 24);
-			}
-			else
-			{
-				g_Renderer->DrawEllipse(
-				    screen.x, screen.z + 6.f, 96.f, 36.f, 0.98f, 0.62f, 0.22f, lampPulse * 1.15f, 24);
+				float lampPulse = 0.14f + 0.03f * sinf(g_WorldTime * 2.2f + position.x * 0.3f);
+				if (dataIndex == 2)
+				{
+					g_Renderer->DrawEllipse(
+					    screen.x, screen.z + 6.f, 92.f, 34.f, 0.24f, 0.78f, 0.90f, lampPulse, 24);
+				}
+				else
+				{
+					g_Renderer->DrawEllipse(
+					    screen.x, screen.z + 6.f, 96.f, 36.f, 0.98f, 0.62f, 0.22f, lampPulse * 1.15f, 24);
+				}
 			}
 			DrawSoftShadow(screen, 65.f, 19.f);
 			g_Renderer->DrawSprite(
-			    1, dataIndex, screen.x, screen.z, 225.f, 215.f, false, obscures ? 0.48f : 1.f);
+			    1, dataIndex, screen.x, screen.z, 225.f, 215.f, false, obscures ? 0.48f : (townLit ? 1.f : 0.78f));
 			break;
 		}
 
@@ -3193,6 +3236,11 @@ namespace
 			if (dataIndex >= 0 && dataIndex < static_cast<int>(g_World.npcs.size()))
 			{
 				const auto& npc = g_World.npcs[dataIndex];
+				int homeIdx = g_World.TownIndex(npc.home);
+				if (homeIdx >= 1 && homeIdx < 5 && !g_TownReclaimed[homeIdx] && !npc.traveling)
+				{
+					break;
+				}
 				DrawSoftShadow(WorldToScreen(position.x, position.z), 13.f, 4.f);
 				Vec2 sprite = WorldToScreen(position.x, position.z);
 				int frame = dataIndex == 0 ? 4 : 4 + dataIndex % 4;
@@ -3377,6 +3425,33 @@ namespace
 		case ACTOR_PURIFIER:
 		{
 			Vec2 screen = WorldToScreen(position.x, position.z);
+			if (actor.GetModelName() == "grace_terminal" && dataIndex >= 1 && dataIndex < 5)
+			{
+				bool lit = g_TownReclaimed[dataIndex];
+				float pulse = 0.78f + 0.22f * sinf(g_WorldTime * 3.f + dataIndex);
+				float gr = lit ? 0.98f : 0.96f;
+				float gg = lit ? 0.78f : 0.22f;
+				float gb = lit ? 0.32f : 0.18f;
+				g_Renderer->DrawEllipse(screen.x, screen.z + 6.f, 64.f * pulse, 25.f * pulse, gr, gg, gb, lit ? 0.30f : 0.24f, 28);
+				g_Renderer->DrawSolidRect(screen.x, screen.z + 125.f, (lit ? 22.f : 14.f) * pulse, 250.f, gr, gg, gb, lit ? 0.24f : 0.20f);
+				g_Renderer->DrawSolidRect(screen.x, screen.z + 130.f, 5.f, 260.f, 1.f, 0.96f, 0.88f, 0.62f * pulse);
+				g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 110.f, 110.f);
+				if (Distance(position, GetActorPosition(g_PlayerActor)) <= 3.8f)
+				{
+					std::wstring prompt = lit ? L"[E] 거점 축복 휴식 · 회복" : L"[E] 거점 전력 점화 (개척)";
+					float tw = g_FontRenderer.Measure(prompt, 15);
+					g_Renderer->DrawSolidRect(screen.x, screen.z + 114.f, tw + 16.f, 24.f, 0.04f, 0.07f, 0.10f, 0.86f);
+					DrawText(static_cast<int>(screen.x + g_WindowWidth * 0.5f - tw * 0.5f),
+					         static_cast<int>(screen.z + g_WindowHeight * 0.5f + 106.f),
+					         prompt,
+					         lit ? 0.98f : 1.f,
+					         lit ? 0.84f : 0.54f,
+					         lit ? 0.42f : 0.42f,
+					         15,
+					         true);
+				}
+				break;
+			}
 			float coreGlow = 0.20f + 0.05f * sinf(g_WorldTime * 2.8f + position.x);
 			g_Renderer->DrawEllipse(screen.x, screen.z + 6.f, 54.f, 21.f, 0.16f, 0.78f, 0.88f, coreGlow, 24);
 			g_Renderer->DrawSprite(1, 10, screen.x, screen.z, 110.f, 110.f);
@@ -3978,8 +4053,17 @@ namespace
 			label = L"호숫가 정화 장치";
 			return true;
 		default:
-			target = {g_World.towns[1].center.x, g_World.towns[1].center.z};
-			label = L"다음 거점 · 새벽 초소";
+			for (int t = 1; t < 5 && t < static_cast<int>(g_World.towns.size()); ++t)
+			{
+				if (!g_TownReclaimed[t])
+				{
+					target = {g_World.towns[t].center.x, g_World.towns[t].center.z};
+					label = L"미개척 거점 · " + Utf8ToWide(g_World.towns[t].name);
+					return true;
+				}
+			}
+			target = {g_World.towns[4].center.x, g_World.towns[4].center.z};
+			label = L"개척 완료 · 별빛 성소";
 			return true;
 		}
 	}
@@ -4131,11 +4215,14 @@ namespace
 		}
 
 		std::vector<MapMarker> mapMarkers;
-		for (const auto& town : g_World.towns)
+		for (size_t i = 0; i < g_World.towns.size(); ++i)
 		{
+			const auto& town = g_World.towns[i];
 			MapMarker marker;
 			marker.position = town.center;
-			marker.label = Utf8ToWide(town.name);
+			bool reclaimed = (i < 5) ? g_TownReclaimed[i] : true;
+			marker.label = Utf8ToWide(town.name) + (reclaimed ? L"" : L" [미개척]");
+			marker.kind = reclaimed ? 0 : 2;
 			mapMarkers.push_back(marker);
 		}
 		MapMarker lakeMarker;
@@ -4924,9 +5011,17 @@ namespace
 
 		if (enemy.archetype == ENEMY_ALPHA)
 		{
-			g_BossDefeated = true;
-			g_FirstLevelComplete = true;
-			SetMessage(L"수호기: 최고 지휘권자의 귀환을 확인했습니다. 봉인 해제. [과부하 코어 E 회수]", 8.f);
+			if (enemy.finalBoss)
+			{
+				g_FinalBossDefeated = true;
+				SetMessage(L"중앙 감시자 Ω-00 격파! 별빛 성소의 봉인이 풀렸습니다. 단말기를 점화하세요!", 8.f);
+			}
+			else
+			{
+				g_BossDefeated = true;
+				g_FirstLevelComplete = true;
+				SetMessage(L"수호기: 최고 지휘권자의 귀환을 확인했습니다. 봉인 해제. [과부하 코어 E 회수]", 8.f);
+			}
 		}
 		else if (enemy.elite)
 		{
@@ -5726,10 +5821,98 @@ namespace
 		{
 			return;
 		}
+		// Settlement Grace / Reclamation terminals (towns 1..4)
+		for (int townIdx = 1; townIdx < 5 && townIdx < static_cast<int>(g_World.towns.size()); ++townIdx)
+		{
+			if (g_GraceActors[townIdx] == NULL)
+			{
+				continue;
+			}
+			Vec2 gracePos = GetActorPosition(g_GraceActors[townIdx]);
+			if (Distance(playerPosition, gracePos) > 2.4f)
+			{
+				continue;
+			}
+			std::wstring townName = Utf8ToWide(g_World.towns[townIdx].name);
+			if (!g_TownReclaimed[townIdx])
+			{
+				if (townIdx == 4 && !g_FinalBossDefeated)
+				{
+					SetMessage(L"별빛 성소 앞의 최종 보스 ‘중앙 감시자 Ω-00’를 먼저 격파해야 점화할 수 있습니다.", 4.f);
+					return;
+				}
+				int remainingHostiles = 0;
+				for (size_t e = 0; e < g_Enemies.size() && e < g_EnemyActors.size(); ++e)
+				{
+					if (!g_Enemies[e].alive || g_Enemies[e].peaceful)
+					{
+						continue;
+					}
+					if (Distance(gracePos, GetActorPosition(g_EnemyActors[e])) <= 28.f)
+					{
+						++remainingHostiles;
+					}
+				}
+				if (remainingHostiles > 0)
+				{
+					SetMessage(townName + L" 주변의 점령 병기 " + std::to_wstring(remainingHostiles) +
+					               L"체를 먼저 제압하세요!",
+					           4.f);
+					return;
+				}
+				g_TownReclaimed[townIdx] = true;
+				g_ActiveRespawnTown = townIdx;
+				if (townIdx == 1)
+				{
+					g_DawnOutpostDiscovered = true;
+				}
+				g_PlayerStats.health = g_PlayerStats.maxHealth;
+				g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+				SpawnBurst(gracePos, 24.f, 36, 9.5f, 7.6f, 0.65f, 0.98f, 0.78f, 0.28f, true);
+				SpawnBurst(gracePos, 20.f, 20, 6.5f, 5.5f, 0.55f, 0.32f, 0.94f, 1.f, true);
+				SpawnMagneticOrbs(gracePos, 14, 6, 0.98f, 0.80f, 0.30f);
+				AddCameraShake(0.32f, 0.28f);
+				CombatSound(L"Assets/Audio/breach.wav");
+				SpawnFloatingText(gracePos, 126.f, L"거점 개척 완료!", FCT_STATUS);
+				GainExperience(90);
+				g_World.RecordEvent("settlement_reclaimed",
+				                    g_World.towns[townIdx].name + "의 전력이 복구되어 거점이 개척되었습니다.",
+				                    {gracePos.x, gracePos.z},
+				                    g_WorldTime);
+				if (townIdx == 4)
+				{
+					g_SanctumEndingReached = true;
+					Transmission(L"별빛 성소 · 중앙 지휘 시스템",
+					             L"모든 거점의 잔광이 하나로 이어졌습니다. 성간문의 폭주 기록이 해독되었고, "
+					             L"당신은 과거의 명령을 넘어 새로운 항로를 열었습니다. [1막~결말 완결 · 자유 탐험 가능]");
+				}
+				else
+				{
+					SetMessage(townName + L" 전력 점화 완료! 부활 거점으로 등록되고 생존자들이 정착했습니다.", 6.f);
+				}
+				return;
+			}
+			else
+			{
+				g_ActiveRespawnTown = townIdx;
+				g_PlayerStats.health = g_PlayerStats.maxHealth;
+				g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+				SpawnBurst(gracePos, 20.f, 16, 5.f, 4.5f, 0.36f, 0.98f, 0.82f, 0.34f, true);
+				CombatSound(L"Assets/Audio/skill.wav");
+				SpawnFloatingText(playerPosition, 96.f, L"체력 완전 회복!", FCT_HEAL);
+				SetMessage(townName + L" 축복에서 휴식했습니다. 체력 회복 · 부활 지점 갱신 · [I] 인벤토리/제작", 4.f);
+				return;
+			}
+		}
 		size_t closest = g_World.npcs.size();
 		float nearest = INTERACTION_DISTANCE;
 		for (size_t i = 0; i < g_World.npcs.size(); ++i)
 		{
+			int homeIdx = g_World.TownIndex(g_World.npcs[i].home);
+			if (homeIdx >= 1 && homeIdx < 5 && !g_TownReclaimed[homeIdx] && !g_World.npcs[i].traveling)
+			{
+				continue;
+			}
 			float distance = Distance(playerPosition, GetActorPosition(g_NpcActors[i]));
 			if (distance <= nearest)
 			{
@@ -6529,9 +6712,15 @@ namespace
 
 		if (g_PlayerStats.health <= 0.f)
 		{
-			SetActorPosition(g_PlayerActor, PLAYER_START);
+			Vec2 respawnPoint = PLAYER_START;
+			if (g_ActiveRespawnTown >= 0 && g_ActiveRespawnTown < static_cast<int>(g_World.towns.size()))
+			{
+				respawnPoint = {g_World.towns[g_ActiveRespawnTown].center.x - 1.f,
+				                g_World.towns[g_ActiveRespawnTown].center.z + 1.f};
+			}
+			SetActorPosition(g_PlayerActor, respawnPoint);
 			g_PlayerVelocity = {0.f, 0.f};
-			g_CameraPosition = PLAYER_START;
+			g_CameraPosition = respawnPoint;
 
 			for (size_t index = 0; index < g_Projectiles.size(); ++index)
 			{
@@ -6544,7 +6733,11 @@ namespace
 			g_DodgeTimer = 0.f;
 			g_DodgeCooldown = 0.f;
 			g_PlayerInvulnerabilityTimer = 1.f;
-			SetMessage(L"쓰러졌습니다. 마을에서 체력을 회복하고 다시 시작합니다.", 6.f);
+			std::wstring respawnTownName =
+			    g_ActiveRespawnTown >= 0 && g_ActiveRespawnTown < static_cast<int>(g_World.towns.size())
+			        ? Utf8ToWide(g_World.towns[g_ActiveRespawnTown].name)
+			        : L"잿빛 나루터";
+			SetMessage(L"쓰러졌습니다. 마지막으로 점화한 거점 ‘" + respawnTownName + L"’에서 복귀합니다.", 6.f);
 		}
 	}
 
