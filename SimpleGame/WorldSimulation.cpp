@@ -92,6 +92,29 @@ bool WorldSimulation::OnRoad(WorldPoint p) const
 	return false;
 }
 
+float WorldSimulation::RoadDistance(WorldPoint p, float* outHalfWidth) const
+{
+	float bestRatio = 1000.f;
+	float bestDist = 1000.f;
+	float bestWidth = 3.f;
+	for (const auto& road : m_Roads)
+	{
+		float d = SegmentDistance(p, road.start, road.end);
+		float ratio = d / std::max(0.5f, road.width);
+		if (ratio < bestRatio)
+		{
+			bestRatio = ratio;
+			bestDist = d;
+			bestWidth = road.width;
+		}
+	}
+	if (outHalfWidth != NULL)
+	{
+		*outHalfWidth = bestWidth;
+	}
+	return bestDist;
+}
+
 bool WorldSimulation::Load(const std::string& root)
 {
 	try

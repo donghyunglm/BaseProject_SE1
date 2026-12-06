@@ -341,6 +341,9 @@ namespace
 	bool g_LeftMouseDown = false;
 	float g_CrosshairSpread = 0.f;
 	float g_DashGhostTimer = 0.f;
+	float g_CombatFaceTimer = 0.f;
+	bool g_LastMoveFlipX = false;
+	Vec2 g_LastMapRevealPos = {-9999.f, -9999.f};
 	Vec2 g_PlayerFacing = {0.7071068f, 0.7071068f};
 	bool g_KeyDown[256] = {false};
 	bool g_AttackRequested = false;
@@ -3446,32 +3449,6 @@ namespace
 			GetAbilityColor(g_SelectedCoreAbility, coreR, coreG, coreB);
 			DrawSoftShadow(WorldToScreen(position.x, position.z), 16.f, 4.5f);
 			Vec2 screen = WorldToScreen(position.x, position.z);
-			// Tactical laser sight line along aim direction
-			if (g_MouseAimActive && !g_Title && !g_Talk.open && !g_ShowWorldMap && !g_Journal)
-			{
-				Vec2 aim = GetAimDirection();
-				Vec2 laserEnd = WorldToScreen(position.x + aim.x * 7.2f, position.z + aim.z * 7.2f);
-				float dx = laserEnd.x - screen.x;
-				float dy = laserEnd.z - screen.z;
-				float len = sqrtf(dx * dx + dy * dy);
-				if (len > 4.f)
-				{
-					float nx = -dy / len * 0.9f;
-					float ny = dx / len * 0.9f;
-					g_Renderer->DrawSolidQuad(screen.x + nx,
-					                          screen.z + 24.f + ny,
-					                          laserEnd.x + nx,
-					                          laserEnd.z + 20.f + ny,
-					                          laserEnd.x - nx,
-					                          laserEnd.z + 20.f - ny,
-					                          screen.x - nx,
-					                          screen.z + 24.f - ny,
-					                          coreR,
-					                          coreG,
-					                          coreB,
-					                          0.26f);
-				}
-			}
 			// Overcharge / Dash-empower tactical floor aura
 			float overchargeRatio = g_Overcharge / 100.f;
 			if (overchargeRatio > 0.25f || g_DashEmpowerTimer > 0.f)
@@ -3494,17 +3471,49 @@ namespace
 				recoilOffset.z = backScreen.z - screen.z;
 			}
 			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 15.f)) % 4 : 0;
-			if (clip == "attack")
+			bool spriteFlipX = g_LastMoveFlipX;
+			if (clip == "attack" || g_CombatFaceTimer > 0.f)
 			{
 				frame = 13;
+				spriteFlipX = (g_PlayerFacing.x - g_PlayerFacing.z) < 0.f;
 			}
-			else if (!g_PlayerMoving && g_PlayerFacing.x + g_PlayerFacing.z < -0.5f)
+			else if (g_PlayerMoving)
 			{
-				frame = 12;
+				float speed = Length(g_PlayerVelocity);
+				float velScreenX = g_PlayerVelocity.x - g_PlayerVelocity.z;
+				float velScreenY = -(g_PlayerVelocity.x + g_PlayerVelocity.z);
+				if (fabsf(velScreenX) > 0.15f)
+				{
+					g_LastMoveFlipX = (velScreenX < 0.f);
+				}
+				spriteFlipX = g_LastMoveFlipX;
+				// Walking upward/away from camera displays the back-facing pose cleanly
+				if (speed > 0.2f && velScreenY > speed * 0.55f && fabsf(velScreenX) < speed * 0.55f)
+				{
+					frame = 12;
+					spriteFlipX = false;
+				}
+			}
+			else
+			{
+				if (g_PlayerFacing.x + g_PlayerFacing.z < -0.55f &&
+				    fabsf(g_PlayerFacing.x - g_PlayerFacing.z) < 0.55f)
+				{
+					frame = 12;
+					spriteFlipX = false;
+				}
+				else
+				{
+					if (fabsf(g_PlayerFacing.x - g_PlayerFacing.z) > 0.15f)
+					{
+						g_LastMoveFlipX = (g_PlayerFacing.x - g_PlayerFacing.z) < 0.f;
+					}
+					spriteFlipX = g_LastMoveFlipX;
+				}
 			}
 			float jump =
 			    clip == "jump" ? sinf((g_WorldTime - g_PlayerJumpStart) / 1.333f * 3.14159265f) * 30.f : 0.f;
-			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.5f : sinf(g_WorldTime * 2.6f) * 0.8f;
+			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.8f : sinf(g_WorldTime * 2.6f) * 0.8f;
 			bool blink = g_PlayerInvulnerabilityTimer > 0.f && sinf(g_WorldTime * 30.f) > 0.f;
 			float flash = g_PlayerHitFlash > 0.15f ? 0.65f : (g_DodgeTimer > 0.f ? 0.35f : 0.f);
 			float spriteW = 95.f * (1.f + recoilScale * 0.08f);
@@ -3516,13 +3525,38 @@ namespace
 			                       screen.z + recoilOffset.z + jump + bob,
 			                       spriteW,
 			                       spriteH,
-			                       g_PlayerFacing.x - g_PlayerFacing.z < 0.f,
+			                       spriteFlipX,
 			                       blink ? 0.52f : 1.f,
 			                       flash);
-			// Floating shoulder tactical core drone orbiting player
+			// Floating shoulder tactical core drone tracks cursor aim independently from body stride
 			float droneAngle = g_WorldTime * 2.4f;
 			float droneX = screen.x + cosf(droneAngle) * 28.f;
 			float droneY = screen.z + 58.f + sinf(droneAngle * 2.f) * 5.f + jump;
+			if (g_MouseAimActive && !g_Title && !g_Talk.open && !g_ShowWorldMap && !g_Journal && !g_InventoryOpen)
+			{
+				Vec2 aim = GetAimDirection();
+				Vec2 laserEnd = WorldToScreen(position.x + aim.x * 7.2f, position.z + aim.z * 7.2f);
+				float dx = laserEnd.x - droneX;
+				float dy = (laserEnd.z + 20.f) - droneY;
+				float len = sqrtf(dx * dx + dy * dy);
+				if (len > 4.f)
+				{
+					float nx = -dy / len * 0.85f;
+					float ny = dx / len * 0.85f;
+					g_Renderer->DrawSolidQuad(droneX + nx,
+					                          droneY + ny,
+					                          laserEnd.x + nx,
+					                          laserEnd.z + 20.f + ny,
+					                          laserEnd.x - nx,
+					                          laserEnd.z + 20.f - ny,
+					                          droneX - nx,
+					                          droneY - ny,
+					                          coreR,
+					                          coreG,
+					                          coreB,
+					                          0.22f);
+				}
+			}
 			g_Renderer->DrawEllipse(droneX, droneY, 13.f, 13.f, coreR, coreG, coreB, 0.28f, 16);
 			g_Renderer->DrawEllipse(droneX, droneY, 6.f, 6.f, 0.08f, 0.14f, 0.18f, 0.95f, 12);
 			g_Renderer->DrawEllipse(droneX, droneY, 3.6f, 3.6f, coreR, coreG, coreB, 0.98f, 12);
@@ -4733,6 +4767,7 @@ namespace
 		}
 		MapMarker playerMarker;
 		playerMarker.position = {player.x, player.z};
+		playerMarker.facing = {g_PlayerFacing.x, g_PlayerFacing.z};
 		playerMarker.label = L"현재 위치";
 		playerMarker.kind = 4;
 		mapMarkers.push_back(playerMarker);
@@ -4752,7 +4787,7 @@ namespace
 		                   mapWidth - 16.f,
 		                   136.f,
 		                   {player.x, player.z},
-		                   3.6f,
+		                   3.4f,
 		                   mapMarkers,
 		                   false);
 
@@ -5001,7 +5036,13 @@ namespace
 			float height = static_cast<float>(g_WindowHeight) - 76.f;
 			UiPanel(left, top, width, height, 0.28f, 0.86f, 0.90f);
 			UiText(left + 22.f, top + 16.f, L"항로 탐색  //  PLANET SURVEY", 0.36f, 0.89f, 0.92f, 23, true);
-			UiText(left + width - 210.f, top + 24.f, L"M 또는 ESC 닫기", 0.62f, 0.76f, 0.82f, 15);
+			UiText(left + width - 350.f,
+			       top + 24.f,
+			       L"탐사율 " + std::to_wstring(g_TacticalMap.ExploredPercent()) + L"%   ·   M / ESC 닫기",
+			       0.62f,
+			       0.76f,
+			       0.82f,
+			       15);
 			g_TacticalMap.Draw(*g_Renderer,
 			                   g_FontRenderer,
 			                   g_WindowWidth,
@@ -5761,6 +5802,8 @@ namespace
 			g_AttackCooldown = cooldown;
 			g_AttackEffectTimer = 0.12f;
 			g_PlayerAttackStart = g_WorldTime;
+			g_PlayerFacing = GetAimDirection();
+			g_CombatFaceTimer = 0.22f;
 			g_CrosshairSpread = std::min(1.f, g_CrosshairSpread + (wasThird ? 0.85f : 0.50f));
 		}
 	}
@@ -5774,6 +5817,7 @@ namespace
 		Vec2 origin = GetActorPosition(g_PlayerActor);
 		Vec2 aim = GetAimDirection();
 		g_PlayerFacing = aim;
+		g_CombatFaceTimer = 0.24f;
 		float red = 0.34f;
 		float green = 0.92f;
 		float blue = 1.f;
@@ -6388,6 +6432,7 @@ namespace
 				}
 				g_TownReclaimed[townIdx] = true;
 				g_ActiveRespawnTown = townIdx;
+				g_TacticalMap.RevealArea({gracePos.x, gracePos.z}, 38.f);
 				if (townIdx == 1)
 				{
 					g_DawnOutpostDiscovered = true;
@@ -6741,6 +6786,7 @@ namespace
 		Vec2 origin = GetActorPosition(g_PlayerActor);
 		Vec2 facing = GetAimDirection();
 		g_PlayerFacing = facing;
+		g_CombatFaceTimer = 0.28f;
 		SkillEffect& effect = g_Skills[ability];
 		float range = ability == CORE_ABILITY_STASIS ? 5.5f : 13.f;
 		effect.end = {origin.x + facing.x * range, origin.z + facing.z * range};
@@ -7841,6 +7887,7 @@ namespace
 		g_DodgeTimer = std::max(0.f, g_DodgeTimer - deltaTime);
 		g_DodgeCooldown = std::max(0.f, g_DodgeCooldown - deltaTime);
 		g_DashEmpowerTimer = std::max(0.f, g_DashEmpowerTimer - deltaTime);
+		g_CombatFaceTimer = std::max(0.f, g_CombatFaceTimer - realDelta);
 		g_PlayerRecoilTimer = std::max(0.f, g_PlayerRecoilTimer - realDelta);
 		g_PlayerInvulnerabilityTimer = std::max(0.f, g_PlayerInvulnerabilityTimer - deltaTime);
 		g_PlayerHitFlash = std::max(0.f, g_PlayerHitFlash - deltaTime * 2.6f);
@@ -7911,14 +7958,10 @@ namespace
 		{
 			direction.x /= inputLength;
 			direction.z /= inputLength;
-			if (!g_MouseAimActive)
+			if (g_CombatFaceTimer <= 0.f)
 			{
 				g_PlayerFacing = direction;
 			}
-		}
-		if (g_MouseAimActive && g_DodgeTimer <= 0.f)
-		{
-			g_PlayerFacing = GetAimDirection();
 		}
 
 		if (g_DodgeTimer > 0.f)
@@ -7998,6 +8041,11 @@ namespace
 		}
 
 		Vec2 playerPosition = GetActorPosition(g_PlayerActor);
+		if (Distance(playerPosition, g_LastMapRevealPos) >= 1.5f)
+		{
+			g_TacticalMap.RevealArea({playerPosition.x, playerPosition.z}, 24.f);
+			g_LastMapRevealPos = playerPosition;
+		}
 		float cameraBlend = 1.f - expf(-CAMERA_FOLLOW_RESPONSE * deltaTime);
 		g_CameraPosition.x += (playerPosition.x - g_CameraPosition.x) * cameraBlend;
 		g_CameraPosition.z += (playerPosition.z - g_CameraPosition.z) * cameraBlend;
@@ -8263,8 +8311,17 @@ namespace
 			g_DodgeRequested = false;
 			g_KeyDown[' '] = false;
 			g_MapDragging = false;
-			g_MapZoom = 1.f;
-			g_MapFocus = {0.f, 0.f};
+			if (g_ShowWorldMap && g_PlayerActor != NULL)
+			{
+				Vec2 pos = GetActorPosition(g_PlayerActor);
+				g_MapZoom = 1.65f;
+				g_MapFocus = {pos.x, pos.z};
+			}
+			else
+			{
+				g_MapZoom = 1.f;
+				g_MapFocus = {0.f, 0.f};
+			}
 		}
 		if (key == 'j' && g_WorldTime - g_PlayerJumpStart >= 1.333f)
 		{
@@ -8367,10 +8424,14 @@ namespace
 			{
 				return;
 			}
-			float dx = (x - g_MapMouseX) * 768.f / ((g_WindowWidth - 116.f) * g_MapZoom * 1.1f);
-			float dz = (y - g_MapMouseY) * 512.f / ((g_WindowHeight - 235.f) * g_MapZoom * 0.55f);
-			g_MapFocus.x = std::max(-150.f, std::min(150.f, g_MapFocus.x - (dx + dz) * 0.5f));
-			g_MapFocus.z = std::max(-150.f, std::min(150.f, g_MapFocus.z - (dz - dx) * 0.5f));
+			float mapHeight = std::max(100.f, static_cast<float>(g_WindowHeight) - 230.f);
+			WorldPoint worldSpan = g_TacticalMap.WorldSpan();
+			float worldPerPixelX = worldSpan.x / (mapHeight * g_MapZoom);
+			float worldPerPixelZ = worldSpan.z / (mapHeight * g_MapZoom);
+			g_MapFocus.x = std::max(g_World.minimum.x,
+			                        std::min(g_World.maximum.x, g_MapFocus.x - (x - g_MapMouseX) * worldPerPixelX));
+			g_MapFocus.z = std::max(g_World.minimum.z,
+			                        std::min(g_World.maximum.z, g_MapFocus.z + (y - g_MapMouseY) * worldPerPixelZ));
 			g_MapMouseX = x;
 			g_MapMouseY = y;
 			return;
@@ -8392,7 +8453,7 @@ namespace
 	{
 		if (g_ShowWorldMap)
 		{
-			g_MapZoom = std::max(1.f, std::min(5.f, g_MapZoom * (direction > 0 ? 1.2f : 0.833333f)));
+			g_MapZoom = std::max(1.f, std::min(6.f, g_MapZoom * (direction > 0 ? 1.2f : 0.833333f)));
 		}
 	}
 
@@ -8631,6 +8692,7 @@ namespace
 		g_ComboTimer = 0.f;
 		g_Overcharge = 0.f;
 		g_OverdriveTimer = 0.f;
+		g_CombatFaceTimer = 0.f;
 		g_ShotComboCount = 0;
 		const int defaultInv[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
 		std::copy_n(defaultInv, ITEM_COUNT, g_Inventory);
@@ -8772,12 +8834,19 @@ int main(int argc, char** argv)
 	{
 		mapTrees.push_back({tree.x, tree.z});
 	}
-	if (!g_TacticalMap.Initialize(g_World, mapTrees, g_PerformanceProfiler))
+	std::vector<WorldPoint> mapLandmarks;
+	for (const FieldBeacon& beacon : g_FieldBeacons)
+	{
+		mapLandmarks.push_back({beacon.position.x, beacon.position.z});
+	}
+	if (!g_TacticalMap.Initialize(g_World, mapTrees, mapLandmarks, g_PerformanceProfiler))
 	{
 		DestroyKoreanFont();
 		delete g_Renderer;
 		return 1;
 	}
+	g_TacticalMap.RevealArea(g_World.towns[0].center, 34.f);
+	g_LastMapRevealPos = PLAYER_START;
 	if (g_ResourceSmokeTest && !ValidateRuntimeIntegration())
 	{
 		std::cerr << "[smoke] runtime_integration_failed" << std::endl;
@@ -8792,16 +8861,24 @@ int main(int argc, char** argv)
 		WorldPoint sample = g_World.spawns[3].position;
 		SetActorPosition(g_PlayerActor, {sample.x + 5.f, sample.z});
 		g_CameraPosition = {sample.x + 5.f, sample.z};
+		g_TacticalMap.RevealArea({sample.x + 5.f, sample.z}, 26.f);
 	}
 	if (g_LakeSmokeTest)
 	{
 		SetActorPosition(g_PlayerActor, {g_World.lake.x - 6.f, g_World.lake.z + 2.f});
 		g_CameraPosition = {g_World.lake.x - 4.f, g_World.lake.z};
+		g_TacticalMap.RevealArea(g_World.lake, 26.f);
 		g_Quest = QUEST_CLEANSE_LAKE;
 	}
 	if (g_MapSmokeTest)
 	{
+		// Simulate having walked out along the road from Ash Harbor toward Dawn Outpost & the lake
+		g_TacticalMap.RevealArea({g_World.lake.x, g_World.lake.z}, 22.f);
+		g_TacticalMap.RevealArea({-74.f, -60.f}, 24.f);
+		g_TacticalMap.RevealArea({-54.f, -38.f}, 24.f);
 		g_ShowWorldMap = true;
+		g_MapFocus = {-72.f, -62.f};
+		g_MapZoom = 1.65f;
 	}
 	if (g_InventorySmokeTest)
 	{

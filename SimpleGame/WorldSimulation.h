@@ -106,6 +106,7 @@ class WorldSimulation
 	bool Walkable(WorldPoint position, float margin = 0.25f) const;
 	bool Protected(WorldPoint position) const;
 	bool OnRoad(WorldPoint position) const;
+	float RoadDistance(WorldPoint position, float* outHalfWidth = NULL) const;
 	int TownAt(WorldPoint position) const;
 	int TownIndex(const std::string& id) const;
 	std::vector<WorldPoint> FindPath(WorldPoint start, WorldPoint goal) const;

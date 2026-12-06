@@ -86,6 +86,7 @@ struct JourneySnapshot
 	int upgrades[4]{};
 	bool beaconPurified[5]{};
 	int beaconKills[5]{};
+	std::vector<unsigned int> exploredBits;
 	float cooldown[CORE_ABILITY_COUNT]{};
 	WorldSimulation world;
 	std::vector<Enemy> enemies;
@@ -157,6 +158,17 @@ struct JourneySnapshot
 		for (int b = 0; b < 5; ++b)
 		{
 			Fields(ar, beaconPurified[b], beaconKills[b]);
+		}
+		size_t fogWords = exploredBits.size();
+		ar.field(fogWords);
+		if (fogWords > 4096)
+		{
+			throw std::runtime_error("Invalid fog word count");
+		}
+		exploredBits.resize(fogWords);
+		for (size_t w = 0; w < fogWords; ++w)
+		{
+			ar.field(exploredBits[w]);
 		}
 		size_t count = world.events.size();
 		ar.field(count);
@@ -277,8 +289,9 @@ void SaveJourney()
 		std::ofstream out(g_VerifySave ? "../output/integration/test-journey.tmp" : "Saves/journey.tmp",
 		                  std::ios::binary | std::ios::trunc);
 		out.exceptions(std::ios::failbit | std::ios::badbit);
-		out << "AFTERLIGHT 2 " << std::setprecision(9);
+		out << "AFTERLIGHT 3 " << std::setprecision(9);
 		JourneySnapshot snap;
+		snap.exploredBits = g_TacticalMap.ExportExploredBits();
 		snap.visited = g_SitesVisited;
 		snap.seed = g_WorldSeed;
 		snap.random = g_RandomState;
@@ -342,7 +355,7 @@ bool LoadJourney()
 		std::string tag;
 		int version = 0;
 		in >> tag >> version;
-		if (tag != "AFTERLIGHT" || version != 2)
+		if (tag != "AFTERLIGHT" || version != 3)
 		{
 			throw std::runtime_error("Unknown save");
 		}
@@ -412,11 +425,25 @@ bool LoadJourney()
 		{
 			trees.push_back({tree.x, tree.z});
 		}
+		std::vector<WorldPoint> landmarks;
+		for (const FieldBeacon& beacon : g_FieldBeacons)
+		{
+			landmarks.push_back({beacon.position.x, beacon.position.z});
+		}
 		g_TacticalMap.Shutdown();
-		if (!g_TacticalMap.Initialize(g_World, trees, g_PerformanceProfiler))
+		if (!g_TacticalMap.Initialize(g_World, trees, landmarks, g_PerformanceProfiler))
 		{
 			throw std::runtime_error("Map restore failed");
 		}
+		if (!snap.exploredBits.empty())
+		{
+			g_TacticalMap.ImportExploredBits(snap.exploredBits);
+		}
+		else
+		{
+			g_TacticalMap.RevealArea(g_World.towns[0].center, 34.f);
+		}
+		g_LastMapRevealPos = snap.player;
 		SetMessage(L"저장한 항로를 이어갑니다.");
 		return true;
 	}
