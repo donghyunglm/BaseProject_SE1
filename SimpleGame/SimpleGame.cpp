@@ -4892,7 +4892,7 @@ namespace
 		                   mapWidth - 16.f,
 		                   136.f,
 		                   {player.x, player.z},
-		                   3.4f,
+		                   4.8f,
 		                   mapMarkers,
 		                   false);
 
@@ -8452,7 +8452,7 @@ namespace
 			if (g_ShowWorldMap && g_PlayerActor != NULL)
 			{
 				Vec2 pos = GetActorPosition(g_PlayerActor);
-				g_MapZoom = 1.65f;
+				g_MapZoom = 2.2f;
 				g_MapFocus = {pos.x, pos.z};
 				g_MapFollowPlayer = true;
 				g_MapOpacity = 0.92f;
@@ -8568,12 +8568,13 @@ namespace
 			g_MapFollowPlayer = false;
 			float mapHeight = std::max(100.f, static_cast<float>(g_WindowHeight) - 230.f);
 			WorldPoint worldSpan = g_TacticalMap.WorldSpan();
-			float worldPerPixelX = worldSpan.x / (mapHeight * g_MapZoom);
-			float worldPerPixelZ = worldSpan.z / (mapHeight * g_MapZoom);
-			g_MapFocus.x = std::max(g_World.minimum.x,
-			                        std::min(g_World.maximum.x, g_MapFocus.x - (x - g_MapMouseX) * worldPerPixelX));
-			g_MapFocus.z = std::max(g_World.minimum.z,
-			                        std::min(g_World.maximum.z, g_MapFocus.z + (y - g_MapMouseY) * worldPerPixelZ));
+			float dr = -(x - g_MapMouseX) * (worldSpan.x / (mapHeight * g_MapZoom));
+			float dd = -(y - g_MapMouseY) * (worldSpan.z / (mapHeight * g_MapZoom));
+			const float invSqrt2 = 0.70710678f;
+			g_MapFocus.x =
+			    std::max(g_World.minimum.x, std::min(g_World.maximum.x, g_MapFocus.x + (dd + dr) * invSqrt2));
+			g_MapFocus.z =
+			    std::max(g_World.minimum.z, std::min(g_World.maximum.z, g_MapFocus.z + (dd - dr) * invSqrt2));
 			g_MapMouseX = x;
 			g_MapMouseY = y;
 			return;
@@ -8595,7 +8596,7 @@ namespace
 	{
 		if (g_ShowWorldMap)
 		{
-			g_MapZoom = std::max(1.f, std::min(6.f, g_MapZoom * (direction > 0 ? 1.2f : 0.833333f)));
+			g_MapZoom = std::max(1.f, std::min(7.f, g_MapZoom * (direction > 0 ? 1.2f : 0.833333f)));
 		}
 	}
 
@@ -9021,7 +9022,7 @@ int main(int argc, char** argv)
 		g_ShowWorldMap = true;
 		g_MapFollowPlayer = false;
 		g_MapFocus = {-72.f, -62.f};
-		g_MapZoom = 1.65f;
+		g_MapZoom = 2.2f;
 	}
 	if (g_InventorySmokeTest)
 	{

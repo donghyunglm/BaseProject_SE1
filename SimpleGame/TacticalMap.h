@@ -33,6 +33,7 @@ class TacticalMap
 	void ImportExploredBits(const std::vector<unsigned int>& bits);
 	WorldPoint WorldSpan() const;
 	WorldPoint Project(WorldPoint position) const;
+	WorldPoint Unproject(float u, float v) const;
 	void Draw(Renderer& renderer,
 	          FontRenderer& font,
 	          int windowWidth,

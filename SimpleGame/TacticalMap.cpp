@@ -74,15 +74,43 @@ namespace
 	}
 } // namespace
 
+namespace
+{
+	const float MAP_INV_SQRT2 = 0.70710678f;
+} // namespace
+
 WorldPoint TacticalMap::WorldSpan() const
 {
-	return {std::max(1.f, m_Max.x - m_Min.x), std::max(1.f, m_Max.z - m_Min.z)};
+	float spanX = std::max(1.f, m_Max.x - m_Min.x);
+	float spanZ = std::max(1.f, m_Max.z - m_Min.z);
+	// 1:1 Euclidean span covering the screen-aligned (WASD) rotated world without aspect distortion
+	float diag = (spanX + spanZ) * MAP_INV_SQRT2 + 16.f;
+	return {diag, diag};
 }
 
 WorldPoint TacticalMap::Project(WorldPoint p) const
 {
 	WorldPoint span = WorldSpan();
-	return {(p.x - m_Min.x) / span.x, (m_Max.z - p.z) / span.z};
+	float cx = (m_Min.x + m_Max.x) * 0.5f;
+	float cz = (m_Min.z + m_Max.z) * 0.5f;
+	float dx = p.x - cx;
+	float dz = p.z - cz;
+	// Screen-aligned Euclidean axes:
+	//   D (+x, -z) -> +u (Right), A (-x, +z) -> -u (Left)
+	//   W (-x, -z) -> -v (Up),    S (+x, +z) -> +v (Down)
+	float rightM = (dx - dz) * MAP_INV_SQRT2;
+	float downM = (dx + dz) * MAP_INV_SQRT2;
+	return {0.5f + rightM / span.x, 0.5f + downM / span.z};
+}
+
+WorldPoint TacticalMap::Unproject(float u, float v) const
+{
+	WorldPoint span = WorldSpan();
+	float cx = (m_Min.x + m_Max.x) * 0.5f;
+	float cz = (m_Min.z + m_Max.z) * 0.5f;
+	float rightM = (u - 0.5f) * span.x;
+	float downM = (v - 0.5f) * span.z;
+	return {cx + (downM + rightM) * MAP_INV_SQRT2, cz + (downM - rightM) * MAP_INV_SQRT2};
 }
 
 bool TacticalMap::Initialize(const WorldSimulation& world,
@@ -93,7 +121,6 @@ bool TacticalMap::Initialize(const WorldSimulation& world,
 	m_Profiler = &profiler;
 	m_Min = world.minimum;
 	m_Max = world.maximum;
-	WorldPoint span = WorldSpan();
 
 	m_BasePixels.assign(static_cast<size_t>(WIDTH) * HEIGHT * 4, 255);
 	m_DisplayPixels.assign(static_cast<size_t>(WIDTH) * HEIGHT * 4, 255);
@@ -106,11 +133,24 @@ bool TacticalMap::Initialize(const WorldSimulation& world,
 	// 1. Base terrain, regional postwar biomes, topographic contours, settlements, roads, and lake
 	for (int y = 0; y < HEIGHT; ++y)
 	{
-		float wz = m_Max.z - (static_cast<float>(y) + 0.5f) / HEIGHT * span.z;
+		float v = (static_cast<float>(y) + 0.5f) / HEIGHT;
 		for (int x = 0; x < WIDTH; ++x)
 		{
-			float wx = m_Min.x + (static_cast<float>(x) + 0.5f) / WIDTH * span.x;
-			WorldPoint p(wx, wz);
+			float u = (static_cast<float>(x) + 0.5f) / WIDTH;
+			WorldPoint p = Unproject(u, v);
+			float wx = p.x;
+			float wz = p.z;
+
+			if (wx < m_Min.x || wx > m_Max.x || wz < m_Min.z || wz > m_Max.z)
+			{
+				size_t idx = (static_cast<size_t>(y) * WIDTH + x) * 4;
+				m_BasePixels[idx] = 8;
+				m_BasePixels[idx + 1] = 12;
+				m_BasePixels[idx + 2] = 16;
+				m_BasePixels[idx + 3] = 255;
+				mask[static_cast<size_t>(y) * WIDTH + x] = 2;
+				continue;
+			}
 
 			float h = TerrainHeight(wx, wz);
 			unsigned int grain = (static_cast<unsigned int>(x) * 73856093u ^
@@ -283,16 +323,18 @@ bool TacticalMap::Initialize(const WorldSimulation& world,
 	}
 
 	// 2. Rasterize every actual settlement building footprint with drop shadow & roof ridge
+	WorldPoint mapSpan = WorldSpan();
 	for (size_t i = 0; i < world.obstacles.size(); ++i)
 	{
 		const WorldObstacle& obs = world.obstacles[i];
 		float radius = sqrtf(obs.halfX * obs.halfX + obs.halfZ * obs.halfZ) + 1.5f;
-		WorldPoint uvMin = Project({obs.position.x - radius, obs.position.z + radius});
-		WorldPoint uvMax = Project({obs.position.x + radius, obs.position.z - radius});
-		int x0 = std::max(1, static_cast<int>(floorf(uvMin.x * WIDTH)) - 2);
-		int x1 = std::min(WIDTH - 2, static_cast<int>(ceilf(uvMax.x * WIDTH)) + 4);
-		int y0 = std::max(1, static_cast<int>(floorf(uvMin.z * HEIGHT)) - 2);
-		int y1 = std::min(HEIGHT - 2, static_cast<int>(ceilf(uvMax.z * HEIGHT)) + 4);
+		WorldPoint uvCenter = Project(obs.position);
+		float rU = radius / mapSpan.x;
+		float rV = radius / mapSpan.z;
+		int x0 = std::max(1, static_cast<int>(floorf((uvCenter.x - rU) * WIDTH)) - 2);
+		int x1 = std::min(WIDTH - 2, static_cast<int>(ceilf((uvCenter.x + rU) * WIDTH)) + 4);
+		int y0 = std::max(1, static_cast<int>(floorf((uvCenter.z - rV) * HEIGHT)) - 2);
+		int y1 = std::min(HEIGHT - 2, static_cast<int>(ceilf((uvCenter.z + rV) * HEIGHT)) + 4);
 
 		float c = cosf(obs.yaw);
 		float s = sinf(obs.yaw);
@@ -307,20 +349,20 @@ bool TacticalMap::Initialize(const WorldSimulation& world,
 			for (int px = x0; px <= x1; ++px)
 			{
 				// Shadow pass (shifted +2px, +2px)
-				float swx = m_Min.x + (static_cast<float>(px - 2) + 0.5f) / WIDTH * span.x;
-				float swz = m_Max.z - (static_cast<float>(py - 2) + 0.5f) / HEIGHT * span.z;
-				float sdx = swx - obs.position.x;
-				float sdz = swz - obs.position.z;
+				WorldPoint sp = Unproject((static_cast<float>(px - 2) + 0.5f) / WIDTH,
+				                          (static_cast<float>(py - 2) + 0.5f) / HEIGHT);
+				float sdx = sp.x - obs.position.x;
+				float sdz = sp.z - obs.position.z;
 				if (fabsf(c * sdx + s * sdz) <= obs.halfX + 0.25f &&
 				    fabsf(-s * sdx + c * sdz) <= obs.halfZ + 0.25f)
 				{
 					BlendPixel(m_BasePixels, WIDTH, HEIGHT, px, py, 10.f, 14.f, 18.f, 0.55f);
 				}
 
-				float wx = m_Min.x + (static_cast<float>(px) + 0.5f) / WIDTH * span.x;
-				float wz = m_Max.z - (static_cast<float>(py) + 0.5f) / HEIGHT * span.z;
-				float dx = wx - obs.position.x;
-				float dz = wz - obs.position.z;
+				WorldPoint wp =
+				    Unproject((static_cast<float>(px) + 0.5f) / WIDTH, (static_cast<float>(py) + 0.5f) / HEIGHT);
+				float dx = wp.x - obs.position.x;
+				float dz = wp.z - obs.position.z;
 				float lx = fabsf(c * dx + s * dz);
 				float lz = fabsf(-s * dx + c * dz);
 				if (lx <= obs.halfX && lz <= obs.halfZ)
@@ -576,22 +618,24 @@ void TacticalMap::RevealArea(WorldPoint center, float radius)
 		return;
 	}
 	WorldPoint span = WorldSpan();
-	WorldPoint uvMin = Project({center.x - radius, center.z + radius});
-	WorldPoint uvMax = Project({center.x + radius, center.z - radius});
-	int gx0 = std::max(0, static_cast<int>(floorf(uvMin.x * (FOG_SIZE - 1))) - 1);
-	int gx1 = std::min(FOG_SIZE - 1, static_cast<int>(ceilf(uvMax.x * (FOG_SIZE - 1))) + 1);
-	int gy0 = std::max(0, static_cast<int>(floorf(uvMin.z * (FOG_SIZE - 1))) - 1);
-	int gy1 = std::min(FOG_SIZE - 1, static_cast<int>(ceilf(uvMax.z * (FOG_SIZE - 1))) + 1);
+	WorldPoint uvCenter = Project(center);
+	float rU = radius / span.x;
+	float rV = radius / span.z;
+	int gx0 = std::max(0, static_cast<int>(floorf((uvCenter.x - rU) * (FOG_SIZE - 1))) - 1);
+	int gx1 = std::min(FOG_SIZE - 1, static_cast<int>(ceilf((uvCenter.x + rU) * (FOG_SIZE - 1))) + 1);
+	int gy0 = std::max(0, static_cast<int>(floorf((uvCenter.z - rV) * (FOG_SIZE - 1))) - 1);
+	int gy1 = std::min(FOG_SIZE - 1, static_cast<int>(ceilf((uvCenter.z + rV) * (FOG_SIZE - 1))) + 1);
 
 	float innerRadius = radius * 0.72f;
 	bool changed = false;
 	for (int gy = gy0; gy <= gy1; ++gy)
 	{
-		float wz = m_Max.z - static_cast<float>(gy) / (FOG_SIZE - 1) * span.z;
+		float v = static_cast<float>(gy) / (FOG_SIZE - 1);
 		for (int gx = gx0; gx <= gx1; ++gx)
 		{
-			float wx = m_Min.x + static_cast<float>(gx) / (FOG_SIZE - 1) * span.x;
-			float d = WorldDistance({wx, wz}, center);
+			float u = static_cast<float>(gx) / (FOG_SIZE - 1);
+			WorldPoint wp = Unproject(u, v);
+			float d = WorldDistance(wp, center);
 			if (d >= radius)
 			{
 				continue;
@@ -636,14 +680,30 @@ int TacticalMap::ExploredPercent() const
 		return 0;
 	}
 	int revealed = 0;
-	for (unsigned char v : m_Explored)
+	int totalInWorld = 0;
+	for (int gy = 0; gy < FOG_SIZE; ++gy)
 	{
-		if (v >= 96)
+		float v = static_cast<float>(gy) / (FOG_SIZE - 1);
+		for (int gx = 0; gx < FOG_SIZE; ++gx)
 		{
-			++revealed;
+			float u = static_cast<float>(gx) / (FOG_SIZE - 1);
+			WorldPoint wp = Unproject(u, v);
+			if (wp.x < m_Min.x || wp.x > m_Max.x || wp.z < m_Min.z || wp.z > m_Max.z)
+			{
+				continue;
+			}
+			++totalInWorld;
+			if (m_Explored[static_cast<size_t>(gy) * FOG_SIZE + gx] >= 96)
+			{
+				++revealed;
+			}
 		}
 	}
-	return static_cast<int>((revealed * 100 + static_cast<int>(m_Explored.size()) / 2) / m_Explored.size());
+	if (totalInWorld <= 0)
+	{
+		return 0;
+	}
+	return std::min(100, (revealed * 100 + totalInWorld / 2) / totalInWorld);
 }
 
 std::vector<unsigned int> TacticalMap::ExportExploredBits() const
@@ -727,7 +787,7 @@ void TacticalMap::Draw(Renderer& renderer,
 		return;
 	}
 	ScopedPerformanceStage mapStage(*m_Profiler, PERFORMANCE_STAGE_MAP_RENDER);
-	zoom = std::max(1.f, std::min(6.f, zoom));
+	zoom = std::max(1.f, std::min(7.f, zoom));
 	float aspect = width / std::max(1.f, height);
 	float spanV = 1.f / zoom;
 	float spanU = spanV * aspect;
@@ -838,29 +898,30 @@ void TacticalMap::Draw(Renderer& renderer,
 
 		if (marker.kind == 4)
 		{
-			// Directional player arrow on top-down map (+x right, +z up)
-			float fx = marker.facing.x;
-			float fz = marker.facing.z;
-			float flen = sqrtf(fx * fx + fz * fz);
+			// Directional player arrow aligned 1:1 with WASD screen axes:
+			//   +arrowX = Right (D), +arrowY = Up (W)
+			float arrowX = (marker.facing.x - marker.facing.z) * MAP_INV_SQRT2;
+			float arrowY = -(marker.facing.x + marker.facing.z) * MAP_INV_SQRT2;
+			float flen = sqrtf(arrowX * arrowX + arrowY * arrowY);
 			if (flen > 0.01f)
 			{
-				fx /= flen;
-				fz /= flen;
+				arrowX /= flen;
+				arrowY /= flen;
 			}
 			else
 			{
-				fx = 0.f;
-				fz = 1.f;
+				arrowX = 0.f;
+				arrowY = -1.f;
 			}
-			float px = -fz;
-			float py = fx;
+			float px = -arrowY;
+			float py = arrowX;
 			renderer.DrawEllipse(sx, sy, 8.f, 8.f, 0.04f, 0.09f, 0.12f, 0.92f, 16);
-			renderer.DrawSolidTriangle(sx + fx * 8.5f,
-			                           sy + fz * 8.5f,
-			                           sx - fx * 5.f + px * 5.2f,
-			                           sy - fz * 5.f + py * 5.2f,
-			                           sx - fx * 5.f - px * 5.2f,
-			                           sy - fz * 5.f - py * 5.2f,
+			renderer.DrawSolidTriangle(sx + arrowX * 8.5f,
+			                           sy + arrowY * 8.5f,
+			                           sx - arrowX * 5.f + px * 5.2f,
+			                           sy - arrowY * 5.f + py * 5.2f,
+			                           sx - arrowX * 5.f - px * 5.2f,
+			                           sy - arrowY * 5.f - py * 5.2f,
 			                           red,
 			                           green,
 			                           blue,
