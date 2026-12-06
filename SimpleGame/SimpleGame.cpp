@@ -136,6 +136,7 @@ namespace
 		CoreAbility coreAbility;
 		int remainingHits;
 		int lastHitEnemyIndex;
+		bool empowered;
 		bool active;
 	};
 
@@ -238,12 +239,22 @@ namespace
 	bool g_KeyDown[256] = {false};
 	bool g_AttackRequested = false;
 	bool g_DodgeRequested = false;
+	bool g_MeleeRequested = false;
 	float g_AttackCooldown = 0.f;
 	float g_AttackEffectTimer = 0.f;
+	float g_MeleeCooldown = 0.f;
 	float g_DodgeTimer = 0.f;
 	float g_DodgeCooldown = 0.f;
+	float g_DashEmpowerTimer = 0.f;
 	float g_PlayerInvulnerabilityTimer = 0.f;
 	float g_PlayerHitFlash = 0.f;
+	float g_PlayerRecoilTimer = 0.f;
+	Vec2 g_PlayerRecoilDir = {0.f, 0.f};
+	float g_DustTimer = 0.f;
+	int g_ShotComboCount = 0;
+	int g_ComboHits = 0;
+	float g_ComboTimer = 0.f;
+	float g_Overcharge = 0.f;
 	Vec2 g_DodgeDirection = {0.f, 0.f};
 	PlayerStats g_PlayerStats = {1, 0, 60, 100.f, 100.f, 14.f, 2.f, 5.2f};
 	float g_PlayerDisplayHealth = 100.f;
@@ -261,8 +272,8 @@ namespace
 	SkillEffect g_Skills[CORE_ABILITY_COUNT];
 	float g_SkillCooldown[CORE_ABILITY_COUNT]{};
 	float g_PlayerSlow = 0.f;
-	const wchar_t* SKILL_NAMES[] = {L"코어 미장착", L"관통 사격", L"정지장", L"흡수 연결", L"충격파"};
-	const float FIELD_RADIUS = 2.f;
+	const wchar_t* SKILL_NAMES[] = {L"펄스 노바", L"오비탈 레일", L"크라이오 돔", L"사이펀 스톰", L"슈퍼노바"};
+	const float FIELD_RADIUS = 2.4f;
 	const float LEAP_TIME = 0.52f;
 
 	struct CombatParticle
@@ -337,11 +348,49 @@ namespace
 		float blue;
 	};
 
+	struct SlashArc
+	{
+		Vec2 origin;
+		Vec2 direction;
+		float radius;
+		float life;
+		float maxLife;
+		float red;
+		float green;
+		float blue;
+		bool parried;
+	};
+
+	struct GroundScorch
+	{
+		Vec2 position;
+		float radius;
+		float life;
+		float maxLife;
+		float red;
+		float green;
+		float blue;
+		bool smolder;
+	};
+
+	struct ShellCasing
+	{
+		Vec2 position;
+		float height;
+		Vec2 velocity;
+		float verticalVelocity;
+		float life;
+		float maxLife;
+	};
+
 	std::vector<CombatParticle> g_Particles;
 	std::vector<BeamTrail> g_BeamTrails;
 	std::vector<DashGhost> g_DashGhosts;
 	std::vector<FloatingText> g_FloatingTexts;
 	std::vector<EnemyProjectile> g_EnemyProjectiles;
+	std::vector<SlashArc> g_SlashArcs;
+	std::vector<GroundScorch> g_Scorches;
+	std::vector<ShellCasing> g_ShellCasings;
 
 	struct CachedWav
 	{
@@ -527,7 +576,7 @@ namespace
 	                   float blue,
 	                   bool ring = false)
 	{
-		if (g_Particles.size() >= 220)
+		if (g_Particles.size() >= 360)
 		{
 			g_Particles.erase(g_Particles.begin());
 		}
@@ -610,6 +659,94 @@ namespace
 		}
 		g_EnemyProjectiles.push_back(
 		    {origin, {direction.x * speed, direction.z * speed}, damage, 0.58f, life, leavesField, ownerIndex, red, green, blue});
+	}
+
+	void GetAbilityColor(CoreAbility ability, float& red, float& green, float& blue)
+	{
+		switch (ability)
+		{
+		case CORE_ABILITY_PIERCE:
+			red = 1.f;
+			green = 0.64f;
+			blue = 0.18f;
+			break;
+		case CORE_ABILITY_STASIS:
+			red = 0.34f;
+			green = 0.88f;
+			blue = 1.f;
+			break;
+		case CORE_ABILITY_SIPHON:
+			red = 0.36f;
+			green = 0.98f;
+			blue = 0.56f;
+			break;
+		case CORE_ABILITY_OVERLOAD:
+			red = 1.f;
+			green = 0.30f;
+			blue = 0.16f;
+			break;
+		default:
+			red = 0.32f;
+			green = 0.90f;
+			blue = 0.98f;
+			break;
+		}
+	}
+
+	void SpawnSlashArc(Vec2 origin,
+	                   Vec2 direction,
+	                   float radius,
+	                   float life,
+	                   float red,
+	                   float green,
+	                   float blue,
+	                   bool parried = false)
+	{
+		if (g_SlashArcs.size() >= 16)
+		{
+			g_SlashArcs.erase(g_SlashArcs.begin());
+		}
+		float len = sqrtf(direction.x * direction.x + direction.z * direction.z);
+		if (len > 0.0001f)
+		{
+			direction.x /= len;
+			direction.z /= len;
+		}
+		g_SlashArcs.push_back({origin, direction, radius, life, life, red, green, blue, parried});
+	}
+
+	void SpawnScorch(Vec2 position,
+	                 float radius,
+	                 float life,
+	                 float red = 1.f,
+	                 float green = 0.44f,
+	                 float blue = 0.14f,
+	                 bool smolder = false)
+	{
+		if (g_Scorches.size() >= 36)
+		{
+			g_Scorches.erase(g_Scorches.begin());
+		}
+		g_Scorches.push_back({position, radius, life, life, red, green, blue, smolder});
+	}
+
+	void SpawnShellCasing(Vec2 origin, Vec2 aimDirection)
+	{
+		if (g_ShellCasings.size() >= 40)
+		{
+			g_ShellCasings.erase(g_ShellCasings.begin());
+		}
+		Vec2 side = {-aimDirection.z, aimDirection.x};
+		float jitter = 0.7f + static_cast<float>((g_ShellCasings.size() * 29) % 60) * 0.01f;
+		g_ShellCasings.push_back(
+		    {origin, 22.f, {side.x * 2.4f * jitter, side.z * 2.4f * jitter}, 3.4f * jitter, 0.55f, 0.55f});
+	}
+
+	void RegisterComboHit(float overchargeGain)
+	{
+		++g_ComboHits;
+		g_ComboTimer = 4.2f;
+		g_Overcharge = std::min(100.f, g_Overcharge + overchargeGain);
 	}
 
 	CoreAbility g_SelectedCoreAbility = CORE_ABILITY_NONE;
@@ -2422,6 +2559,15 @@ namespace
 			trailLength = 0.72f;
 		}
 
+		if (projectile.empowered)
+		{
+			coreSize *= 1.65f;
+			trailLength *= 1.6f;
+		}
+		// Dynamic ground light reflection beneath projectile
+		g_Renderer->DrawEllipse(
+		    screen.x, screen.z + 2.f, coreSize * 3.8f, coreSize * 1.6f, red, green, blue, 0.22f, 16);
+
 		Vec2 direction = Normalize(projectile.velocity);
 		Vec2 trailPosition = {position.x - direction.x * trailLength, position.z - direction.z * trailLength};
 		Vec2 trailScreen = WorldToScreen(trailPosition.x, trailPosition.z);
@@ -2431,25 +2577,27 @@ namespace
 
 		if (screenLength > 0.001f)
 		{
-			float perpendicularX = -screenDirectionY / screenLength * (coreSize * 0.72f);
-			float perpendicularY = screenDirectionX / screenLength * (coreSize * 0.72f);
+			float perpendicularX = -screenDirectionY / screenLength * (coreSize * 0.85f);
+			float perpendicularY = screenDirectionX / screenLength * (coreSize * 0.85f);
 			g_Renderer->DrawSolidQuad(screen.x + perpendicularX,
 			                          screen.z + 20.f + perpendicularY,
 			                          screen.x - perpendicularX,
 			                          screen.z + 20.f - perpendicularY,
-			                          trailScreen.x - perpendicularX * 0.2f,
-			                          trailScreen.z + 20.f - perpendicularY * 0.2f,
-			                          trailScreen.x + perpendicularX * 0.2f,
-			                          trailScreen.z + 20.f + perpendicularY * 0.2f,
+			                          trailScreen.x - perpendicularX * 0.16f,
+			                          trailScreen.z + 20.f - perpendicularY * 0.16f,
+			                          trailScreen.x + perpendicularX * 0.16f,
+			                          trailScreen.z + 20.f + perpendicularY * 0.16f,
 			                          red,
 			                          green,
 			                          blue,
-			                          0.72f);
+			                          projectile.empowered ? 0.90f : 0.72f);
 		}
 
 		screen.z += 20.f;
-		g_Renderer->DrawEllipse(screen.x, screen.z, coreSize * 2.1f, coreSize * 1.4f, red, green, blue, 0.32f, 14);
-		g_Renderer->DrawEllipse(screen.x, screen.z, coreSize, coreSize * 0.8f, 1.f, 0.98f, 0.94f, 0.98f, 12);
+		g_Renderer->DrawEllipse(
+		    screen.x, screen.z, coreSize * 2.6f, coreSize * 1.7f, red, green, blue, 0.36f, 16);
+		g_Renderer->DrawEllipse(
+		    screen.x, screen.z, coreSize * 1.25f, coreSize * 0.95f, 1.f, 0.98f, 0.94f, 0.98f, 12);
 		(void)modelName;
 	}
 
@@ -2488,12 +2636,42 @@ namespace
 			return;
 		}
 
-		Vec2 screen = WorldToScreen(playerPosition.x + g_PlayerFacing.x * 0.55f,
-		                            playerPosition.z + g_PlayerFacing.z * 0.55f);
+		float red = 0.32f;
+		float green = 0.90f;
+		float blue = 0.98f;
+		GetAbilityColor(g_SelectedCoreAbility, red, green, blue);
+		Vec2 screen = WorldToScreen(playerPosition.x + g_PlayerFacing.x * 0.68f,
+		                            playerPosition.z + g_PlayerFacing.z * 0.68f);
 		float flashRatio = std::min(1.f, g_AttackEffectTimer / 0.12f);
-		g_Renderer->DrawEllipse(
-		    screen.x, screen.z + 22.f, 18.f, 10.f, 0.32f, 0.82f, 1.f, flashRatio * 0.34f, 18);
-		g_Renderer->DrawEllipse(screen.x, screen.z + 22.f, 7.f, 5.f, 0.78f, 0.96f, 1.f, flashRatio, 16);
+		float scale = (g_ShotComboCount == 0 ? 1.55f : 1.0f) * (0.55f + 0.45f * flashRatio);
+		float cy = screen.z + 24.f;
+		g_Renderer->DrawEllipse(screen.x, cy, 24.f * scale, 14.f * scale, red, green, blue, flashRatio * 0.42f, 18);
+		// Cross starburst muzzle flare
+		g_Renderer->DrawSolidQuad(screen.x - 24.f * scale,
+		                          cy,
+		                          screen.x,
+		                          cy + 3.8f * scale,
+		                          screen.x + 24.f * scale,
+		                          cy,
+		                          screen.x,
+		                          cy - 3.8f * scale,
+		                          1.f,
+		                          0.97f,
+		                          0.88f,
+		                          flashRatio * 0.95f);
+		g_Renderer->DrawSolidQuad(screen.x,
+		                          cy + 18.f * scale,
+		                          screen.x + 3.4f * scale,
+		                          cy,
+		                          screen.x,
+		                          cy - 18.f * scale,
+		                          screen.x - 3.4f * scale,
+		                          cy,
+		                          red,
+		                          green,
+		                          blue,
+		                          flashRatio * 0.90f);
+		g_Renderer->DrawEllipse(screen.x, cy, 8.f * scale, 6.f * scale, 1.f, 0.99f, 0.96f, flashRatio, 14);
 	}
 
 	DrawCallCategory GetActorDrawCallCategory(ActorType actorType)
@@ -2741,8 +2919,59 @@ namespace
 			        : (g_WorldTime - g_PlayerAttackStart < 0.34f
 			               ? "attack"
 			               : (g_PlayerMoving ? (Length(g_PlayerVelocity) < 2.3f ? "walk" : "run") : "idle"));
-			DrawSoftShadow(WorldToScreen(position.x, position.z), 15.f, 4.f);
+			float coreR = 0.32f;
+			float coreG = 0.90f;
+			float coreB = 0.98f;
+			GetAbilityColor(g_SelectedCoreAbility, coreR, coreG, coreB);
+			DrawSoftShadow(WorldToScreen(position.x, position.z), 16.f, 4.5f);
 			Vec2 screen = WorldToScreen(position.x, position.z);
+			// Tactical laser sight line along aim direction
+			if (g_MouseAimActive && !g_Title && !g_Talk.open && !g_ShowWorldMap && !g_Journal)
+			{
+				Vec2 aim = GetAimDirection();
+				Vec2 laserEnd = WorldToScreen(position.x + aim.x * 7.2f, position.z + aim.z * 7.2f);
+				float dx = laserEnd.x - screen.x;
+				float dy = laserEnd.z - screen.z;
+				float len = sqrtf(dx * dx + dy * dy);
+				if (len > 4.f)
+				{
+					float nx = -dy / len * 0.9f;
+					float ny = dx / len * 0.9f;
+					g_Renderer->DrawSolidQuad(screen.x + nx,
+					                          screen.z + 24.f + ny,
+					                          laserEnd.x + nx,
+					                          laserEnd.z + 20.f + ny,
+					                          laserEnd.x - nx,
+					                          laserEnd.z + 20.f - ny,
+					                          screen.x - nx,
+					                          screen.z + 24.f - ny,
+					                          coreR,
+					                          coreG,
+					                          coreB,
+					                          0.26f);
+				}
+			}
+			// Overcharge / Dash-empower tactical floor aura
+			float overchargeRatio = g_Overcharge / 100.f;
+			if (overchargeRatio > 0.25f || g_DashEmpowerTimer > 0.f)
+			{
+				float auraPulse = 0.22f + 0.12f * sinf(g_WorldTime * 9.f);
+				float auraR = g_DashEmpowerTimer > 0.f ? 0.38f : 1.f;
+				float auraG = g_DashEmpowerTimer > 0.f ? 0.95f : 0.72f;
+				float auraB = g_DashEmpowerTimer > 0.f ? 1.f : 0.22f;
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + 2.f, 32.f + overchargeRatio * 10.f, 12.f, auraR, auraG, auraB, auraPulse, 24);
+			}
+			// Kickback recoil offset + squash/stretch on attack
+			float recoilScale = g_PlayerRecoilTimer > 0.f ? (g_PlayerRecoilTimer / 0.10f) : 0.f;
+			Vec2 recoilOffset = {0.f, 0.f};
+			if (recoilScale > 0.f)
+			{
+				Vec2 backScreen = WorldToScreen(position.x - g_PlayerRecoilDir.x * 0.16f * recoilScale,
+				                                position.z - g_PlayerRecoilDir.z * 0.16f * recoilScale);
+				recoilOffset.x = backScreen.x - screen.x;
+				recoilOffset.z = backScreen.z - screen.z;
+			}
 			int frame = g_PlayerMoving ? static_cast<int>(g_WorldTime * (g_WalkMode ? 7.f : 15.f)) % 4 : 0;
 			if (clip == "attack")
 			{
@@ -2754,19 +2983,40 @@ namespace
 			}
 			float jump =
 			    clip == "jump" ? sinf((g_WorldTime - g_PlayerJumpStart) / 1.333f * 3.14159265f) * 30.f : 0.f;
-			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.f : 0.f;
+			float bob = g_PlayerMoving ? fabsf(sinf(g_WorldTime * 11.f)) * 2.5f : sinf(g_WorldTime * 2.6f) * 0.8f;
 			bool blink = g_PlayerInvulnerabilityTimer > 0.f && sinf(g_WorldTime * 30.f) > 0.f;
 			float flash = g_PlayerHitFlash > 0.15f ? 0.65f : (g_DodgeTimer > 0.f ? 0.35f : 0.f);
-			g_Renderer->DrawEllipse(screen.x, screen.z, 20.f, 6.5f, 0.26f, 0.84f, 0.90f, 0.28f, 24);
+			float spriteW = 95.f * (1.f + recoilScale * 0.08f);
+			float spriteH = 95.f * (1.f - recoilScale * 0.06f);
+			g_Renderer->DrawEllipse(screen.x, screen.z, 21.f, 7.f, coreR, coreG, coreB, 0.32f, 24);
 			g_Renderer->DrawSprite(0,
 			                       frame,
-			                       screen.x,
-			                       screen.z + jump + bob,
-			                       95.f,
-			                       95.f,
+			                       screen.x + recoilOffset.x,
+			                       screen.z + recoilOffset.z + jump + bob,
+			                       spriteW,
+			                       spriteH,
 			                       g_PlayerFacing.x - g_PlayerFacing.z < 0.f,
 			                       blink ? 0.52f : 1.f,
 			                       flash);
+			// Floating shoulder tactical core drone orbiting player
+			float droneAngle = g_WorldTime * 2.4f;
+			float droneX = screen.x + cosf(droneAngle) * 28.f;
+			float droneY = screen.z + 58.f + sinf(droneAngle * 2.f) * 5.f + jump;
+			g_Renderer->DrawEllipse(droneX, droneY, 13.f, 13.f, coreR, coreG, coreB, 0.28f, 16);
+			g_Renderer->DrawEllipse(droneX, droneY, 6.f, 6.f, 0.08f, 0.14f, 0.18f, 0.95f, 12);
+			g_Renderer->DrawEllipse(droneX, droneY, 3.6f, 3.6f, coreR, coreG, coreB, 0.98f, 12);
+			if (g_SelectedCoreAbility != CORE_ABILITY_NONE)
+			{
+				g_Renderer->DrawSprite(3,
+				                       static_cast<int>(g_SelectedCoreAbility),
+				                       droneX,
+				                       droneY - 10.f,
+				                       22.f,
+				                       22.f,
+				                       false,
+				                       0.92f,
+				                       g_AttackEffectTimer > 0.f ? 0.5f : 0.f);
+			}
 			DrawPlayerAttack(position);
 			break;
 		}
@@ -2852,6 +3102,33 @@ namespace
 		}
 	}
 
+	void DrawGroundScorches()
+	{
+		if (g_Scorches.empty())
+		{
+			return;
+		}
+		g_Renderer->SetDrawCallCategory(DRAW_CATEGORY_EFFECT);
+		for (const GroundScorch& s : g_Scorches)
+		{
+			Vec2 screen = WorldToScreen(s.position.x, s.position.z);
+			if (!IsVisibleOnScreen(screen, 100.f))
+			{
+				continue;
+			}
+			float ratio = std::max(0.f, s.life / s.maxLife);
+			float rx = s.radius * 26.f;
+			float ry = rx * 0.48f;
+			g_Renderer->DrawEllipse(screen.x, screen.z + 2.f, rx, ry, 0.02f, 0.03f, 0.04f, ratio * 0.62f, 22);
+			if (s.smolder)
+			{
+				float ember = (0.45f + 0.35f * sinf(g_WorldTime * 9.f + s.position.x)) * ratio;
+				g_Renderer->DrawEllipse(
+				    screen.x, screen.z + 3.f, rx * 0.56f, ry * 0.56f, s.red, s.green, s.blue, ember * 0.48f, 18);
+			}
+		}
+	}
+
 	void DrawCombatEffects()
 	{
 		g_Renderer->SetDrawCallCategory(DRAW_CATEGORY_EFFECT);
@@ -2861,6 +3138,68 @@ namespace
 			float ratio = std::max(0.f, ghost.life / ghost.maxLife);
 			Vec2 screen = WorldToScreen(ghost.position.x, ghost.position.z);
 			g_Renderer->DrawSprite(0, ghost.frame, screen.x, screen.z, 95.f, 95.f, ghost.mirror, ratio * 0.42f, 0.35f);
+		}
+		for (const SlashArc& slash : g_SlashArcs)
+		{
+			float ratio = std::max(0.f, slash.life / slash.maxLife);
+			float baseAngle = atan2f(slash.direction.z, slash.direction.x);
+			const int segments = 12;
+			float arcSpan = slash.parried ? 2.85f : 2.25f;
+			float startAngle = baseAngle - arcSpan * 0.5f;
+			float outerR = slash.radius * (0.82f + (1.f - ratio) * 0.28f);
+			float innerR = outerR * (0.46f + (1.f - ratio) * 0.32f);
+			for (int s = 0; s < segments; ++s)
+			{
+				float a0 = startAngle + arcSpan * (static_cast<float>(s) / segments);
+				float a1 = startAngle + arcSpan * (static_cast<float>(s + 1) / segments);
+				float taper0 = sinf(3.14159265f * (static_cast<float>(s) / segments));
+				float taper1 = sinf(3.14159265f * (static_cast<float>(s + 1) / segments));
+				float rIn0 = outerR - (outerR - innerR) * (0.35f + 0.65f * taper0);
+				float rIn1 = outerR - (outerR - innerR) * (0.35f + 0.65f * taper1);
+				Vec2 o0 = WorldToScreen(slash.origin.x + cosf(a0) * outerR, slash.origin.z + sinf(a0) * outerR);
+				Vec2 o1 = WorldToScreen(slash.origin.x + cosf(a1) * outerR, slash.origin.z + sinf(a1) * outerR);
+				Vec2 i0 = WorldToScreen(slash.origin.x + cosf(a0) * rIn0, slash.origin.z + sinf(a0) * rIn0);
+				Vec2 i1 = WorldToScreen(slash.origin.x + cosf(a1) * rIn1, slash.origin.z + sinf(a1) * rIn1);
+				g_Renderer->DrawSolidQuad(o0.x,
+				                          o0.z + 24.f,
+				                          o1.x,
+				                          o1.z + 24.f,
+				                          i1.x,
+				                          i1.z + 24.f,
+				                          i0.x,
+				                          i0.z + 24.f,
+				                          slash.red,
+				                          slash.green,
+				                          slash.blue,
+				                          ratio * 0.72f);
+				// Hot white core edge along outer blade arc
+				float coreR0 = outerR - (outerR - rIn0) * 0.34f;
+				float coreR1 = outerR - (outerR - rIn1) * 0.34f;
+				Vec2 c0 = WorldToScreen(slash.origin.x + cosf(a0) * coreR0, slash.origin.z + sinf(a0) * coreR0);
+				Vec2 c1 = WorldToScreen(slash.origin.x + cosf(a1) * coreR1, slash.origin.z + sinf(a1) * coreR1);
+				g_Renderer->DrawSolidQuad(o0.x,
+				                          o0.z + 24.f,
+				                          o1.x,
+				                          o1.z + 24.f,
+				                          c1.x,
+				                          c1.z + 24.f,
+				                          c0.x,
+				                          c0.z + 24.f,
+				                          1.f,
+				                          0.98f,
+				                          0.94f,
+				                          ratio * 0.94f);
+			}
+		}
+		for (const ShellCasing& shell : g_ShellCasings)
+		{
+			Vec2 screen = WorldToScreen(shell.position.x, shell.position.z);
+			if (!IsVisibleOnScreen(screen, 40.f))
+			{
+				continue;
+			}
+			float ratio = std::max(0.f, shell.life / shell.maxLife);
+			g_Renderer->DrawSolidRect(screen.x, screen.z + shell.height, 4.5f, 2.2f, 0.98f, 0.80f, 0.36f, ratio);
 		}
 		for (const BeamTrail& beam : g_BeamTrails)
 		{
@@ -3058,6 +3397,10 @@ namespace
 			}
 
 			DrawActor(*renderQueue[index]);
+			if (renderQueue[index]->GetType() == ACTOR_TERRAIN)
+			{
+				DrawGroundScorches();
+			}
 		}
 
 		DrawCombatEffects();
@@ -3610,34 +3953,40 @@ namespace
 			       active);
 		}
 		float skillX = slotLeft + 4.f * 74.f;
-		bool skillUnlocked = g_SelectedCoreAbility != CORE_ABILITY_NONE;
 		float skillMaxCd = g_SelectedCoreAbility == CORE_ABILITY_PIERCE     ? 3.f
 		                   : g_SelectedCoreAbility == CORE_ABILITY_STASIS   ? 5.f
 		                   : g_SelectedCoreAbility == CORE_ABILITY_SIPHON   ? 6.f
 		                   : g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD ? 8.f
-		                                                                    : 1.f;
+		                                                                    : 4.f;
 		float skillRatio =
-		    skillUnlocked ? (1.f - std::max(0.f, std::min(1.f, g_SkillCooldown[g_SelectedCoreAbility] / skillMaxCd)))
-		                  : 0.f;
-		UiPanel(skillX, bottom, 108.f, 84.f, 0.28f, 0.88f, 0.92f);
+		    1.f - std::max(0.f, std::min(1.f, g_SkillCooldown[g_SelectedCoreAbility] / skillMaxCd));
+		bool skillReady = g_SkillCooldown[g_SelectedCoreAbility] <= 0.f;
+		float skillPulse = skillReady ? (0.78f + 0.22f * sinf(g_WorldTime * 5.f)) : 0.45f;
+		UiPanel(skillX, bottom, 114.f, 84.f, 0.28f * skillPulse, 0.90f * skillPulse, 0.96f * skillPulse);
 		UiText(skillX + 10.f, bottom + 8.f, L"[F] 코어 기술", 0.36f, 0.89f, 0.92f, 13, true);
 		UiText(skillX + 10.f,
 		       bottom + 31.f,
-		       skillUnlocked ? SKILL_NAMES[g_SelectedCoreAbility] : L"미장착",
-		       skillUnlocked ? 0.94f : 0.50f,
-		       skillUnlocked ? 0.97f : 0.58f,
-		       skillUnlocked ? 0.99f : 0.62f,
+		       SKILL_NAMES[g_SelectedCoreAbility],
+		       0.95f,
+		       0.98f,
+		       1.f,
 		       15,
-		       skillUnlocked);
-		float sBarW = 88.f;
-		float sBarX = skillX + 54.f - g_WindowWidth * 0.5f;
+		       true);
+		float sBarW = 94.f;
+		float sBarX = skillX + 57.f - g_WindowWidth * 0.5f;
 		float sBarY = g_WindowHeight * 0.5f - bottom - 67.f;
 		g_Renderer->DrawSolidRect(sBarX, sBarY, sBarW, 10.f, 0.10f, 0.16f, 0.20f, 0.95f);
-		g_Renderer->DrawSolidRect(
-		    sBarX - sBarW * 0.5f * (1.f - skillRatio), sBarY, sBarW * skillRatio, 8.f, 0.28f, 0.88f, 0.92f, 1.f);
-		if (skillUnlocked && g_SkillCooldown[g_SelectedCoreAbility] > 0.f)
+		g_Renderer->DrawSolidRect(sBarX - sBarW * 0.5f * (1.f - skillRatio),
+		                          sBarY,
+		                          sBarW * skillRatio,
+		                          8.f,
+		                          skillReady ? 0.36f : 0.22f,
+		                          skillReady ? 0.94f : 0.62f,
+		                          skillReady ? 1.f : 0.72f,
+		                          1.f);
+		if (!skillReady)
 		{
-			UiText(skillX + 42.f,
+			UiText(skillX + 44.f,
 			       bottom + 60.f,
 			       std::to_wstring(static_cast<int>(ceilf(g_SkillCooldown[g_SelectedCoreAbility]))) + L"s",
 			       0.98f,
@@ -3647,14 +3996,44 @@ namespace
 			       true);
 		}
 
+		// Right-middle combat combo & overcharge gauge (appears dynamically during combat)
+		if (g_ComboHits >= 2 || g_Overcharge >= 12.f)
+		{
+			float cx = static_cast<float>(g_WindowWidth) - 216.f;
+			float cy = 216.f;
+			bool hot = g_Overcharge >= 50.f;
+			UiPanel(cx, cy, 198.f, 66.f, hot ? 1.f : 0.32f, hot ? 0.66f : 0.86f, hot ? 0.20f : 0.94f);
+			UiText(cx + 12.f,
+			       cy + 9.f,
+			       std::to_wstring(std::max(1, g_ComboHits)) + L" HIT  " + (hot ? L"과충전!" : L"콤보"),
+			       hot ? 1.f : 0.42f,
+			       hot ? 0.78f : 0.94f,
+			       hot ? 0.30f : 0.98f,
+			       17,
+			       true);
+			float ocW = 174.f;
+			float ocX = cx + 99.f - g_WindowWidth * 0.5f;
+			float ocY = g_WindowHeight * 0.5f - cy - 48.f;
+			float ocRatio = std::max(0.f, std::min(1.f, g_Overcharge / 100.f));
+			g_Renderer->DrawSolidRect(ocX, ocY, ocW, 8.f, 0.10f, 0.14f, 0.18f, 0.95f);
+			g_Renderer->DrawSolidRect(ocX - ocW * 0.5f * (1.f - ocRatio),
+			                          ocY,
+			                          ocW * ocRatio,
+			                          6.f,
+			                          hot ? 1.f : 0.32f,
+			                          hot ? 0.68f : 0.88f,
+			                          hot ? 0.22f : 0.96f,
+			                          1.f);
+		}
+
 		// Bottom-right: Compact keycaps (only when window has room)
 		if (g_WindowWidth >= 1060)
 		{
-			float keyW = 204.f;
+			float keyW = 216.f;
 			float keyX = static_cast<float>(g_WindowWidth) - keyW - 18.f;
 			UiPanel(keyX, bottom + 24.f, keyW, 60.f, 0.25f, 0.83f, 0.87f);
-			UiText(keyX + 12.f, bottom + 34.f, L"[LMB/Space] 사격", 0.88f, 0.93f, 0.95f, 14);
-			UiText(keyX + 12.f, bottom + 56.f, L"[RMB/Q] 회피   [E] 조사", 0.64f, 0.78f, 0.84f, 13);
+			UiText(keyX + 12.f, bottom + 33.f, L"[LMB] 사격  [RMB/V] 베기", 0.88f, 0.93f, 0.95f, 13);
+			UiText(keyX + 12.f, bottom + 55.f, L"[Shift/Q] 대시  [F] 스킬", 0.64f, 0.78f, 0.84f, 13);
 		}
 
 		// Slim transient toast notification (only when message is active)
@@ -3842,9 +4221,10 @@ namespace
 		g_DodgeDirection = direction;
 		g_DodgeTimer = DODGE_DURATION;
 		g_DodgeCooldown = DODGE_COOLDOWN;
+		g_DashEmpowerTimer = 0.95f;
 		g_PlayerInvulnerabilityTimer = DODGE_INVULNERABILITY;
 		g_DashGhostTimer = 0.f;
-		SpawnBurst(GetActorPosition(g_PlayerActor), 10.f, 8, 4.2f, 4.f, 0.28f, 0.34f, 0.90f, 0.96f, true);
+		SpawnBurst(GetActorPosition(g_PlayerActor), 10.f, 10, 4.8f, 4.2f, 0.30f, 0.34f, 0.90f, 0.96f, true);
 		CombatSound(L"Assets/Audio/skill.wav");
 	}
 
@@ -4003,6 +4383,7 @@ namespace
 		enemy.hitFlash = 0.14f;
 		enemy.lastDamage = static_cast<int>(ceilf(damage));
 		enemy.damageTextTimer = 0.7f;
+		RegisterComboHit(critical ? 14.f : 7.f);
 
 		if (shieldBroken)
 		{
@@ -4085,6 +4466,8 @@ namespace
 		AddCameraShake(isBoss ? 0.42f : 0.22f, isBoss ? 0.34f : 0.18f);
 		TriggerHitStop(isBoss ? 0.065f : 0.036f);
 		CombatSound(L"Assets/Audio/breach.wav");
+		RegisterComboHit(isBoss ? 50.f : 18.f);
+		SpawnScorch(enemyPosition, isBoss ? 2.6f : 1.35f, isBoss ? 10.f : 6.f, 1.f, 0.42f, 0.14f, true);
 		enemy.alive = false;
 		g_World.spawns[enemyIndex].position = WorldPoint(enemyPosition.x, enemyPosition.z);
 		enemy.respawnTimer = RandomRange(g_World.respawnMinimumSeconds, g_World.respawnMaximumSeconds);
@@ -4144,7 +4527,8 @@ namespace
 	                           float lifetime,
 	                           float damage,
 	                           CoreAbility ability,
-	                           int remainingHits)
+	                           int remainingHits,
+	                           bool empowered = false)
 	{
 		if (Length(direction) <= 0.0001f || g_PlayerActor == NULL)
 		{
@@ -4166,6 +4550,7 @@ namespace
 			projectile.damage = damage;
 			projectile.remainingHits = remainingHits;
 			projectile.lastHitEnemyIndex = -1;
+			projectile.empowered = empowered;
 			projectile.remainingLifetime = lifetime;
 			projectile.active = true;
 			SetActorPosition(g_ProjectileActors[index], spawnPosition);
@@ -4186,80 +4571,131 @@ namespace
 		Vec2 playerPosition = GetActorPosition(g_PlayerActor);
 		Vec2 muzzlePosition = {playerPosition.x + direction.x * 0.78f,
 		                       playerPosition.z + direction.z * 0.78f};
-		float baseDamage = g_PlayerStats.attackPower;
 
+		// 3-shot overcharge rhythm + post-dash empowered shot
+		int shotStep = g_ShotComboCount;
+		bool thirdShot = (shotStep == 2);
+		bool dashBoost = g_DashEmpowerTimer > 0.f;
+		bool empowered = thirdShot || dashBoost;
+		float overchargeBonus = 1.f + (g_Overcharge >= 50.f ? 0.18f : 0.f);
+		float baseDamage = g_PlayerStats.attackPower * overchargeBonus * (empowered ? 1.42f : 1.f);
+		float coreR = 0.32f;
+		float coreG = 0.90f;
+		float coreB = 0.98f;
+		GetAbilityColor(g_SelectedCoreAbility, coreR, coreG, coreB);
+
+		bool fired = false;
 		if (g_SelectedCoreAbility == CORE_ABILITY_PIERCE)
 		{
-			// High-velocity railgun bolt + instant glowing beam streak
-			if (!SpawnSingleProjectile(direction, 30.f, 0.72f, baseDamage * 1.15f, CORE_ABILITY_PIERCE, 4))
+			fired = SpawnSingleProjectile(
+			    direction, empowered ? 34.f : 30.f, 0.78f, baseDamage * 1.15f, CORE_ABILITY_PIERCE, empowered ? 6 : 4, empowered);
+			if (fired)
 			{
-				return false;
+				Vec2 beamEnd = {muzzlePosition.x + direction.x * (empowered ? 12.f : 9.5f),
+				                muzzlePosition.z + direction.z * (empowered ? 12.f : 9.5f)};
+				SpawnBeam(muzzlePosition, beamEnd, empowered ? 0.20f : 0.14f, empowered ? 8.5f : 5.5f, 1.f, 0.62f, 0.18f);
+				SpawnBurst(muzzlePosition, 22.f, empowered ? 10 : 6, 5.f, 3.6f, 0.20f, 1.f, 0.72f, 0.25f, empowered);
+				AddCameraShake(empowered ? 0.17f : 0.11f, 0.11f);
 			}
-			Vec2 beamEnd = {muzzlePosition.x + direction.x * 9.5f, muzzlePosition.z + direction.z * 9.5f};
-			SpawnBeam(muzzlePosition, beamEnd, 0.14f, 5.5f, 1.f, 0.62f, 0.18f);
-			SpawnBurst(muzzlePosition, 22.f, 6, 4.5f, 3.2f, 0.18f, 1.f, 0.72f, 0.25f);
-			AddCameraShake(0.11f, 0.10f);
-			return true;
 		}
-		if (g_SelectedCoreAbility == CORE_ABILITY_STASIS)
+		else if (g_SelectedCoreAbility == CORE_ABILITY_STASIS)
 		{
-			// Cryo scattergun: 4-pellet fan burst
-			const float spreads[] = {-0.22f, -0.075f, 0.075f, 0.22f};
-			bool spawnedAny = false;
-			for (float angle : spreads)
+			const float spreads[] = {-0.26f, -0.13f, 0.f, 0.13f, 0.26f};
+			int count = empowered ? 5 : 4;
+			for (int p = 0; p < count; ++p)
 			{
+				float angle = empowered ? spreads[p] : (-0.22f + 0.146f * static_cast<float>(p));
 				float c = cosf(angle);
 				float s = sinf(angle);
 				Vec2 pelletDir = {direction.x * c - direction.z * s, direction.x * s + direction.z * c};
 				if (SpawnSingleProjectile(
-				        pelletDir, 16.5f, 0.62f, baseDamage * 0.42f, CORE_ABILITY_STASIS, 1))
+				        pelletDir, 17.5f, 0.68f, baseDamage * 0.42f, CORE_ABILITY_STASIS, empowered ? 2 : 1, empowered))
 				{
-					spawnedAny = true;
+					fired = true;
 				}
 			}
-			if (spawnedAny)
+			if (fired)
 			{
-				SpawnBurst(muzzlePosition, 22.f, 7, 4.2f, 3.5f, 0.20f, 0.42f, 0.92f, 1.f);
-				AddCameraShake(0.09f, 0.09f);
+				SpawnBurst(muzzlePosition, 22.f, empowered ? 12 : 7, 4.8f, 3.8f, 0.22f, 0.42f, 0.92f, 1.f, empowered);
+				AddCameraShake(empowered ? 0.15f : 0.09f, 0.10f);
 			}
-			return spawnedAny;
 		}
-		if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
+		else if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
 		{
-			// Rapid-fire plasma repeater with slight organic spread
-			float jitter = (static_cast<float>(NextRandom() % 100) / 100.f - 0.5f) * 0.09f;
+			float jitter = (static_cast<float>(NextRandom() % 100) / 100.f - 0.5f) * 0.08f;
 			float c = cosf(jitter);
 			float s = sinf(jitter);
 			Vec2 rapidDir = {direction.x * c - direction.z * s, direction.x * s + direction.z * c};
-			if (!SpawnSingleProjectile(rapidDir, 20.5f, 0.95f, baseDamage * 0.62f, CORE_ABILITY_SIPHON, 1))
+			fired = SpawnSingleProjectile(
+			    rapidDir, 21.5f, 0.98f, baseDamage * 0.64f, CORE_ABILITY_SIPHON, empowered ? 2 : 1, empowered);
+			if (fired)
 			{
-				return false;
+				if (empowered)
+				{
+					Vec2 side = {-direction.z * 0.22f, direction.x * 0.22f};
+					SpawnSingleProjectile(
+					    Normalize({direction.x + side.x, direction.z + side.z}), 21.f, 0.9f, baseDamage * 0.48f, CORE_ABILITY_SIPHON, 1, false);
+				}
+				SpawnBurst(muzzlePosition, 22.f, 5, 3.8f, 3.2f, 0.16f, 0.36f, 0.98f, 0.56f, empowered);
+				AddCameraShake(empowered ? 0.09f : 0.045f, 0.06f);
 			}
-			SpawnBurst(muzzlePosition, 22.f, 3, 3.2f, 2.8f, 0.14f, 0.36f, 0.98f, 0.56f);
-			AddCameraShake(0.04f, 0.05f);
-			return true;
 		}
-		if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
+		else if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
 		{
-			// Heavy explosive launcher
-			if (!SpawnSingleProjectile(direction, 14.5f, 1.15f, baseDamage * 1.45f, CORE_ABILITY_OVERLOAD, 1))
+			fired = SpawnSingleProjectile(
+			    direction, empowered ? 16.5f : 14.5f, 1.15f, baseDamage * 1.45f, CORE_ABILITY_OVERLOAD, 1, empowered);
+			if (fired)
 			{
-				return false;
+				SpawnBurst(muzzlePosition, 22.f, empowered ? 14 : 8, 5.8f, 4.6f, 0.26f, 1.f, 0.36f, 0.14f, true);
+				AddCameraShake(empowered ? 0.22f : 0.16f, 0.15f);
 			}
-			SpawnBurst(muzzlePosition, 22.f, 8, 5.2f, 4.2f, 0.22f, 1.f, 0.36f, 0.14f);
-			AddCameraShake(0.16f, 0.14f);
-			return true;
+		}
+		else
+		{
+			fired = SpawnSingleProjectile(direction,
+			                              empowered ? 24.f : PROJECTILE_SPEED,
+			                              PROJECTILE_LIFETIME,
+			                              baseDamage,
+			                              CORE_ABILITY_NONE,
+			                              empowered ? 2 : 1,
+			                              empowered);
+			if (fired)
+			{
+				if (empowered)
+				{
+					Vec2 beamEnd = {muzzlePosition.x + direction.x * 8.5f, muzzlePosition.z + direction.z * 8.5f};
+					SpawnBeam(muzzlePosition, beamEnd, 0.16f, 6.f, 0.36f, 0.92f, 1.f);
+				}
+				SpawnBurst(muzzlePosition, 22.f, empowered ? 10 : 5, 4.4f, 3.4f, 0.18f, coreR, coreG, coreB, empowered);
+				AddCameraShake(empowered ? 0.12f : 0.055f, 0.08f);
+			}
 		}
 
-		// Default pulse sidearm
-		if (!SpawnSingleProjectile(
-		        direction, PROJECTILE_SPEED, PROJECTILE_LIFETIME, baseDamage, CORE_ABILITY_NONE, 1))
+		if (fired)
 		{
-			return false;
+			// Tactical drone fires a synchronized micro-bolt on overcharge or 3rd shot
+			if (empowered || g_Overcharge >= 55.f)
+			{
+				Vec2 side = {-direction.z * 0.14f, direction.x * 0.14f};
+				SpawnSingleProjectile(Normalize({direction.x + side.x, direction.z + side.z}),
+				                      23.f,
+				                      0.82f,
+				                      g_PlayerStats.attackPower * 0.42f,
+				                      g_SelectedCoreAbility,
+				                      1,
+				                      false);
+			}
+			SpawnShellCasing(playerPosition, direction);
+			g_PlayerRecoilTimer = empowered ? 0.10f : 0.065f;
+			g_PlayerRecoilDir = direction;
+			g_ShotComboCount = (g_ShotComboCount + 1) % 3;
+			if (dashBoost)
+			{
+				g_DashEmpowerTimer = 0.f;
+				SpawnFloatingText(playerPosition, 92.f, L"대시 강화탄!", FCT_STATUS);
+			}
 		}
-		SpawnBurst(muzzlePosition, 22.f, 4, 3.6f, 3.0f, 0.16f, 0.36f, 0.90f, 1.f);
-		AddCameraShake(0.05f, 0.06f);
-		return true;
+		return fired;
 	}
 
 	void TryAttack()
@@ -4269,30 +4705,128 @@ namespace
 			return;
 		}
 
+		bool wasThird = (g_ShotComboCount == 2) || (g_DashEmpowerTimer > 0.f);
 		if (SpawnProjectile())
 		{
-			CombatSound(L"Assets/Audio/shot.wav");
+			CombatSound(wasThird ? L"Assets/Audio/breach.wav" : L"Assets/Audio/shot.wav");
 			float cooldown = 0.24f;
 			if (g_SelectedCoreAbility == CORE_ABILITY_PIERCE)
 			{
-				cooldown = 0.42f;
+				cooldown = 0.40f;
 			}
 			else if (g_SelectedCoreAbility == CORE_ABILITY_STASIS)
 			{
-				cooldown = 0.48f;
+				cooldown = 0.45f;
 			}
 			else if (g_SelectedCoreAbility == CORE_ABILITY_SIPHON)
 			{
-				cooldown = 0.16f;
+				cooldown = 0.15f;
 			}
 			else if (g_SelectedCoreAbility == CORE_ABILITY_OVERLOAD)
 			{
-				cooldown = 0.68f;
+				cooldown = 0.65f;
+			}
+			if (g_Overcharge >= 50.f)
+			{
+				cooldown *= 0.84f;
 			}
 			g_AttackCooldown = cooldown;
 			g_AttackEffectTimer = 0.12f;
 			g_PlayerAttackStart = g_WorldTime;
-			g_CrosshairSpread = std::min(1.f, g_CrosshairSpread + 0.55f);
+			g_CrosshairSpread = std::min(1.f, g_CrosshairSpread + (wasThird ? 0.85f : 0.50f));
+		}
+	}
+
+	void TryMeleeSlash()
+	{
+		if (g_MeleeCooldown > 0.f || g_DodgeTimer > 0.f || g_PlayerActor == NULL)
+		{
+			return;
+		}
+		Vec2 origin = GetActorPosition(g_PlayerActor);
+		Vec2 aim = GetAimDirection();
+		g_PlayerFacing = aim;
+		float red = 0.34f;
+		float green = 0.92f;
+		float blue = 1.f;
+		GetAbilityColor(g_SelectedCoreAbility, red, green, blue);
+
+		const float slashRadius = 3.1f;
+		int parriedCount = 0;
+		// Parry and reflect incoming enemy projectiles back as empowered friendly bolts
+		for (size_t i = 0; i < g_EnemyProjectiles.size();)
+		{
+			EnemyProjectile& bolt = g_EnemyProjectiles[i];
+			Vec2 toBolt = {bolt.position.x - origin.x, bolt.position.z - origin.z};
+			float dist = Length(toBolt);
+			if (dist <= slashRadius + 0.8f)
+			{
+				Vec2 reflectDir = aim;
+				if (bolt.ownerIndex < g_Enemies.size() && g_Enemies[bolt.ownerIndex].alive)
+				{
+					Vec2 ownerPos = GetActorPosition(g_EnemyActors[bolt.ownerIndex]);
+					reflectDir = Normalize({ownerPos.x - origin.x, ownerPos.z - origin.z});
+				}
+				SpawnSingleProjectile(
+				    reflectDir, 28.f, 1.1f, g_PlayerStats.attackPower * 2.4f, CORE_ABILITY_PIERCE, 3, true);
+				SpawnBeam(origin, {origin.x + reflectDir.x * 8.f, origin.z + reflectDir.z * 8.f}, 0.18f, 7.f, 1.f, 0.86f, 0.28f);
+				SpawnBurst(bolt.position, 22.f, 14, 6.5f, 5.f, 0.36f, 1.f, 0.88f, 0.32f, true);
+				g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(i));
+				++parriedCount;
+				continue;
+			}
+			++i;
+		}
+
+		// Hit nearby enemies in wide forward arc
+		int hitCount = 0;
+		for (size_t i = 0; i < g_Enemies.size() && i < g_EnemyActors.size(); ++i)
+		{
+			if (!g_Enemies[i].alive)
+			{
+				continue;
+			}
+			Vec2 enemyPos = GetActorPosition(g_EnemyActors[i]);
+			Vec2 toEnemy = {enemyPos.x - origin.x, enemyPos.z - origin.z};
+			float dist = Length(toEnemy);
+			if (dist > slashRadius + g_Enemies[i].scale * 0.55f)
+			{
+				continue;
+			}
+			Vec2 dir = dist > 0.001f ? Normalize(toEnemy) : aim;
+			float dot = dir.x * aim.x + dir.z * aim.z;
+			if (dist > 1.35f && dot < 0.05f)
+			{
+				continue;
+			}
+			if (g_Enemies[i].archetype != ENEMY_ALPHA)
+			{
+				g_Enemies[i].pushDirection = dir;
+				g_Enemies[i].pushTime = 0.18f;
+			}
+			DamageEnemy(i, g_PlayerStats.attackPower * 1.48f, g_SelectedCoreAbility);
+			++hitCount;
+		}
+
+		SpawnSlashArc(origin, aim, slashRadius, 0.22f, parriedCount > 0 ? 1.f : red, parriedCount > 0 ? 0.84f : green, parriedCount > 0 ? 0.28f : blue, parriedCount > 0);
+		SpawnBurst({origin.x + aim.x * 1.4f, origin.z + aim.z * 1.4f}, 20.f, 10, 5.5f, 4.2f, 0.26f, red, green, blue, false);
+		g_PlayerRecoilTimer = 0.08f;
+		g_PlayerRecoilDir = {-aim.x, -aim.z};
+		g_PlayerAttackStart = g_WorldTime;
+		g_MeleeCooldown = parriedCount > 0 ? 0.24f : 0.46f;
+		if (parriedCount > 0)
+		{
+			RegisterComboHit(24.f);
+			SpawnFloatingText(origin, 102.f, L"패링 반사!", FCT_STATUS);
+			AddCameraShake(0.24f, 0.18f);
+			TriggerHitStop(0.045f);
+			CombatSound(L"Assets/Audio/breach.wav");
+			SetMessage(L"적의 포탄을 에너지 블레이드로 되받아쳤습니다!", 2.2f);
+		}
+		else
+		{
+			AddCameraShake(hitCount > 0 ? 0.15f : 0.07f, 0.10f);
+			CombatSound(L"Assets/Audio/skill.wav");
 		}
 	}
 
@@ -4361,9 +4895,20 @@ namespace
 				}
 				DamageEnemy(hitEnemyIndex, projectile.damage, projectile.coreAbility);
 
+				if (projectile.empowered && projectile.coreAbility != CORE_ABILITY_OVERLOAD)
+				{
+					float er = 0.34f;
+					float eg = 0.90f;
+					float eb = 1.f;
+					GetAbilityColor(projectile.coreAbility, er, eg, eb);
+					SpawnBurst(hitPosition, 20.f, 12, 6.2f, 5.f, 0.36f, er, eg, eb, true);
+					SpawnScorch(hitPosition, 0.85f, 3.2f, er, eg, eb, false);
+				}
+
 				if (projectile.coreAbility == CORE_ABILITY_OVERLOAD)
 				{
-					SpawnBurst(hitPosition, 20.f, 18, 7.2f, 6.2f, 0.44f, 1.f, 0.34f, 0.12f, true);
+					SpawnBurst(hitPosition, 20.f, 22, 7.6f, 6.6f, 0.48f, 1.f, 0.34f, 0.12f, true);
+					SpawnScorch(hitPosition, 1.85f, 5.5f, 1.f, 0.36f, 0.12f, true);
 					AddCameraShake(0.24f, 0.20f);
 					for (size_t splashIndex = 0; splashIndex < g_Enemies.size(); ++splashIndex)
 					{
@@ -5795,6 +6340,47 @@ namespace
 			text.vy -= 95.f * realDelta;
 			++i;
 		}
+		for (size_t i = 0; i < g_SlashArcs.size();)
+		{
+			g_SlashArcs[i].life -= realDelta;
+			if (g_SlashArcs[i].life <= 0.f)
+			{
+				g_SlashArcs.erase(g_SlashArcs.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			++i;
+		}
+		for (size_t i = 0; i < g_Scorches.size();)
+		{
+			g_Scorches[i].life -= realDelta;
+			if (g_Scorches[i].life <= 0.f)
+			{
+				g_Scorches.erase(g_Scorches.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			++i;
+		}
+		for (size_t i = 0; i < g_ShellCasings.size();)
+		{
+			ShellCasing& shell = g_ShellCasings[i];
+			shell.life -= realDelta;
+			if (shell.life <= 0.f)
+			{
+				g_ShellCasings.erase(g_ShellCasings.begin() + static_cast<std::ptrdiff_t>(i));
+				continue;
+			}
+			shell.position.x += shell.velocity.x * realDelta;
+			shell.position.z += shell.velocity.z * realDelta;
+			shell.height = std::max(1.f, shell.height + shell.verticalVelocity * realDelta * 14.f);
+			shell.verticalVelocity -= 24.f * realDelta;
+			if (shell.height <= 1.2f && shell.verticalVelocity < 0.f)
+			{
+				shell.verticalVelocity = -shell.verticalVelocity * 0.35f;
+				shell.velocity.x *= 0.55f;
+				shell.velocity.z *= 0.55f;
+			}
+			++i;
+		}
 		g_WorldTime += deltaTime;
 		Vec2 playerSite = GetActorPosition(g_PlayerActor);
 		static int lastTown = -2;
@@ -5847,10 +6433,25 @@ namespace
 		g_MessageTimer = std::max(0.f, g_MessageTimer - deltaTime);
 		g_AttackCooldown = std::max(0.f, g_AttackCooldown - deltaTime);
 		g_AttackEffectTimer = std::max(0.f, g_AttackEffectTimer - deltaTime);
+		g_MeleeCooldown = std::max(0.f, g_MeleeCooldown - deltaTime);
 		g_DodgeTimer = std::max(0.f, g_DodgeTimer - deltaTime);
 		g_DodgeCooldown = std::max(0.f, g_DodgeCooldown - deltaTime);
+		g_DashEmpowerTimer = std::max(0.f, g_DashEmpowerTimer - deltaTime);
+		g_PlayerRecoilTimer = std::max(0.f, g_PlayerRecoilTimer - realDelta);
 		g_PlayerInvulnerabilityTimer = std::max(0.f, g_PlayerInvulnerabilityTimer - deltaTime);
 		g_PlayerHitFlash = std::max(0.f, g_PlayerHitFlash - deltaTime * 2.6f);
+		if (g_ComboTimer > 0.f)
+		{
+			g_ComboTimer = std::max(0.f, g_ComboTimer - realDelta);
+			if (g_ComboTimer <= 0.f)
+			{
+				g_ComboHits = 0;
+			}
+		}
+		else
+		{
+			g_Overcharge = std::max(0.f, g_Overcharge - realDelta * 14.f);
+		}
 		if (g_PlayerDisplayHealth > g_PlayerStats.health)
 		{
 			g_PlayerDisplayHealth =
@@ -5866,6 +6467,12 @@ namespace
 			TryDodge();
 		}
 		g_DodgeRequested = false;
+
+		if (g_MeleeRequested)
+		{
+			TryMeleeSlash();
+		}
+		g_MeleeRequested = false;
 
 		{
 			ScopedPerformanceStage enemyAiStage(g_PerformanceProfiler, PERFORMANCE_STAGE_ENEMY_AI);
@@ -5930,13 +6537,25 @@ namespace
 		}
 		else
 		{
-			float movementSpeed =
-			    (g_WalkMode ? 1.6f : g_PlayerStats.moveSpeed) * (g_PlayerSlow > 0.f ? 0.5f : 1.f);
+			float overchargeSpeed = g_Overcharge >= 50.f ? 1.12f : 1.f;
+			float movementSpeed = (g_WalkMode ? 1.6f : g_PlayerStats.moveSpeed * overchargeSpeed) *
+			                      (g_PlayerSlow > 0.f ? 0.5f : 1.f);
 			Vec2 targetVelocity = {direction.x * movementSpeed, direction.z * movementSpeed};
 			float response = inputLength > 0.f ? PLAYER_ACCELERATION_RESPONSE : PLAYER_DECELERATION_RESPONSE;
 			float velocityBlend = 1.f - expf(-response * deltaTime);
 			g_PlayerVelocity.x += (targetVelocity.x - g_PlayerVelocity.x) * velocityBlend;
 			g_PlayerVelocity.z += (targetVelocity.z - g_PlayerVelocity.z) * velocityBlend;
+			if (inputLength > 0.f && !g_WalkMode)
+			{
+				g_DustTimer -= deltaTime;
+				if (g_DustTimer <= 0.f && g_PlayerActor != NULL)
+				{
+					g_DustTimer = 0.14f;
+					Vec2 foot = GetActorPosition(g_PlayerActor);
+					SpawnParticle(
+					    foot, 3.f, {-direction.x * 0.9f, -direction.z * 0.9f}, 0.6f, 0.28f, 3.5f, 0.42f, 0.52f, 0.56f);
+				}
+			}
 		}
 
 		if (Length(g_PlayerVelocity) < 0.015f)
@@ -6164,6 +6783,10 @@ namespace
 		{
 			g_DodgeRequested = true;
 		}
+		if (key == 'v' && !g_KeyDown[key])
+		{
+			g_MeleeRequested = true;
+		}
 		if (key >= '1' && key <= '4' && !g_KeyDown[key])
 		{
 			SelectCoreAbility(static_cast<CoreAbility>(CORE_ABILITY_PIERCE + key - '1'));
@@ -6224,6 +6847,18 @@ namespace
 			}
 		}
 		else if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN)
+		{
+			g_MeleeRequested = true;
+		}
+	}
+
+	void SpecialKeyDown(int key, int, int)
+	{
+		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
+		{
+			return;
+		}
+		if (key == GLUT_KEY_SHIFT_L || key == GLUT_KEY_SHIFT_R)
 		{
 			g_DodgeRequested = true;
 		}
@@ -6670,6 +7305,7 @@ int main(int argc, char** argv)
 	glutIdleFunc(Idle);
 	glutKeyboardFunc(KeyDown);
 	glutKeyboardUpFunc(KeyUp);
+	glutSpecialFunc(SpecialKeyDown);
 	glutMouseFunc(MapMouseButton);
 	glutMotionFunc(MapMouseMotion);
 	glutPassiveMotionFunc(MousePassiveMotion);
