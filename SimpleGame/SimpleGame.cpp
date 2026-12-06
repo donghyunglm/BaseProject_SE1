@@ -1365,7 +1365,7 @@ namespace
 			actor->SetActive(false);
 			g_ProjectileActors.push_back(actor);
 		}
-		for (int i = 1; i < CORE_ABILITY_COUNT; ++i)
+		for (int i = 0; i < CORE_ABILITY_COUNT; ++i)
 		{
 			g_Skills[i].actor =
 			    CreateIndexedActor("CoreSkill", i, ACTOR_CORE_SKILL, g_ProjectileRoot, PLAYER_START, "");
@@ -2212,35 +2212,240 @@ namespace
 		}
 	}
 
+	void DrawLightningChain(Vec2 fromWorld, Vec2 toWorld, float red, float green, float blue, float alpha)
+	{
+		Vec2 a = WorldToScreen(fromWorld.x, fromWorld.z);
+		Vec2 b = WorldToScreen(toWorld.x, toWorld.z);
+		float dx = b.x - a.x;
+		float dy = b.z - a.z;
+		float len = sqrtf(dx * dx + dy * dy);
+		if (len < 1.f)
+		{
+			return;
+		}
+		float nx = -dy / len;
+		float ny = dx / len;
+		const int steps = 7;
+		Vec2 prev = {a.x, a.z + 24.f};
+		for (int s = 1; s <= steps; ++s)
+		{
+			float t = static_cast<float>(s) / steps;
+			float jitter =
+			    (s == steps) ? 0.f : sinf(g_WorldTime * 48.f + static_cast<float>(s) * 2.9f + fromWorld.x) * 14.f;
+			Vec2 curr = {a.x + dx * t + nx * jitter, a.z + 24.f + dy * t + ny * jitter};
+			float segDx = curr.x - prev.x;
+			float segDy = curr.z - prev.z;
+			float segLen = sqrtf(segDx * segDx + segDy * segDy);
+			if (segLen > 0.5f)
+			{
+				float px = -segDy / segLen;
+				float py = segDx / segLen;
+				g_Renderer->DrawSolidQuad(prev.x + px * 6.f,
+				                          prev.z + py * 6.f,
+				                          curr.x + px * 6.f,
+				                          curr.z + py * 6.f,
+				                          curr.x - px * 6.f,
+				                          curr.z - py * 6.f,
+				                          prev.x - px * 6.f,
+				                          prev.z - py * 6.f,
+				                          red,
+				                          green,
+				                          blue,
+				                          alpha * 0.45f);
+				g_Renderer->DrawSolidQuad(prev.x + px * 2.2f,
+				                          prev.z + py * 2.2f,
+				                          curr.x + px * 2.2f,
+				                          curr.z + py * 2.2f,
+				                          curr.x - px * 2.2f,
+				                          curr.z - py * 2.2f,
+				                          prev.x - px * 2.2f,
+				                          prev.z - py * 2.2f,
+				                          0.94f,
+				                          1.f,
+				                          0.96f,
+				                          alpha * 0.96f);
+			}
+			prev = curr;
+		}
+	}
+
 	void DrawSkill(CoreAbility ability, Vec2 position)
 	{
 		const SkillEffect& effect = g_Skills[ability];
+		if (ability == CORE_ABILITY_NONE)
+		{
+			// PULSE NOVA: triple expanding shockwave rings + rotating radial rays + light pillar
+			float progress = 1.f - std::max(0.f, std::min(1.f, effect.remaining / 0.40f));
+			float fade = 1.f - progress;
+			Vec2 p = WorldToScreen(position.x, position.z);
+			float maxW = 3.8f * TILE_HALF_WIDTH * 1.4142f;
+			g_Renderer->DrawEllipse(p.x, p.z + 4.f, maxW * (0.25f + progress * 0.95f), maxW * 0.48f * (0.25f + progress * 0.95f), 0.24f, 0.90f, 1.f, fade * 0.46f, 36);
+			g_Renderer->DrawEllipse(p.x, p.z + 4.f, maxW * (0.15f + progress * 0.70f), maxW * 0.48f * (0.15f + progress * 0.70f), 0.72f, 0.98f, 1.f, fade * 0.62f, 30);
+			g_Renderer->DrawSolidRect(p.x, p.z + 85.f, 26.f * fade, 170.f, 0.36f, 0.94f, 1.f, fade * 0.55f);
+			for (int r = 0; r < 8; ++r)
+			{
+				float a = static_cast<float>(r) * 0.785398f + progress * 1.4f;
+				float rx = cosf(a) * maxW * (0.35f + progress * 0.75f);
+				float ry = sinf(a) * maxW * 0.48f * (0.35f + progress * 0.75f);
+				g_Renderer->DrawSolidQuad(p.x - 2.f,
+				                          p.z + 18.f,
+				                          p.x + rx - 1.f,
+				                          p.z + 18.f + ry,
+				                          p.x + rx + 1.f,
+				                          p.z + 18.f + ry,
+				                          p.x + 2.f,
+				                          p.z + 18.f,
+				                          0.55f,
+				                          0.97f,
+				                          1.f,
+				                          fade * 0.78f);
+			}
+			return;
+		}
 		if (ability == CORE_ABILITY_STASIS)
 		{
-			DrawField(position, effect.remaining > 2.f ? 0.35f : FIELD_RADIUS, false);
+			// CRYO DOME: rotating hexagonal runes + pulsing cryo rings + rising light pillar
+			if (effect.remaining > 2.f)
+			{
+				Vec2 p = WorldToScreen(position.x, position.z);
+				g_Renderer->DrawEllipse(p.x, p.z + 20.f, 20.f, 20.f, 0.30f, 0.88f, 1.f, 0.48f, 18);
+				g_Renderer->DrawEllipse(p.x, p.z + 20.f, 9.f, 9.f, 0.92f, 0.99f, 1.f, 0.95f, 14);
+				return;
+			}
+			Vec2 p = WorldToScreen(position.x, position.z);
+			float width = FIELD_RADIUS * TILE_HALF_WIDTH * 1.4142f;
+			float fade = std::min(1.f, effect.remaining / 0.45f);
+			float wave = fmodf(g_WorldTime * 1.6f, 1.f);
+			g_Renderer->DrawEllipse(p.x, p.z, width, width * 0.5f, 0.14f, 0.74f, 0.96f, 0.24f * fade, 40);
+			g_Renderer->DrawEllipse(
+			    p.x, p.z, width * wave, width * 0.5f * wave, 0.56f, 0.96f, 1.f, (1.f - wave) * 0.42f * fade, 32);
+			// Rising translucent cryo pillar
+			g_Renderer->DrawSolidRect(p.x, p.z + 70.f, width * 0.34f, 140.f, 0.22f, 0.84f, 1.f, 0.18f * fade);
+			g_Renderer->DrawSolidRect(p.x, p.z + 75.f, width * 0.12f, 150.f, 0.86f, 0.99f, 1.f, 0.32f * fade);
+			// Dual counter-rotating hexagon rune ring
+			for (int i = 0; i < 6; ++i)
+			{
+				float a0 = i * 1.047197f + g_WorldTime * 1.4f;
+				float a1 = (i + 1) * 1.047197f + g_WorldTime * 1.4f;
+				float x0 = p.x + cosf(a0) * width * 0.88f;
+				float y0 = p.z + sinf(a0) * width * 0.44f;
+				float x1 = p.x + cosf(a1) * width * 0.88f;
+				float y1 = p.z + sinf(a1) * width * 0.44f;
+				g_Renderer->DrawSolidQuad(x0, y0 + 1.8f, x1, y1 + 1.8f, x1, y1 - 1.8f, x0, y0 - 1.8f, 0.45f, 0.95f, 1.f, 0.72f * fade);
+				g_Renderer->DrawEllipse(x0, y0, 4.5f, 3.2f, 0.90f, 0.99f, 1.f, 0.92f * fade, 10);
+			}
 			return;
 		}
 		if (ability == CORE_ABILITY_OVERLOAD)
 		{
-			DrawField(position, 4.f * (1.f - effect.remaining / 0.35f), true);
+			// SUPERNOVA: triple fire/plasma shockwave + sky-piercing blast pillar + 10 radial rays
+			float progress = 1.f - std::max(0.f, std::min(1.f, effect.remaining / 0.48f));
+			float fade = 1.f - progress;
+			Vec2 p = WorldToScreen(position.x, position.z);
+			float maxW = 5.2f * TILE_HALF_WIDTH * 1.4142f;
+			g_Renderer->DrawEllipse(p.x, p.z + 4.f, maxW * (0.20f + progress * 0.95f), maxW * 0.48f * (0.20f + progress * 0.95f), 1.f, 0.24f, 0.10f, fade * 0.50f, 40);
+			g_Renderer->DrawEllipse(p.x, p.z + 4.f, maxW * (0.12f + progress * 0.70f), maxW * 0.48f * (0.12f + progress * 0.70f), 1.f, 0.68f, 0.20f, fade * 0.68f, 32);
+			g_Renderer->DrawEllipse(p.x, p.z + 4.f, maxW * (0.08f + progress * 0.40f), maxW * 0.48f * (0.08f + progress * 0.40f), 1.f, 0.98f, 0.88f, fade * 0.85f, 24);
+			g_Renderer->DrawSolidRect(p.x, p.z + 120.f, 52.f * fade, 240.f, 1.f, 0.42f, 0.14f, fade * 0.62f);
+			g_Renderer->DrawSolidRect(p.x, p.z + 130.f, 18.f * fade, 260.f, 1.f, 0.96f, 0.84f, fade * 0.88f);
+			for (int r = 0; r < 10; ++r)
+			{
+				float a = static_cast<float>(r) * 0.628318f + progress * 0.9f;
+				float rx = cosf(a) * maxW * (0.3f + progress * 0.85f);
+				float ry = sinf(a) * maxW * 0.48f * (0.3f + progress * 0.85f);
+				g_Renderer->DrawSolidQuad(p.x - 3.f,
+				                          p.z + 20.f,
+				                          p.x + rx - 1.5f,
+				                          p.z + 20.f + ry,
+				                          p.x + rx + 1.5f,
+				                          p.z + 20.f + ry,
+				                          p.x + 3.f,
+				                          p.z + 20.f,
+				                          1.f,
+				                          0.80f,
+				                          0.34f,
+				                          fade * 0.82f);
+			}
 			return;
 		}
+		if (ability == CORE_ABILITY_SIPHON)
+		{
+			// SIPHON VORTEX: multi-target jagged lightning chains + swirling heal halo
+			float fade = std::min(1.f, effect.remaining / 0.35f);
+			Vec2 pScreen = WorldToScreen(position.x, position.z);
+			g_Renderer->DrawEllipse(pScreen.x, pScreen.z + 4.f, 34.f, 14.f, 0.28f, 0.96f, 0.52f, 0.34f * fade, 24);
+			DrawLightningChain(position, effect.end, 0.28f, 0.98f, 0.52f, fade);
+			Vec2 endScreen = WorldToScreen(effect.end.x, effect.end.z);
+			g_Renderer->DrawEllipse(endScreen.x, endScreen.z + 22.f, 22.f, 14.f, 0.28f, 0.98f, 0.52f, 0.38f * fade, 18);
+			// Secondary chain lightning to up to 2 nearby enemies
+			int chained = 0;
+			for (size_t i = 0; i < g_Enemies.size() && chained < 2; ++i)
+			{
+				if (i == effect.target || !g_Enemies[i].alive)
+				{
+					continue;
+				}
+				Vec2 pos = GetActorPosition(g_EnemyActors[i]);
+				if (Distance(position, pos) <= 5.5f)
+				{
+					DrawLightningChain(position, pos, 0.36f, 0.96f, 0.62f, fade * 0.85f);
+					++chained;
+				}
+			}
+			return;
+		}
+		// ORBITAL RAIL (CORE_ABILITY_PIERCE): massive 3-layer beam + 5 shockwave gates along beam path
+		float ratio = std::max(0.f, std::min(1.f, effect.remaining / 0.30f));
 		Vec2 a = WorldToScreen(position.x, position.z);
 		Vec2 b = WorldToScreen(effect.end.x, effect.end.z);
 		Vec2 normal = Normalize({a.z - b.z, b.x - a.x});
-		float red = ability == CORE_ABILITY_PIERCE ? 1.f : 0.25f;
-		g_Renderer->DrawSolidQuad(a.x + normal.x * 3,
-		                          a.z + 20 + normal.z * 3,
-		                          b.x + normal.x,
-		                          b.z + 20 + normal.z,
-		                          b.x - normal.x,
-		                          b.z + 20 - normal.z,
-		                          a.x - normal.x * 3,
-		                          a.z + 20 - normal.z * 3,
-		                          red,
-		                          0.9f,
-		                          0.4f,
-		                          0.92f);
+		float wOuter = 18.f * (0.45f + 0.55f * ratio);
+		float wMid = 9.f * (0.45f + 0.55f * ratio);
+		float wCore = 3.5f * (0.45f + 0.55f * ratio);
+		g_Renderer->DrawEllipse(a.x, a.z + 22.f, 26.f * ratio, 16.f * ratio, 1.f, 0.62f, 0.16f, 0.65f * ratio, 20);
+		g_Renderer->DrawSolidQuad(a.x + normal.x * wOuter,
+		                          a.z + 22.f + normal.z * wOuter,
+		                          b.x + normal.x * wOuter,
+		                          b.z + 22.f + normal.z * wOuter,
+		                          b.x - normal.x * wOuter,
+		                          b.z + 22.f - normal.z * wOuter,
+		                          a.x - normal.x * wOuter,
+		                          a.z + 22.f - normal.z * wOuter,
+		                          1.f,
+		                          0.48f,
+		                          0.12f,
+		                          0.38f * ratio);
+		g_Renderer->DrawSolidQuad(a.x + normal.x * wMid,
+		                          a.z + 22.f + normal.z * wMid,
+		                          b.x + normal.x * wMid,
+		                          b.z + 22.f + normal.z * wMid,
+		                          b.x - normal.x * wMid,
+		                          b.z + 22.f - normal.z * wMid,
+		                          a.x - normal.x * wMid,
+		                          a.z + 22.f - normal.z * wMid,
+		                          1.f,
+		                          0.82f,
+		                          0.26f,
+		                          0.82f * ratio);
+		g_Renderer->DrawSolidQuad(a.x + normal.x * wCore,
+		                          a.z + 22.f + normal.z * wCore,
+		                          b.x + normal.x * wCore,
+		                          b.z + 22.f + normal.z * wCore,
+		                          b.x - normal.x * wCore,
+		                          b.z + 22.f - normal.z * wCore,
+		                          a.x - normal.x * wCore,
+		                          a.z + 22.f - normal.z * wCore,
+		                          1.f,
+		                          0.99f,
+		                          0.94f,
+		                          0.98f * ratio);
+		for (int g = 1; g <= 5; ++g)
+		{
+			float t = static_cast<float>(g) / 5.f;
+			float gx = a.x + (b.x - a.x) * t;
+			float gy = a.z + 22.f + (b.z - a.z) * t;
+			g_Renderer->DrawEllipse(gx, gy, 16.f * (1.2f - ratio * 0.4f), 9.f * (1.2f - ratio * 0.4f), 1.f, 0.78f, 0.28f, 0.58f * ratio, 16);
+		}
 	}
 
 	void DrawEnemy(const Enemy& enemy, Vec2 position, float scale, const Actor& actor)
@@ -5555,8 +5760,7 @@ namespace
 	void CastCoreSkill()
 	{
 		CoreAbility ability = g_SelectedCoreAbility;
-		if (ability == CORE_ABILITY_NONE || !g_UnlockedCoreAbilities[ability] ||
-		    g_SkillCooldown[ability] > 0.f || g_DodgeTimer > 0.f)
+		if (!g_UnlockedCoreAbilities[ability] || g_SkillCooldown[ability] > 0.f || g_DodgeTimer > 0.f)
 		{
 			return;
 		}
@@ -5565,73 +5769,143 @@ namespace
 		Vec2 facing = GetAimDirection();
 		g_PlayerFacing = facing;
 		SkillEffect& effect = g_Skills[ability];
-		float range = ability == CORE_ABILITY_STASIS ? 5.f : 10.f;
+		float range = ability == CORE_ABILITY_STASIS ? 5.5f : 13.f;
 		effect.end = {origin.x + facing.x * range, origin.z + facing.z * range};
 		effect.target = g_Enemies.size();
-		float nearest = 4.f;
-		for (size_t i = 0; i < g_Enemies.size(); ++i)
+		float nearest = 5.5f;
+
+		if (ability == CORE_ABILITY_NONE)
 		{
-			if (!g_Enemies[i].alive)
+			// PULSE NOVA: shockwave + knockback + clear enemy projectiles
+			for (size_t i = 0; i < g_Enemies.size(); ++i)
 			{
-				continue;
+				if (!g_Enemies[i].alive)
+				{
+					continue;
+				}
+				Vec2 pos = GetActorPosition(g_EnemyActors[i]);
+				if (Distance(origin, pos) <= 3.8f)
+				{
+					g_Enemies[i].pushDirection = Normalize({pos.x - origin.x, pos.z - origin.z});
+					g_Enemies[i].pushTime = 0.22f;
+					DamageEnemy(i, g_PlayerStats.attackPower * 1.25f, CORE_ABILITY_NONE);
+				}
 			}
-			Vec2 position = GetActorPosition(g_EnemyActors[i]);
-			float distance = Distance(origin, position);
-			float hit = 0.f;
-			if (ability == CORE_ABILITY_STASIS &&
-			    FindSegmentCircleHitFraction(origin, effect.end, position, 0.8f, &hit))
+			for (size_t i = 0; i < g_EnemyProjectiles.size();)
 			{
-				effect.end = {origin.x + (effect.end.x - origin.x) * hit,
-				              origin.z + (effect.end.z - origin.z) * hit};
+				if (Distance(origin, g_EnemyProjectiles[i].position) <= 4.2f)
+				{
+					SpawnBurst(g_EnemyProjectiles[i].position, 20.f, 6, 4.f, 3.5f, 0.24f, 0.36f, 0.94f, 1.f);
+					g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				++i;
 			}
-			if (ability == CORE_ABILITY_PIERCE &&
-			    FindSegmentCircleHitFraction(origin, effect.end, position, 0.85f, &hit))
+		}
+		else
+		{
+			for (size_t i = 0; i < g_Enemies.size(); ++i)
 			{
-				DamageEnemy(i, g_PlayerStats.attackPower * 1.7f, CORE_ABILITY_NONE);
-			}
-			if (ability == CORE_ABILITY_SIPHON && distance <= nearest)
-			{
-				nearest = distance;
-				effect.target = i;
-				effect.end = position;
-			}
-			if (ability == CORE_ABILITY_OVERLOAD && distance <= 4.f)
-			{
-				DamageEnemy(i, g_PlayerStats.attackPower * 1.5f, CORE_ABILITY_NONE);
-				g_Enemies[i].pushDirection = Normalize({position.x - origin.x, position.z - origin.z});
-				g_Enemies[i].pushTime = 0.20f;
+				if (!g_Enemies[i].alive)
+				{
+					continue;
+				}
+				Vec2 position = GetActorPosition(g_EnemyActors[i]);
+				float distance = Distance(origin, position);
+				float hit = 0.f;
+				if (ability == CORE_ABILITY_STASIS &&
+				    FindSegmentCircleHitFraction(origin, effect.end, position, 0.85f, &hit))
+				{
+					effect.end = {origin.x + (effect.end.x - origin.x) * hit,
+					              origin.z + (effect.end.z - origin.z) * hit};
+				}
+				if (ability == CORE_ABILITY_PIERCE &&
+				    FindSegmentCircleHitFraction(origin, effect.end, position, 1.15f, &hit))
+				{
+					DamageEnemy(i, g_PlayerStats.attackPower * 2.1f, CORE_ABILITY_NONE);
+				}
+				if (ability == CORE_ABILITY_SIPHON && distance <= nearest)
+				{
+					nearest = distance;
+					effect.target = i;
+					effect.end = position;
+				}
+				if (ability == CORE_ABILITY_OVERLOAD && distance <= 5.2f)
+				{
+					DamageEnemy(i, g_PlayerStats.attackPower * 2.2f, CORE_ABILITY_NONE);
+					g_Enemies[i].pushDirection = Normalize({position.x - origin.x, position.z - origin.z});
+					g_Enemies[i].pushTime = 0.28f;
+				}
 			}
 		}
 		if (ability == CORE_ABILITY_SIPHON && effect.target == g_Enemies.size())
 		{
-			SetMessage(L"흡수 연결 · 4m 안에 대상이 필요합니다.", 2.f);
+			SetMessage(L"사이펀 스톰 · 5.5m 안에 대상이 필요합니다.", 2.f);
 			return;
 		}
-		const float duration[] = {0.f, 0.22f, 2.25f, 1.6f, 0.35f};
-		const float cooldown[] = {0.f, 3.f, 5.f, 6.f, 8.f};
+		const float duration[] = {0.40f, 0.30f, 2.25f, 1.8f, 0.48f};
+		const float cooldown[] = {4.f, 3.f, 5.f, 6.f, 8.f};
 		effect.remaining = duration[ability];
 		effect.pulse = 0.f;
 		g_SkillCooldown[ability] = cooldown[ability];
 		SetActorPosition(effect.actor, origin);
 		effect.actor->SetActive(true);
-		if (ability == CORE_ABILITY_PIERCE)
+		if (ability == CORE_ABILITY_NONE)
 		{
-			SpawnBeam(origin, effect.end, 0.24f, 8.f, 1.f, 0.72f, 0.22f);
-			AddCameraShake(0.20f, 0.16f);
+			SpawnBurst(origin, 20.f, 24, 7.8f, 5.8f, 0.44f, 0.32f, 0.92f, 1.f, true);
+			SpawnScorch(origin, 1.8f, 4.f, 0.28f, 0.88f, 1.f, false);
+			AddCameraShake(0.24f, 0.20f);
+			TriggerHitStop(0.032f);
+		}
+		else if (ability == CORE_ABILITY_PIERCE)
+		{
+			SpawnBeam(origin, effect.end, 0.32f, 11.f, 1.f, 0.72f, 0.22f);
+			for (int step = 1; step <= 5; ++step)
+			{
+				float t = static_cast<float>(step) / 5.f;
+				Vec2 pt = {origin.x + (effect.end.x - origin.x) * t, origin.z + (effect.end.z - origin.z) * t};
+				SpawnBurst(pt, 22.f, 7, 5.5f, 4.8f, 0.34f, 1.f, 0.68f, 0.20f, true);
+				SpawnScorch(pt, 0.95f, 4.5f, 1.f, 0.56f, 0.16f, true);
+			}
+			AddCameraShake(0.30f, 0.22f);
+			TriggerHitStop(0.045f);
+		}
+		else if (ability == CORE_ABILITY_STASIS)
+		{
+			SpawnBurst(origin, 22.f, 10, 4.5f, 4.f, 0.26f, 0.40f, 0.92f, 1.f);
+			AddCameraShake(0.14f, 0.12f);
+		}
+		else if (ability == CORE_ABILITY_SIPHON)
+		{
+			SpawnBurst(origin, 22.f, 14, 5.f, 4.2f, 0.34f, 0.32f, 0.98f, 0.54f, true);
+			AddCameraShake(0.16f, 0.14f);
 		}
 		else if (ability == CORE_ABILITY_OVERLOAD)
 		{
-			SpawnBurst(origin, 18.f, 22, 8.f, 7.f, 0.46f, 1.f, 0.36f, 0.14f, true);
-			AddCameraShake(0.28f, 0.22f);
+			for (size_t i = 0; i < g_EnemyProjectiles.size();)
+			{
+				if (Distance(origin, g_EnemyProjectiles[i].position) <= 5.8f)
+				{
+					g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				++i;
+			}
+			SpawnBurst(origin, 22.f, 34, 9.5f, 7.6f, 0.56f, 1.f, 0.36f, 0.12f, true);
+			SpawnBurst(origin, 18.f, 18, 6.2f, 5.4f, 0.48f, 1.f, 0.86f, 0.34f, true);
+			SpawnScorch(origin, 3.1f, 8.5f, 1.f, 0.36f, 0.12f, true);
+			AddCameraShake(0.42f, 0.32f);
+			TriggerHitStop(0.060f);
 		}
-		CombatSound(L"Assets/Audio/skill.wav");
+		CombatSound(ability == CORE_ABILITY_OVERLOAD || ability == CORE_ABILITY_PIERCE ? L"Assets/Audio/breach.wav"
+		                                                                               : L"Assets/Audio/skill.wav");
 	}
 
 	void UpdateCoreSkills(float dt)
 	{
 		Vec2 player = GetActorPosition(g_PlayerActor);
 		g_PlayerSlow = std::max(0.f, g_PlayerSlow - dt);
-		for (int i = 1; i < CORE_ABILITY_COUNT; ++i)
+		for (int i = 0; i < CORE_ABILITY_COUNT; ++i)
 		{
 			g_SkillCooldown[i] = std::max(0.f, g_SkillCooldown[i] - dt);
 			SkillEffect& effect = g_Skills[i];
@@ -5648,6 +5922,12 @@ namespace
 				SetActorPosition(effect.actor,
 				                 {current.x + (effect.end.x - current.x) * blend,
 				                  current.z + (effect.end.z - current.z) * blend});
+				if (before > 2.f && effect.remaining <= 2.f)
+				{
+					SpawnBurst(effect.end, 18.f, 20, 6.5f, 5.2f, 0.44f, 0.40f, 0.94f, 1.f, true);
+					SpawnScorch(effect.end, 2.2f, 4.f, 0.34f, 0.88f, 1.f, false);
+					AddCameraShake(0.18f, 0.14f);
+				}
 				if (effect.remaining <= 2.f)
 				{
 					if (!g_Trip.decoded && Distance(effect.end, Site("antenna")) <= FIELD_RADIUS)
@@ -5657,13 +5937,36 @@ namespace
 						           6.f);
 						SaveJourney();
 					}
+					effect.pulse -= dt;
+					bool frostTick = effect.pulse <= 0.f;
+					if (frostTick)
+					{
+						effect.pulse += 0.45f;
+						SpawnBurst(effect.end, 14.f, 5, 3.8f, 3.6f, 0.36f, 0.46f, 0.94f, 1.f);
+					}
 					for (size_t j = 0; j < g_Enemies.size(); ++j)
 					{
 						if (g_Enemies[j].alive &&
 						    Distance(GetActorPosition(g_EnemyActors[j]), effect.end) <= FIELD_RADIUS)
 						{
-							g_Enemies[j].slowTimer = std::max(g_Enemies[j].slowTimer, 0.18f);
+							g_Enemies[j].slowTimer = std::max(g_Enemies[j].slowTimer, 0.25f);
+							if (frostTick)
+							{
+								DamageEnemy(j, g_PlayerStats.attackPower * 0.26f, CORE_ABILITY_STASIS);
+							}
 						}
+					}
+					// Freeze and vaporize enemy bolts entering the cryo dome
+					for (size_t b = 0; b < g_EnemyProjectiles.size();)
+					{
+						if (Distance(g_EnemyProjectiles[b].position, effect.end) <= FIELD_RADIUS)
+						{
+							SpawnBurst(
+							    g_EnemyProjectiles[b].position, 20.f, 6, 3.5f, 3.5f, 0.24f, 0.44f, 0.95f, 1.f);
+							g_EnemyProjectiles.erase(g_EnemyProjectiles.begin() + static_cast<std::ptrdiff_t>(b));
+							continue;
+						}
+						++b;
 					}
 				}
 			}
@@ -5671,7 +5974,7 @@ namespace
 			{
 				effect.end = GetActorPosition(g_EnemyActors[effect.target]);
 				SetActorPosition(effect.actor, player);
-				if (!g_Enemies[effect.target].alive || Distance(player, effect.end) > 4.f)
+				if (!g_Enemies[effect.target].alive || Distance(player, effect.end) > 5.8f)
 				{
 					effect.remaining = 0.f;
 				}
@@ -5680,12 +5983,32 @@ namespace
 					effect.pulse -= dt;
 					if (effect.pulse <= 0.f)
 					{
-						DamageEnemy(effect.target, g_PlayerStats.attackPower * 0.35f, CORE_ABILITY_SIPHON);
-						effect.pulse += 0.5f;
+						DamageEnemy(effect.target, g_PlayerStats.attackPower * 0.42f, CORE_ABILITY_SIPHON);
+						SpawnBurst(effect.end, 22.f, 6, 4.2f, 3.8f, 0.28f, 0.34f, 0.98f, 0.56f);
+						// Chain lightning pulse to up to 2 extra enemies within 5.5m
+						int extra = 0;
+						for (size_t j = 0; j < g_Enemies.size() && extra < 2; ++j)
+						{
+							if (j == effect.target || !g_Enemies[j].alive)
+							{
+								continue;
+							}
+							Vec2 pos = GetActorPosition(g_EnemyActors[j]);
+							if (Distance(player, pos) <= 5.5f)
+							{
+								DamageEnemy(j, g_PlayerStats.attackPower * 0.28f, CORE_ABILITY_SIPHON);
+								SpawnBurst(pos, 22.f, 5, 3.8f, 3.4f, 0.26f, 0.34f, 0.98f, 0.56f);
+								++extra;
+							}
+						}
+						effect.pulse += 0.42f;
 					}
 				}
 			}
-			effect.actor->SetActive(effect.remaining > 0.f);
+			if (effect.actor != nullptr)
+			{
+				effect.actor->SetActive(effect.remaining > 0.f);
+			}
 		}
 	}
 
