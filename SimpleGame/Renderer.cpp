@@ -250,9 +250,14 @@ void Renderer::DrawSprite(
 	glDisableVertexAttribArray(uv);
 }
 
-void Renderer::DrawMeadow(
-    float cameraX, float cameraZ, float time, const float* townCenters, const float* trail)
+void Renderer::DrawMeadow(float cameraX,
+                          float cameraZ,
+                          float time,
+                          const float* townCenters,
+                          const float* trail,
+                          const float* townLit)
 {
+	static const float DEFAULT_LIT[5] = {1.f, 0.f, 0.f, 0.f, 0.f};
 	glDisable(GL_DEPTH_TEST);
 	glUseProgram(m_MeadowShader);
 	glActiveTexture(GL_TEXTURE0);
@@ -266,6 +271,7 @@ void Renderer::DrawMeadow(
 	glUniform2f(glGetUniformLocation(m_MeadowShader, "u_Size"), 1.f, 1.f);
 	glUniform2fv(glGetUniformLocation(m_MeadowShader, "u_Trail"), 5, trail);
 	glUniform2fv(glGetUniformLocation(m_MeadowShader, "u_Towns"), 5, townCenters);
+	glUniform1fv(glGetUniformLocation(m_MeadowShader, "u_TownLit"), 5, townLit ? townLit : DEFAULT_LIT);
 	glUniform1f(glGetUniformLocation(m_MeadowShader, "u_Time"), time);
 	int position = glGetAttribLocation(m_MeadowShader, "a_Position");
 	int uv = glGetAttribLocation(m_MeadowShader, "a_TexCoord");

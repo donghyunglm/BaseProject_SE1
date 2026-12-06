@@ -1,3213 +1,693 @@
 {
-  "schema_version": 1,
-  "player": {
-    "id": "player",
-    "appearance": {
-      "profile": "guard",
-      "height_scale": 1
-    }
-  },
-  "npc_count": 100,
-  "npcs": [
-    {
-      "id": "ash_harbor_npc_01",
-      "name": "한서윤",
-      "role": "기록관",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        98.5716,
-        0.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_02",
-      "name": "한태준",
-      "role": "경비대장",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        99.7535,
-        2.0086
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_03",
-      "name": "한유진",
-      "role": "정비사",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        100.0437,
-        4.7023
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_04",
-      "name": "한미래",
-      "role": "약초사",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        96.5105,
-        4.0451
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_05",
-      "name": "한도윤",
-      "role": "사냥꾼",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        95.5802,
-        6.1819
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_06",
-      "name": "한세아",
-      "role": "통신사",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        93.5716,
-        8.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_07",
-      "name": "한마루",
-      "role": "상인",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        92.0265,
-        4.7553
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_08",
-      "name": "한가람",
-      "role": "수질 감시원",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        89.751,
-        5.2586
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_09",
-      "name": "한하린",
-      "role": "농부",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        87.0995,
-        4.7023
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 0,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_10",
-      "name": "한하늘",
-      "role": "목수",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        88.8163,
-        1.5451
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.03,
-        "skin_palette": 1,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_11",
-      "name": "한시우",
-      "role": "의료인",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        87.0716,
-        0.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 2,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_12",
-      "name": "한도현",
-      "role": "순찰대원",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        85.9631,
-        -2.4721
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 3,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_13",
-      "name": "한민서",
-      "role": "운반꾼",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        89.5265,
-        -2.9389
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_14",
-      "name": "한지호",
-      "role": "등대지기",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        89.751,
-        -5.2586
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_15",
-      "name": "한수빈",
-      "role": "수집가",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        91.0995,
-        -7.6085
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_16",
-      "name": "한은우",
-      "role": "원로",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        93.5716,
-        -5.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_17",
-      "name": "한서준",
-      "role": "요리사",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        95.5802,
-        -6.1819
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_18",
-      "name": "한예린",
-      "role": "대장장이",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        98.2739,
-        -6.4721
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_19",
-      "name": "한지안",
-      "role": "전령",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        97.6167,
-        -2.9389
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "ash_harbor_npc_20",
-      "name": "한현우",
-      "role": "주민",
-      "home_settlement": "ash_harbor",
-      "current_settlement": "ash_harbor",
-      "position_xz_m": [
-        99.7535,
-        -2.0086
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_01",
-      "name": "강서윤",
-      "role": "기록관",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        33.9152,
-        88.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_02",
-      "name": "강태준",
-      "role": "경비대장",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        35.0971,
-        91.0005
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_03",
-      "name": "강유진",
-      "role": "정비사",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        35.3873,
-        93.6942
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_04",
-      "name": "강미래",
-      "role": "약초사",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        31.8541,
-        93.037
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_05",
-      "name": "강도윤",
-      "role": "사냥꾼",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        30.9238,
-        95.1738
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_06",
-      "name": "강세아",
-      "role": "통신사",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        28.9152,
-        96.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_07",
-      "name": "강마루",
-      "role": "상인",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        27.3701,
-        93.7472
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_08",
-      "name": "강가람",
-      "role": "수질 감시원",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        25.0946,
-        94.2505
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_09",
-      "name": "강하린",
-      "role": "농부",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        22.4431,
-        93.6942
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 0,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_10",
-      "name": "강하늘",
-      "role": "목수",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        24.1599,
-        90.537
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.03,
-        "skin_palette": 1,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_11",
-      "name": "강시우",
-      "role": "의료인",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        22.4152,
-        88.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 2,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_12",
-      "name": "강도현",
-      "role": "순찰대원",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        21.3067,
-        86.5198
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 3,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_13",
-      "name": "강민서",
-      "role": "운반꾼",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        24.8701,
-        86.053
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_14",
-      "name": "강지호",
-      "role": "등대지기",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        25.0946,
-        83.7333
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_15",
-      "name": "강수빈",
-      "role": "수집가",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        26.4431,
-        81.3834
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_16",
-      "name": "강은우",
-      "role": "원로",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        28.9152,
-        83.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_17",
-      "name": "강서준",
-      "role": "요리사",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        30.9238,
-        82.81
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_18",
-      "name": "강예린",
-      "role": "대장장이",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        33.6175,
-        82.5198
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_19",
-      "name": "강지안",
-      "role": "전령",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        32.9603,
-        86.053
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "dawn_outpost_npc_20",
-      "name": "강현우",
-      "role": "주민",
-      "home_settlement": "dawn_outpost",
-      "current_settlement": "dawn_outpost",
-      "position_xz_m": [
-        35.0971,
-        86.9833
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_01",
-      "name": "오서윤",
-      "role": "기록관",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -70.701,
-        55.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_02",
-      "name": "오태준",
-      "role": "경비대장",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -69.5191,
-        57.0086
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_03",
-      "name": "오유진",
-      "role": "정비사",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -69.2289,
-        59.7023
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_04",
-      "name": "오미래",
-      "role": "약초사",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -72.7621,
-        59.0451
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_05",
-      "name": "오도윤",
-      "role": "사냥꾼",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -73.6924,
-        61.1819
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_06",
-      "name": "오세아",
-      "role": "통신사",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -75.701,
-        63.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_07",
-      "name": "오마루",
-      "role": "상인",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -77.2461,
-        59.7553
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_08",
-      "name": "오가람",
-      "role": "수질 감시원",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -79.5216,
-        60.2586
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_09",
-      "name": "오하린",
-      "role": "농부",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -82.1731,
-        59.7023
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 0,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_10",
-      "name": "오하늘",
-      "role": "목수",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -80.4563,
-        56.5451
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.03,
-        "skin_palette": 1,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_11",
-      "name": "오시우",
-      "role": "의료인",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -82.201,
-        55.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 2,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_12",
-      "name": "오도현",
-      "role": "순찰대원",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -83.3095,
-        52.5279
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 3,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_13",
-      "name": "오민서",
-      "role": "운반꾼",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -79.7461,
-        52.0611
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_14",
-      "name": "오지호",
-      "role": "등대지기",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -79.5216,
-        49.7414
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_15",
-      "name": "오수빈",
-      "role": "수집가",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -78.1731,
-        47.3915
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_16",
-      "name": "오은우",
-      "role": "원로",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -75.701,
-        50.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_17",
-      "name": "오서준",
-      "role": "요리사",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -73.6924,
-        48.8181
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_18",
-      "name": "오예린",
-      "role": "대장장이",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -70.9987,
-        48.5279
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_19",
-      "name": "오지안",
-      "role": "전령",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -71.6559,
-        52.0611
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "iron_garden_npc_20",
-      "name": "오현우",
-      "role": "주민",
-      "home_settlement": "iron_garden",
-      "current_settlement": "iron_garden",
-      "position_xz_m": [
-        -69.5191,
-        52.9914
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "dawn_outpost",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_01",
-      "name": "서서윤",
-      "role": "기록관",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -70.701,
-        -55.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_02",
-      "name": "서태준",
-      "role": "경비대장",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -69.5191,
-        -52.9914
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_03",
-      "name": "서유진",
-      "role": "정비사",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -69.2289,
-        -50.2977
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_04",
-      "name": "서미래",
-      "role": "약초사",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -72.7621,
-        -50.9549
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_05",
-      "name": "서도윤",
-      "role": "사냥꾼",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -73.6924,
-        -48.8181
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_06",
-      "name": "서세아",
-      "role": "통신사",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -75.701,
-        -47.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_07",
-      "name": "서마루",
-      "role": "상인",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -77.2461,
-        -50.2447
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_08",
-      "name": "서가람",
-      "role": "수질 감시원",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -79.5216,
-        -49.7414
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_09",
-      "name": "서하린",
-      "role": "농부",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -82.1731,
-        -50.2977
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 0,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_10",
-      "name": "서하늘",
-      "role": "목수",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -80.4563,
-        -53.4549
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.03,
-        "skin_palette": 1,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_11",
-      "name": "서시우",
-      "role": "의료인",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -82.201,
-        -55.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 2,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_12",
-      "name": "서도현",
-      "role": "순찰대원",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -83.3095,
-        -57.4721
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 3,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_13",
-      "name": "서민서",
-      "role": "운반꾼",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -79.7461,
-        -57.9389
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_14",
-      "name": "서지호",
-      "role": "등대지기",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -79.5216,
-        -60.2586
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_15",
-      "name": "서수빈",
-      "role": "수집가",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -78.1731,
-        -62.6085
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_16",
-      "name": "서은우",
-      "role": "원로",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -75.701,
-        -60.0
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_17",
-      "name": "서서준",
-      "role": "요리사",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -73.6924,
-        -61.1819
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_18",
-      "name": "서예린",
-      "role": "대장장이",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -70.9987,
-        -61.4721
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_19",
-      "name": "서지안",
-      "role": "전령",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -71.6559,
-        -57.9389
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "star_shelter",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "mist_hollow_npc_20",
-      "name": "서현우",
-      "role": "주민",
-      "home_settlement": "mist_hollow",
-      "current_settlement": "mist_hollow",
-      "position_xz_m": [
-        -69.5191,
-        -57.0086
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "iron_garden",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_01",
-      "name": "백서윤",
-      "role": "기록관",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        33.9152,
-        -88.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_02",
-      "name": "백태준",
-      "role": "경비대장",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        35.0971,
-        -86.9833
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_03",
-      "name": "백유진",
-      "role": "정비사",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        35.3873,
-        -84.2896
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_04",
-      "name": "백미래",
-      "role": "약초사",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        31.8541,
-        -84.9468
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_05",
-      "name": "백도윤",
-      "role": "사냥꾼",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        30.9238,
-        -82.81
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_06",
-      "name": "백세아",
-      "role": "통신사",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        28.9152,
-        -80.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_07",
-      "name": "백마루",
-      "role": "상인",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        27.3701,
-        -84.2366
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_08",
-      "name": "백가람",
-      "role": "수질 감시원",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        25.0946,
-        -83.7333
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_09",
-      "name": "백하린",
-      "role": "농부",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        22.4431,
-        -84.2896
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 0,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_10",
-      "name": "백하늘",
-      "role": "목수",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        24.1599,
-        -87.4468
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.03,
-        "skin_palette": 1,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_11",
-      "name": "백시우",
-      "role": "의료인",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        22.4152,
-        -88.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 2,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_12",
-      "name": "백도현",
-      "role": "순찰대원",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        21.3067,
-        -91.464
-      ],
-      "appearance": {
-        "profile": "guard",
-        "height_scale": 0.985,
-        "skin_palette": 3,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_13",
-      "name": "백민서",
-      "role": "운반꾼",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        24.8701,
-        -91.9308
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.0,
-        "skin_palette": 0,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_14",
-      "name": "백지호",
-      "role": "등대지기",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        25.0946,
-        -94.2505
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 1,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_15",
-      "name": "백수빈",
-      "role": "수집가",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        26.4431,
-        -96.6004
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 2,
-        "hair_palette": 2,
-        "cloth_palette": 2
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_16",
-      "name": "백은우",
-      "role": "원로",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        28.9152,
-        -93.9919
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.97,
-        "skin_palette": 3,
-        "hair_palette": 0,
-        "cloth_palette": 3
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_17",
-      "name": "백서준",
-      "role": "요리사",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        30.9238,
-        -95.1738
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 0.985,
-        "skin_palette": 0,
-        "hair_palette": 1,
-        "cloth_palette": 4
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_18",
-      "name": "백예린",
-      "role": "대장장이",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        33.6175,
-        -95.464
-      ],
-      "appearance": {
-        "profile": "technician",
-        "height_scale": 1.0,
-        "skin_palette": 1,
-        "hair_palette": 2,
-        "cloth_palette": 5
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 75
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_19",
-      "name": "백지안",
-      "role": "전령",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        32.9603,
-        -91.9308
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.015,
-        "skin_palette": 2,
-        "hair_palette": 0,
-        "cloth_palette": 0
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": true,
-        "destination": "ash_harbor",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 45
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    },
-    {
-      "id": "star_shelter_npc_20",
-      "name": "백현우",
-      "role": "주민",
-      "home_settlement": "star_shelter",
-      "current_settlement": "star_shelter",
-      "position_xz_m": [
-        35.0971,
-        -91.0005
-      ],
-      "appearance": {
-        "profile": "civilian",
-        "height_scale": 1.03,
-        "skin_palette": 3,
-        "hair_palette": 1,
-        "cloth_palette": 1
-      },
-      "rumor_inventory": [],
-      "travel_schedule": {
-        "enabled": false,
-        "destination": "mist_hollow",
-        "speed_mps": 1.6,
-        "departure_interval_world_seconds": 60
-      },
-      "mood": {
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77
-      },
-      "karma": 0,
-      "evolution": 0
-    }
-  ]
+    "schema_version":  2,
+    "player":  {
+                   "id":  "player",
+                   "appearance":  {
+                                      "profile":  "guard",
+                                      "height_scale":  1
+                                  }
+               },
+    "npc_count":  20,
+    "npcs":  [
+                 {
+                     "id":  "ash_harbor_npc_01",
+                     "name":  "한서윤",
+                     "role":  "기록관",
+                     "home_settlement":  "ash_harbor",
+                     "current_settlement":  "ash_harbor",
+                     "position_xz_m":  [
+                                           -91.5,
+                                           -85.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  55,
+                                  "hope":  38,
+                                  "solidarity":  68
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "ash_harbor_npc_02",
+                     "name":  "한유진",
+                     "role":  "정비사",
+                     "home_settlement":  "ash_harbor",
+                     "current_settlement":  "ash_harbor",
+                     "position_xz_m":  [
+                                           -100.5,
+                                           -80
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  55,
+                                  "hope":  38,
+                                  "solidarity":  68
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "ash_harbor_npc_03",
+                     "name":  "한태준",
+                     "role":  "의료인",
+                     "home_settlement":  "ash_harbor",
+                     "current_settlement":  "ash_harbor",
+                     "position_xz_m":  [
+                                           -94,
+                                           -78.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  3,
+                                        "cloth_palette":  3
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  55,
+                                  "hope":  38,
+                                  "solidarity":  68
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "ash_harbor_npc_04",
+                     "name":  "한도현",
+                     "role":  "전령",
+                     "home_settlement":  "ash_harbor",
+                     "current_settlement":  "ash_harbor",
+                     "position_xz_m":  [
+                                           -99,
+                                           -89
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  true,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  55,
+                                  "hope":  38,
+                                  "solidarity":  68
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "dawn_outpost_npc_01",
+                     "name":  "서지안",
+                     "role":  "기록관",
+                     "home_settlement":  "dawn_outpost",
+                     "current_settlement":  "dawn_outpost",
+                     "position_xz_m":  [
+                                           -30.5,
+                                           -15
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "iron_garden",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  72,
+                                  "hope":  22,
+                                  "solidarity":  50
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "dawn_outpost_npc_02",
+                     "name":  "서채린",
+                     "role":  "정비사",
+                     "home_settlement":  "dawn_outpost",
+                     "current_settlement":  "dawn_outpost",
+                     "position_xz_m":  [
+                                           -38,
+                                           -13
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "mist_hollow",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  72,
+                                  "hope":  22,
+                                  "solidarity":  50
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "dawn_outpost_npc_03",
+                     "name":  "서민호",
+                     "role":  "경비대장",
+                     "home_settlement":  "dawn_outpost",
+                     "current_settlement":  "dawn_outpost",
+                     "position_xz_m":  [
+                                           -32.5,
+                                           -20.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  3,
+                                        "cloth_palette":  3
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "ash_harbor",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  72,
+                                  "hope":  22,
+                                  "solidarity":  50
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "dawn_outpost_npc_04",
+                     "name":  "서우진",
+                     "role":  "전령",
+                     "home_settlement":  "dawn_outpost",
+                     "current_settlement":  "dawn_outpost",
+                     "position_xz_m":  [
+                                           -36.5,
+                                           -20
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  true,
+                                             "destination":  "ash_harbor",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  72,
+                                  "hope":  22,
+                                  "solidarity":  50
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "iron_garden_npc_01",
+                     "name":  "강도윤",
+                     "role":  "정비사",
+                     "home_settlement":  "iron_garden",
+                     "current_settlement":  "iron_garden",
+                     "position_xz_m":  [
+                                           38,
+                                           -30
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "star_shelter",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  66,
+                                  "hope":  30,
+                                  "solidarity":  60
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "iron_garden_npc_02",
+                     "name":  "강서아",
+                     "role":  "경비대장",
+                     "home_settlement":  "iron_garden",
+                     "current_settlement":  "iron_garden",
+                     "position_xz_m":  [
+                                           46,
+                                           -29.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  66,
+                                  "hope":  30,
+                                  "solidarity":  60
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "iron_garden_npc_03",
+                     "name":  "강현우",
+                     "role":  "의료인",
+                     "home_settlement":  "iron_garden",
+                     "current_settlement":  "iron_garden",
+                     "position_xz_m":  [
+                                           44,
+                                           -36.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  3,
+                                        "cloth_palette":  3
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  66,
+                                  "hope":  30,
+                                  "solidarity":  60
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "iron_garden_npc_04",
+                     "name":  "강시은",
+                     "role":  "전령",
+                     "home_settlement":  "iron_garden",
+                     "current_settlement":  "iron_garden",
+                     "position_xz_m":  [
+                                           39,
+                                           -36
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  true,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  66,
+                                  "hope":  30,
+                                  "solidarity":  60
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "mist_hollow_npc_01",
+                     "name":  "윤하은",
+                     "role":  "기록관",
+                     "home_settlement":  "mist_hollow",
+                     "current_settlement":  "mist_hollow",
+                     "position_xz_m":  [
+                                           -12.5,
+                                           68
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "star_shelter",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  64,
+                                  "hope":  34,
+                                  "solidarity":  64
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "mist_hollow_npc_02",
+                     "name":  "윤재민",
+                     "role":  "의료인",
+                     "home_settlement":  "mist_hollow",
+                     "current_settlement":  "mist_hollow",
+                     "position_xz_m":  [
+                                           -19.5,
+                                           68.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  64,
+                                  "hope":  34,
+                                  "solidarity":  64
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "mist_hollow_npc_03",
+                     "name":  "윤소라",
+                     "role":  "정비사",
+                     "home_settlement":  "mist_hollow",
+                     "current_settlement":  "mist_hollow",
+                     "position_xz_m":  [
+                                           -14.5,
+                                           62
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  3,
+                                        "cloth_palette":  3
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  64,
+                                  "hope":  34,
+                                  "solidarity":  64
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "mist_hollow_npc_04",
+                     "name":  "윤준호",
+                     "role":  "전령",
+                     "home_settlement":  "mist_hollow",
+                     "current_settlement":  "mist_hollow",
+                     "position_xz_m":  [
+                                           -19,
+                                           62.5
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  true,
+                                             "destination":  "dawn_outpost",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  64,
+                                  "hope":  34,
+                                  "solidarity":  64
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "star_shelter_npc_01",
+                     "name":  "류세린",
+                     "role":  "기록관",
+                     "home_settlement":  "star_shelter",
+                     "current_settlement":  "star_shelter",
+                     "position_xz_m":  [
+                                           84,
+                                           81
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  1,
+                                        "cloth_palette":  1
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "mist_hollow",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  78,
+                                  "hope":  20,
+                                  "solidarity":  55
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "star_shelter_npc_02",
+                     "name":  "류건우",
+                     "role":  "경비대장",
+                     "home_settlement":  "star_shelter",
+                     "current_settlement":  "star_shelter",
+                     "position_xz_m":  [
+                                           79,
+                                           77
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  0,
+                                        "hair_palette":  2,
+                                        "cloth_palette":  2
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "iron_garden",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  78,
+                                  "hope":  20,
+                                  "solidarity":  55
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "star_shelter_npc_03",
+                     "name":  "류지혜",
+                     "role":  "의료인",
+                     "home_settlement":  "star_shelter",
+                     "current_settlement":  "star_shelter",
+                     "position_xz_m":  [
+                                           89,
+                                           77
+                                       ],
+                     "appearance":  {
+                                        "profile":  "civilian",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  1,
+                                        "hair_palette":  3,
+                                        "cloth_palette":  3
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  false,
+                                             "destination":  "iron_garden",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  78,
+                                  "hope":  20,
+                                  "solidarity":  55
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 },
+                 {
+                     "id":  "star_shelter_npc_04",
+                     "name":  "류하준",
+                     "role":  "전령",
+                     "home_settlement":  "star_shelter",
+                     "current_settlement":  "star_shelter",
+                     "position_xz_m":  [
+                                           84,
+                                           71
+                                       ],
+                     "appearance":  {
+                                        "profile":  "guard",
+                                        "height_scale":  0.98,
+                                        "skin_palette":  2,
+                                        "hair_palette":  0,
+                                        "cloth_palette":  0
+                                    },
+                     "rumor_inventory":  [
+
+                                         ],
+                     "travel_schedule":  {
+                                             "enabled":  true,
+                                             "destination":  "iron_garden",
+                                             "speed_mps":  2,
+                                             "departure_interval_world_seconds":  55
+                                         },
+                     "mood":  {
+                                  "fear":  78,
+                                  "hope":  20,
+                                  "solidarity":  55
+                              },
+                     "karma":  0,
+                     "evolution":  0
+                 }
+             ]
 }

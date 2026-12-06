@@ -1,1123 +1,674 @@
 {
-  "schema_version": 1,
-  "alive_target": 100,
-  "spawns": [
-    {
-      "id": "route_01_mob_01",
-      "route": "route_01",
-      "position_xz_m": [
-        76.8751,
-        14.4742
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_02",
-      "route": "route_01",
-      "position_xz_m": [
-        84.1885,
-        24.1433
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_03",
-      "route": "route_01",
-      "position_xz_m": [
-        70.1438,
-        18.2949
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_04",
-      "route": "route_01",
-      "position_xz_m": [
-        82.6349,
-        31.7259
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_05",
-      "route": "route_01",
-      "position_xz_m": [
-        68.5902,
-        25.8775
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_06",
-      "route": "route_01",
-      "position_xz_m": [
-        75.9035,
-        35.5466
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_07",
-      "route": "route_01",
-      "position_xz_m": [
-        61.8588,
-        29.6982
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_08",
-      "route": "route_01",
-      "position_xz_m": [
-        74.3499,
-        43.1292
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_09",
-      "route": "route_01",
-      "position_xz_m": [
-        60.3052,
-        37.2808
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_10",
-      "route": "route_01",
-      "position_xz_m": [
-        67.6185,
-        46.9499
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_11",
-      "route": "route_01",
-      "position_xz_m": [
-        53.5738,
-        41.1015
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_12",
-      "route": "route_01",
-      "position_xz_m": [
-        66.0649,
-        54.5325
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_13",
-      "route": "route_01",
-      "position_xz_m": [
-        52.0202,
-        48.6841
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_14",
-      "route": "route_01",
-      "position_xz_m": [
-        59.3336,
-        58.3532
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_15",
-      "route": "route_01",
-      "position_xz_m": [
-        45.2889,
-        52.5048
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_16",
-      "route": "route_01",
-      "position_xz_m": [
-        57.7799,
-        65.9358
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_17",
-      "route": "route_01",
-      "position_xz_m": [
-        43.7352,
-        60.0874
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_18",
-      "route": "route_01",
-      "position_xz_m": [
-        51.0486,
-        69.7565
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_19",
-      "route": "route_01",
-      "position_xz_m": [
-        37.0039,
-        63.9081
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_01_mob_20",
-      "route": "route_01",
-      "position_xz_m": [
-        49.4949,
-        77.3391
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_01"
-    },
-    {
-      "id": "route_02_mob_01",
-      "route": "route_02",
-      "position_xz_m": [
-        9.9899,
-        77.5854
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_02",
-      "route": "route_02",
-      "position_xz_m": [
-        3.054,
-        87.5287
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_03",
-      "route": "route_02",
-      "position_xz_m": [
-        4.2761,
-        72.3642
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_04",
-      "route": "route_02",
-      "position_xz_m": [
-        -4.6376,
-        88.3943
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_05",
-      "route": "route_02",
-      "position_xz_m": [
-        -3.4154,
-        73.2297
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_06",
-      "route": "route_02",
-      "position_xz_m": [
-        -10.3514,
-        83.1731
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_07",
-      "route": "route_02",
-      "position_xz_m": [
-        -9.1293,
-        68.0085
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_08",
-      "route": "route_02",
-      "position_xz_m": [
-        -18.0429,
-        84.0386
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_09",
-      "route": "route_02",
-      "position_xz_m": [
-        -16.8208,
-        68.874
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_10",
-      "route": "route_02",
-      "position_xz_m": [
-        -23.7567,
-        78.8174
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_11",
-      "route": "route_02",
-      "position_xz_m": [
-        -22.5346,
-        63.6528
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_12",
-      "route": "route_02",
-      "position_xz_m": [
-        -31.4483,
-        79.6829
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_13",
-      "route": "route_02",
-      "position_xz_m": [
-        -30.2262,
-        64.5184
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_14",
-      "route": "route_02",
-      "position_xz_m": [
-        -37.1621,
-        74.4617
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_15",
-      "route": "route_02",
-      "position_xz_m": [
-        -35.94,
-        59.2972
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_16",
-      "route": "route_02",
-      "position_xz_m": [
-        -44.8536,
-        75.3273
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_17",
-      "route": "route_02",
-      "position_xz_m": [
-        -43.6315,
-        60.1627
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_18",
-      "route": "route_02",
-      "position_xz_m": [
-        -50.5675,
-        70.106
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_19",
-      "route": "route_02",
-      "position_xz_m": [
-        -49.3454,
-        54.9415
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_02_mob_20",
-      "route": "route_02",
-      "position_xz_m": [
-        -58.259,
-        70.9716
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_02"
-    },
-    {
-      "id": "route_03_mob_01",
-      "route": "route_03",
-      "position_xz_m": [
-        -70.701,
-        33.4762
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_02",
-      "route": "route_03",
-      "position_xz_m": [
-        -82.301,
-        29.9524
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_03",
-      "route": "route_03",
-      "position_xz_m": [
-        -67.501,
-        26.4286
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_04",
-      "route": "route_03",
-      "position_xz_m": [
-        -85.501,
-        22.9048
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_05",
-      "route": "route_03",
-      "position_xz_m": [
-        -70.701,
-        19.381
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_06",
-      "route": "route_03",
-      "position_xz_m": [
-        -82.301,
-        15.8571
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_07",
-      "route": "route_03",
-      "position_xz_m": [
-        -67.501,
-        12.3333
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_08",
-      "route": "route_03",
-      "position_xz_m": [
-        -85.501,
-        8.8095
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_09",
-      "route": "route_03",
-      "position_xz_m": [
-        -70.701,
-        5.2857
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_10",
-      "route": "route_03",
-      "position_xz_m": [
-        -82.301,
-        1.7619
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_11",
-      "route": "route_03",
-      "position_xz_m": [
-        -67.501,
-        -1.7619
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_12",
-      "route": "route_03",
-      "position_xz_m": [
-        -85.501,
-        -5.2857
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_13",
-      "route": "route_03",
-      "position_xz_m": [
-        -70.701,
-        -8.8095
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_14",
-      "route": "route_03",
-      "position_xz_m": [
-        -82.301,
-        -12.3333
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_15",
-      "route": "route_03",
-      "position_xz_m": [
-        -67.501,
-        -15.8571
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_16",
-      "route": "route_03",
-      "position_xz_m": [
-        -85.501,
-        -19.381
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_17",
-      "route": "route_03",
-      "position_xz_m": [
-        -70.701,
-        -22.9048
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_18",
-      "route": "route_03",
-      "position_xz_m": [
-        -82.301,
-        -26.4286
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_19",
-      "route": "route_03",
-      "position_xz_m": [
-        -67.501,
-        -29.9524
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_03_mob_20",
-      "route": "route_03",
-      "position_xz_m": [
-        -85.501,
-        -33.4762
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_03"
-    },
-    {
-      "id": "route_04_mob_01",
-      "route": "route_04",
-      "position_xz_m": [
-        -53.6856,
-        -56.8959
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_02",
-      "route": "route_04",
-      "position_xz_m": [
-        -53.9188,
-        -69.0171
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_03",
-      "route": "route_04",
-      "position_xz_m": [
-        -45.994,
-        -56.0304
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_04",
-      "route": "route_04",
-      "position_xz_m": [
-        -48.205,
-        -74.2383
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_05",
-      "route": "route_04",
-      "position_xz_m": [
-        -40.2802,
-        -61.2516
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_06",
-      "route": "route_04",
-      "position_xz_m": [
-        -40.5135,
-        -73.3728
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_07",
-      "route": "route_04",
-      "position_xz_m": [
-        -32.5887,
-        -60.3861
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_08",
-      "route": "route_04",
-      "position_xz_m": [
-        -34.7996,
-        -78.594
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_09",
-      "route": "route_04",
-      "position_xz_m": [
-        -26.8748,
-        -65.6073
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_10",
-      "route": "route_04",
-      "position_xz_m": [
-        -27.1081,
-        -77.7285
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_11",
-      "route": "route_04",
-      "position_xz_m": [
-        -19.1833,
-        -64.7417
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_12",
-      "route": "route_04",
-      "position_xz_m": [
-        -21.3943,
-        -82.9497
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_13",
-      "route": "route_04",
-      "position_xz_m": [
-        -13.4695,
-        -69.963
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_14",
-      "route": "route_04",
-      "position_xz_m": [
-        -13.7027,
-        -82.0841
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_15",
-      "route": "route_04",
-      "position_xz_m": [
-        -5.7779,
-        -69.0974
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_16",
-      "route": "route_04",
-      "position_xz_m": [
-        -7.9889,
-        -87.3054
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_17",
-      "route": "route_04",
-      "position_xz_m": [
-        -0.0641,
-        -74.3186
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_18",
-      "route": "route_04",
-      "position_xz_m": [
-        -0.2974,
-        -86.4398
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_19",
-      "route": "route_04",
-      "position_xz_m": [
-        7.6274,
-        -73.4531
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_04_mob_20",
-      "route": "route_04",
-      "position_xz_m": [
-        5.4165,
-        -91.661
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_04"
-    },
-    {
-      "id": "route_05_mob_01",
-      "route": "route_05",
-      "position_xz_m": [
-        37.5215,
-        -68.6398
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_02",
-      "route": "route_05",
-      "position_xz_m": [
-        48.9773,
-        -72.6073
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_03",
-      "route": "route_05",
-      "position_xz_m": [
-        39.0751,
-        -61.0573
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_04",
-      "route": "route_05",
-      "position_xz_m": [
-        55.7087,
-        -68.7866
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_05",
-      "route": "route_05",
-      "position_xz_m": [
-        45.8065,
-        -57.2366
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_06",
-      "route": "route_05",
-      "position_xz_m": [
-        57.2623,
-        -61.204
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_07",
-      "route": "route_05",
-      "position_xz_m": [
-        47.3601,
-        -49.654
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_08",
-      "route": "route_05",
-      "position_xz_m": [
-        63.9937,
-        -57.3833
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_09",
-      "route": "route_05",
-      "position_xz_m": [
-        54.0914,
-        -45.8333
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_10",
-      "route": "route_05",
-      "position_xz_m": [
-        65.5473,
-        -49.8007
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_11",
-      "route": "route_05",
-      "position_xz_m": [
-        55.6451,
-        -38.2507
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_12",
-      "route": "route_05",
-      "position_xz_m": [
-        72.2786,
-        -45.98
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_13",
-      "route": "route_05",
-      "position_xz_m": [
-        62.3764,
-        -34.43
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_14",
-      "route": "route_05",
-      "position_xz_m": [
-        73.8323,
-        -38.3975
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_15",
-      "route": "route_05",
-      "position_xz_m": [
-        63.9301,
-        -26.8474
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_16",
-      "route": "route_05",
-      "position_xz_m": [
-        80.5636,
-        -34.5767
-      ],
-      "species": "deer",
-      "temperament": "gentle",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_17",
-      "route": "route_05",
-      "position_xz_m": [
-        70.6614,
-        -23.0267
-      ],
-      "species": "canine",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_18",
-      "route": "route_05",
-      "position_xz_m": [
-        82.1172,
-        -26.9942
-      ],
-      "species": "deer",
-      "temperament": "neutral",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_19",
-      "route": "route_05",
-      "position_xz_m": [
-        72.215,
-        -15.4441
-      ],
-      "species": "tiger",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    },
-    {
-      "id": "route_05_mob_20",
-      "route": "route_05",
-      "position_xz_m": [
-        88.8486,
-        -23.1734
-      ],
-      "species": "canine",
-      "temperament": "dangerous",
-      "respawn_pool": "route_05"
-    }
-  ],
-  "respawn": {
-    "delay_seconds_range": [
-      4,
-      8
-    ],
-    "location_policy": "different_spawn_point",
-    "reject_last_death_position_radius_m": 12,
-    "reject_player_radius_m": 25,
-    "reject_visible_camera_area": true,
-    "reject_village_safe_zones": true,
-    "reject_unreachable_or_occupied_ground": true,
-    "maximum_alive": 100,
-    "count_pending_respawns_toward_capacity": true,
-    "no_valid_location_policy": "queue_and_retry_after_1_second",
-    "prefer_same_route_pool": true,
-    "allow_other_route_pool": true
-  }
+    "schema_version":  2,
+    "alive_target":  60,
+    "spawns":  [
+                   {
+                       "id":  "route_01_mob_00",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -73.867,
+                                             -41.915
+                                         ],
+                       "species":  "deer",
+                       "temperament":  "gentle",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_01",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -71.422,
+                                             -78.787
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_02",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -86.026,
+                                             -57.773
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_03",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -70.185,
+                                             -64.518
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_04",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -82.646,
+                                             -45.458
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_05",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -58.234,
+                                             -60.018
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_06",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -68.552,
+                                             -42.912
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_07",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -46.282,
+                                             -55.519
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_08",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -65.172,
+                                             -30.597
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_09",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -45.046,
+                                             -41.25
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_10",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -73.867,
+                                             -41.915
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_01_mob_11",
+                       "route":  "route_01",
+                       "position_xz_m":  [
+                                             -56.133,
+                                             -58.085
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_01"
+                   },
+                   {
+                       "id":  "route_02_mob_00",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             6.472,
+                                             -12.257
+                                         ],
+                       "species":  "deer",
+                       "temperament":  "gentle",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_01",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             -20.16,
+                                             -33.885
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_02",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             -10.322,
+                                             -10.459
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_03",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             -8.971,
+                                             -27.35
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_04",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             0.269,
+                                             -6.762
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_05",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             -0.77,
+                                             -35.003
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_06",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             7.874,
+                                             -17.253
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_07",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             7.432,
+                                             -42.657
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_08",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             18.465,
+                                             -13.556
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_09",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             18.62,
+                                             -36.122
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_10",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             6.472,
+                                             -12.257
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_02_mob_11",
+                       "route":  "route_02",
+                       "position_xz_m":  [
+                                             1.528,
+                                             -35.743
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_02"
+                   },
+                   {
+                       "id":  "route_03_mob_00",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -36.721,
+                                             27.573
+                                         ],
+                       "species":  "deer",
+                       "temperament":  "gentle",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_01",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -15.698,
+                                             -0.952
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_02",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -38.955,
+                                             9.467
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_03",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -21.97,
+                                             11.052
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_04",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -42.395,
+                                             20.848
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_05",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -14.08,
+                                             19.946
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_06",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -31.672,
+                                             29.121
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_07",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -6.189,
+                                             28.841
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_08",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -35.111,
+                                             40.503
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_09",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -12.461,
+                                             40.844
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_10",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -36.721,
+                                             27.573
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_03_mob_11",
+                       "route":  "route_03",
+                       "position_xz_m":  [
+                                             -13.279,
+                                             22.427
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_03"
+                   },
+                   {
+                       "id":  "route_04_mob_00",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             32.806,
+                                             82.94
+                                         ],
+                       "species":  "deer",
+                       "temperament":  "gentle",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_01",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             7.64,
+                                             53.641
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_02",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             11.339,
+                                             79.085
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_03",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             19.138,
+                                             63.534
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_04",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             23.125,
+                                             86.093
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_05",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             32.078,
+                                             58.999
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_06",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             36.355,
+                                             78.672
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_07",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             45.019,
+                                             54.464
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_08",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             48.141,
+                                             85.68
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_09",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             56.517,
+                                             64.358
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_10",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             61.37,
+                                             78.259
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_04_mob_11",
+                       "route":  "route_04",
+                       "position_xz_m":  [
+                                             35.194,
+                                             59.06
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_04"
+                   },
+                   {
+                       "id":  "route_05_mob_00",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             51.816,
+                                             26.349
+                                         ],
+                       "species":  "deer",
+                       "temperament":  "gentle",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_01",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             64.97,
+                                             -13.353
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_02",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             44.313,
+                                             2.366
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_03",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             62.055,
+                                             3.153
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_04",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             44.1,
+                                             17.821
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_05",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             72.653,
+                                             14.403
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_06",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             57.401,
+                                             28.02
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_07",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             83.251,
+                                             25.654
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_08",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             57.188,
+                                             43.475
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "neutral",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_09",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             80.336,
+                                             42.16
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_10",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             70.49,
+                                             53.675
+                                         ],
+                       "species":  "canine",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   },
+                   {
+                       "id":  "route_05_mob_11",
+                       "route":  "route_05",
+                       "position_xz_m":  [
+                                             90.934,
+                                             53.41
+                                         ],
+                       "species":  "tiger",
+                       "temperament":  "dangerous",
+                       "respawn_pool":  "route_05"
+                   }
+               ],
+    "respawn":  {
+                    "delay_seconds_range":  [
+                                                6,
+                                                12
+                                            ],
+                    "reject_player_radius_m":  25,
+                    "reject_last_death_position_radius_m":  12
+                }
 }

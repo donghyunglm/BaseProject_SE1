@@ -1,546 +1,482 @@
 {
-  "schema_version": 1,
-  "status": "runtime_connected",
-  "units": "meters",
-  "coordinate_system": "game_xz_ground_y_up",
-  "map_bounds_xz_m": {
-    "minimum": [
-      -150,
-      -150
-    ],
-    "maximum": [
-      150,
-      150
-    ]
-  },
-  "episode_sites": {
-    "fork": [81,18], "truck": [62,44], "gate": [45,67], "tag": [103,27],
-    "antenna": [96,40], "callbox": [77,56], "platform": [40,73]
-  },
-  "service_trail": ["fork","tag","antenna","callbox","platform"],
-  "village_count": 5,
-  "npc_per_village": 20,
-  "total_npc_count": 100,
-  "mob_count_interpretation": "100_total_between_all_villages",
-  "total_alive_mob_target": 100,
-  "towns": [
-    {
-      "id": "ash_harbor",
-      "name": "잿빛 나루터",
-      "center_xz_m": [
-        93.5716,
-        0.0
-      ],
-      "safe_radius_m": 18,
-      "population": 20,
-      "houses": [
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            105.5716,
-            0.0
-          ],
-          "yaw_degrees": 0
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            99.5716,
-            10.3923
-          ],
-          "yaw_degrees": 60
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            87.5716,
-            10.3923
-          ],
-          "yaw_degrees": 120
-        },
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            81.5716,
-            0.0
-          ],
-          "yaw_degrees": 180
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            87.5716,
-            -10.3923
-          ],
-          "yaw_degrees": 240
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            99.5716,
-            -10.3923
-          ],
-          "yaw_degrees": 300
-        }
-      ],
-      "initial_atmosphere": {
-        "dominant_mood": "불안",
-        "fear": 60,
-        "hope": 30,
-        "solidarity": 65,
-        "tension": 65,
-        "anger": 20,
-        "safety": 45,
-        "rumor_pressure": 0,
-        "mood_distribution": {
-          "불안": 8,
-          "보통": 8,
-          "희망": 4
-        },
-        "source": "initial_snapshot",
-        "sample_npc_count": 20
-      }
-    },
-    {
-      "id": "dawn_outpost",
-      "name": "새벽 초소",
-      "center_xz_m": [
-        28.9152,
-        88.9919
-      ],
-      "safe_radius_m": 18,
-      "population": 20,
-      "houses": [
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            40.9152,
-            88.9919
-          ],
-          "yaw_degrees": 0
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            34.9152,
-            99.3842
-          ],
-          "yaw_degrees": 60
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            22.9152,
-            99.3842
-          ],
-          "yaw_degrees": 120
-        },
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            16.9152,
-            88.9919
-          ],
-          "yaw_degrees": 180
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            22.9152,
-            78.5996
-          ],
-          "yaw_degrees": 240
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            34.9152,
-            78.5996
-          ],
-          "yaw_degrees": 300
-        }
-      ],
-      "initial_atmosphere": {
-        "dominant_mood": "경계",
-        "fear": 53,
-        "hope": 39,
-        "solidarity": 68,
-        "tension": 59,
-        "anger": 23,
-        "safety": 52,
-        "rumor_pressure": 0,
-        "mood_distribution": {
-          "불안": 7,
-          "보통": 8,
-          "희망": 5
-        },
-        "source": "initial_snapshot",
-        "sample_npc_count": 20
-      }
-    },
-    {
-      "id": "iron_garden",
-      "name": "철의 정원",
-      "center_xz_m": [
-        -75.701,
-        55.0
-      ],
-      "safe_radius_m": 18,
-      "population": 20,
-      "houses": [
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            -63.701,
-            55.0
-          ],
-          "yaw_degrees": 0
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -69.701,
-            65.3923
-          ],
-          "yaw_degrees": 60
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -81.701,
-            65.3923
-          ],
-          "yaw_degrees": 120
-        },
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            -87.701,
-            55.0
-          ],
-          "yaw_degrees": 180
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -81.701,
-            44.6077
-          ],
-          "yaw_degrees": 240
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -69.701,
-            44.6077
-          ],
-          "yaw_degrees": 300
-        }
-      ],
-      "initial_atmosphere": {
-        "dominant_mood": "결속",
-        "fear": 46,
-        "hope": 48,
-        "solidarity": 71,
-        "tension": 53,
-        "anger": 26,
-        "safety": 59,
-        "rumor_pressure": 0,
-        "mood_distribution": {
-          "불안": 6,
-          "보통": 8,
-          "희망": 6
-        },
-        "source": "initial_snapshot",
-        "sample_npc_count": 20
-      }
-    },
-    {
-      "id": "mist_hollow",
-      "name": "안개 골짜기",
-      "center_xz_m": [
-        -75.701,
-        -55.0
-      ],
-      "safe_radius_m": 18,
-      "population": 20,
-      "houses": [
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            -63.701,
-            -55.0
-          ],
-          "yaw_degrees": 0
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -69.701,
-            -44.6077
-          ],
-          "yaw_degrees": 60
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -81.701,
-            -44.6077
-          ],
-          "yaw_degrees": 120
-        },
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            -87.701,
-            -55.0
-          ],
-          "yaw_degrees": 180
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -81.701,
-            -65.3923
-          ],
-          "yaw_degrees": 240
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            -69.701,
-            -65.3923
-          ],
-          "yaw_degrees": 300
-        }
-      ],
-      "initial_atmosphere": {
-        "dominant_mood": "긴장",
-        "fear": 39,
-        "hope": 57,
-        "solidarity": 74,
-        "tension": 47,
-        "anger": 29,
-        "safety": 66,
-        "rumor_pressure": 0,
-        "mood_distribution": {
-          "불안": 5,
-          "보통": 8,
-          "희망": 7
-        },
-        "source": "initial_snapshot",
-        "sample_npc_count": 20
-      }
-    },
-    {
-      "id": "star_shelter",
-      "name": "별빛 피난처",
-      "center_xz_m": [
-        28.9152,
-        -88.9919
-      ],
-      "safe_radius_m": 18,
-      "population": 20,
-      "houses": [
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            40.9152,
-            -88.9919
-          ],
-          "yaw_degrees": 0
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            34.9152,
-            -78.5996
-          ],
-          "yaw_degrees": 60
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            22.9152,
-            -78.5996
-          ],
-          "yaw_degrees": 120
-        },
-        {
-          "assembly": "workshop",
-          "position_xz_m": [
-            16.9152,
-            -88.9919
-          ],
-          "yaw_degrees": 180
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            22.9152,
-            -99.3842
-          ],
-          "yaw_degrees": 240
-        },
-        {
-          "assembly": "small_house",
-          "position_xz_m": [
-            34.9152,
-            -99.3842
-          ],
-          "yaw_degrees": 300
-        }
-      ],
-      "initial_atmosphere": {
-        "dominant_mood": "희망",
-        "fear": 32,
-        "hope": 66,
-        "solidarity": 77,
-        "tension": 41,
-        "anger": 32,
-        "safety": 73,
-        "rumor_pressure": 0,
-        "mood_distribution": {
-          "불안": 4,
-          "보통": 8,
-          "희망": 8
-        },
-        "source": "initial_snapshot",
-        "sample_npc_count": 20
-      }
-    }
-  ],
-  "routes": [
-    {
-      "id": "route_01",
-      "from": "ash_harbor",
-      "to": "dawn_outpost",
-      "bidirectional": true,
-      "center_distance_m": 110.0,
-      "safe_edge_distance_m": 74.0,
-      "player_speed_reference_mps": 3.7,
-      "uninterrupted_travel_seconds": 20.0,
-      "travel_measurement": "safe_boundary_to_safe_boundary",
-      "road_half_width_m": 3,
-      "waypoints_xz_m": [
-        [
-          82.99146545852132,
-          14.562305898593449
-        ],
-        [
-          39.49533454147869,
-          74.42959410140655
-        ]
-      ],
-      "spawn_target": 20
-    },
-    {
-      "id": "route_02",
-      "from": "dawn_outpost",
-      "to": "iron_garden",
-      "bidirectional": true,
-      "center_distance_m": 110.0,
-      "safe_edge_distance_m": 74.0,
-      "player_speed_reference_mps": 3.7,
-      "uninterrupted_travel_seconds": 20.0,
-      "travel_measurement": "safe_boundary_to_safe_boundary",
-      "road_half_width_m": 3,
-      "waypoints_xz_m": [
-        [
-          11.796184441587805,
-          83.42958876177885
-        ],
-        [
-          -58.5819844415878,
-          60.56231123822115
-        ]
-      ],
-      "spawn_target": 20
-    },
-    {
-      "id": "route_03",
-      "from": "iron_garden",
-      "to": "mist_hollow",
-      "bidirectional": true,
-      "center_distance_m": 110.0,
-      "safe_edge_distance_m": 74.0,
-      "player_speed_reference_mps": 3.7,
-      "uninterrupted_travel_seconds": 20.0,
-      "travel_measurement": "safe_boundary_to_safe_boundary",
-      "road_half_width_m": 3,
-      "waypoints_xz_m": [
-        [
-          -75.701,
-          37.0
-        ],
-        [
-          -75.701,
-          -37.0
-        ]
-      ],
-      "spawn_target": 20
-    },
-    {
-      "id": "route_04",
-      "from": "mist_hollow",
-      "to": "star_shelter",
-      "bidirectional": true,
-      "center_distance_m": 110.0,
-      "safe_edge_distance_m": 74.0,
-      "player_speed_reference_mps": 3.7,
-      "uninterrupted_travel_seconds": 20.0,
-      "travel_measurement": "safe_boundary_to_safe_boundary",
-      "road_half_width_m": 3,
-      "waypoints_xz_m": [
-        [
-          -58.5819844415878,
-          -60.56231123822115
-        ],
-        [
-          11.796184441587805,
-          -83.42958876177885
-        ]
-      ],
-      "spawn_target": 20
-    },
-    {
-      "id": "route_05",
-      "from": "star_shelter",
-      "to": "ash_harbor",
-      "bidirectional": true,
-      "center_distance_m": 110.0,
-      "safe_edge_distance_m": 74.0,
-      "player_speed_reference_mps": 3.7,
-      "uninterrupted_travel_seconds": 20.0,
-      "travel_measurement": "safe_boundary_to_safe_boundary",
-      "road_half_width_m": 3,
-      "waypoints_xz_m": [
-        [
-          39.49533454147869,
-          -74.42959410140655
-        ],
-        [
-          82.99146545852132,
-          -14.562305898593449
-        ]
-      ],
-      "spawn_target": 20
-    }
-  ],
-  "npc_definitions": "npcs.json",
-  "spawn_definitions": "wildlife_spawns.json",
-  "obstacle_rules": {
-    "keep_safe_zones_clear": true,
-    "road_clear_half_width_m": 3,
-    "tree_minimum_spacing_m": 3.5,
-    "spawn_away_from_building_footprints_m": 1.0
-  },
-  "runtime_required": [
-    "world_data_loader",
-    "navigation_connectivity",
-    "npc_travel_simulation",
-    "remote_respawn_scheduler",
-    "rumor_carriers",
-    "atmosphere_aggregator"
-  ]
+    "schema_version":  2,
+    "status":  "frontier_reclamation_world",
+    "units":  "meters",
+    "coordinate_system":  "game_xz_ground_y_up",
+    "map_bounds_xz_m":  {
+                            "minimum":  [
+                                            -150,
+                                            -150
+                                        ],
+                            "maximum":  [
+                                            150,
+                                            150
+                                        ]
+                        },
+    "episode_sites":  {
+                          "fork":  [
+                                       -82,
+                                       -68
+                                   ],
+                          "truck":  [
+                                        -66,
+                                        -50
+                                    ],
+                          "gate":  [
+                                       -50,
+                                       -34
+                                   ],
+                          "tag":  [
+                                      -64,
+                                      -72
+                                  ],
+                          "antenna":  [
+                                          -50,
+                                          -58
+                                      ],
+                          "callbox":  [
+                                          -40,
+                                          -40
+                                      ],
+                          "platform":  [
+                                           -38,
+                                           -32
+                                       ]
+                      },
+    "service_trail":  [
+                          "fork",
+                          "tag",
+                          "antenna",
+                          "callbox",
+                          "platform"
+                      ],
+    "village_count":  5,
+    "npc_per_village":  4,
+    "total_npc_count":  20,
+    "mob_count_interpretation":  "60_tactical_frontier_spawns",
+    "total_alive_mob_target":  60,
+    "towns":  [
+                  {
+                      "id":  "ash_harbor",
+                      "name":  "잿빛 나루터",
+                      "center_xz_m":  [
+                                          -96,
+                                          -84
+                                      ],
+                      "safe_radius_m":  18,
+                      "population":  4,
+                      "houses":  [
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               -106,
+                                                               -76
+                                                           ],
+                                         "yaw_degrees":  18
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               -85,
+                                                               -75
+                                                           ],
+                                         "yaw_degrees":  140
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               -104,
+                                                               -94
+                                                           ],
+                                         "yaw_degrees":  310
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               -84,
+                                                               -93
+                                                           ],
+                                         "yaw_degrees":  220
+                                     }
+                                 ],
+                      "initial_atmosphere":  {
+                                                 "source":  "initial_snapshot",
+                                                 "tension":  58,
+                                                 "hope":  38,
+                                                 "sample_npc_count":  4,
+                                                 "mood_distribution":  {
+                                                                           "희망":  1,
+                                                                           "불안":  2,
+                                                                           "보통":  1
+                                                                       },
+                                                 "anger":  18,
+                                                 "rumor_pressure":  0,
+                                                 "safety":  52,
+                                                 "dominant_mood":  "불안",
+                                                 "solidarity":  68,
+                                                 "fear":  55
+                                             }
+                  },
+                  {
+                      "id":  "dawn_outpost",
+                      "name":  "새벽 초소",
+                      "center_xz_m":  [
+                                          -34,
+                                          -16
+                                      ],
+                      "safe_radius_m":  17,
+                      "population":  4,
+                      "houses":  [
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               -44,
+                                                               -8
+                                                           ],
+                                         "yaw_degrees":  10
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               -23,
+                                                               -10
+                                                           ],
+                                         "yaw_degrees":  165
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               -39,
+                                                               -26
+                                                           ],
+                                         "yaw_degrees":  290
+                                     }
+                                 ],
+                      "initial_atmosphere":  {
+                                                 "source":  "initial_snapshot",
+                                                 "tension":  80,
+                                                 "hope":  22,
+                                                 "sample_npc_count":  4,
+                                                 "mood_distribution":  {
+                                                                           "희망":  0,
+                                                                           "불안":  3,
+                                                                           "보통":  1
+                                                                       },
+                                                 "anger":  26,
+                                                 "rumor_pressure":  0,
+                                                 "safety":  24,
+                                                 "dominant_mood":  "봉쇄",
+                                                 "solidarity":  50,
+                                                 "fear":  72
+                                             }
+                  },
+                  {
+                      "id":  "iron_garden",
+                      "name":  "철의 정원",
+                      "center_xz_m":  [
+                                          42,
+                                          -32
+                                      ],
+                      "safe_radius_m":  17,
+                      "population":  4,
+                      "houses":  [
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               31,
+                                                               -24
+                                                           ],
+                                         "yaw_degrees":  25
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               53,
+                                                               -26
+                                                           ],
+                                         "yaw_degrees":  160
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               47,
+                                                               -43
+                                                           ],
+                                         "yaw_degrees":  250
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               32,
+                                                               -41
+                                                           ],
+                                         "yaw_degrees":  330
+                                     }
+                                 ],
+                      "initial_atmosphere":  {
+                                                 "source":  "initial_snapshot",
+                                                 "tension":  74,
+                                                 "hope":  30,
+                                                 "sample_npc_count":  4,
+                                                 "mood_distribution":  {
+                                                                           "희망":  0,
+                                                                           "불안":  2,
+                                                                           "보통":  2
+                                                                       },
+                                                 "anger":  32,
+                                                 "rumor_pressure":  0,
+                                                 "safety":  28,
+                                                 "dominant_mood":  "경계",
+                                                 "solidarity":  60,
+                                                 "fear":  66
+                                             }
+                  },
+                  {
+                      "id":  "mist_hollow",
+                      "name":  "안개 골짜기",
+                      "center_xz_m":  [
+                                          -16,
+                                          66
+                                      ],
+                      "safe_radius_m":  17,
+                      "population":  4,
+                      "houses":  [
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               -27,
+                                                               74
+                                                           ],
+                                         "yaw_degrees":  35
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               -5,
+                                                               72
+                                                           ],
+                                         "yaw_degrees":  145
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               -20,
+                                                               55
+                                                           ],
+                                         "yaw_degrees":  300
+                                     }
+                                 ],
+                      "initial_atmosphere":  {
+                                                 "source":  "initial_snapshot",
+                                                 "tension":  70,
+                                                 "hope":  34,
+                                                 "sample_npc_count":  4,
+                                                 "mood_distribution":  {
+                                                                           "희망":  1,
+                                                                           "불안":  2,
+                                                                           "보통":  1
+                                                                       },
+                                                 "anger":  24,
+                                                 "rumor_pressure":  0,
+                                                 "safety":  30,
+                                                 "dominant_mood":  "긴장",
+                                                 "solidarity":  64,
+                                                 "fear":  64
+                                             }
+                  },
+                  {
+                      "id":  "star_shelter",
+                      "name":  "별빛 성소",
+                      "center_xz_m":  [
+                                          84,
+                                          76
+                                      ],
+                      "safe_radius_m":  18,
+                      "population":  4,
+                      "houses":  [
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               72,
+                                                               84
+                                                           ],
+                                         "yaw_degrees":  40
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               95,
+                                                               84
+                                                           ],
+                                         "yaw_degrees":  140
+                                     },
+                                     {
+                                         "assembly":  "workshop",
+                                         "position_xz_m":  [
+                                                               73,
+                                                               66
+                                                           ],
+                                         "yaw_degrees":  315
+                                     },
+                                     {
+                                         "assembly":  "small_house",
+                                         "position_xz_m":  [
+                                                               94,
+                                                               65
+                                                           ],
+                                         "yaw_degrees":  225
+                                     }
+                                 ],
+                      "initial_atmosphere":  {
+                                                 "source":  "initial_snapshot",
+                                                 "tension":  88,
+                                                 "hope":  20,
+                                                 "sample_npc_count":  4,
+                                                 "mood_distribution":  {
+                                                                           "희망":  0,
+                                                                           "불안":  3,
+                                                                           "보통":  1
+                                                                       },
+                                                 "anger":  38,
+                                                 "rumor_pressure":  0,
+                                                 "safety":  18,
+                                                 "dominant_mood":  "봉인",
+                                                 "solidarity":  55,
+                                                 "fear":  78
+                                             }
+                  }
+              ],
+    "routes":  [
+                   {
+                       "id":  "route_01",
+                       "from":  "ash_harbor",
+                       "to":  "dawn_outpost",
+                       "bidirectional":  true,
+                       "center_distance_m":  92.02,
+                       "safe_edge_distance_m":  57.02,
+                       "player_speed_reference_mps":  5.2,
+                       "uninterrupted_travel_seconds":  11,
+                       "travel_measurement":  "safe_boundary_to_safe_boundary",
+                       "road_half_width_m":  3,
+                       "waypoints_xz_m":  [
+                                              [
+                                                  -83.199,
+                                                  -69.96
+                                              ],
+                                              [
+                                                  -46.128,
+                                                  -29.301
+                                              ]
+                                          ],
+                       "spawn_target":  12
+                   },
+                   {
+                       "id":  "route_02",
+                       "from":  "dawn_outpost",
+                       "to":  "iron_garden",
+                       "bidirectional":  true,
+                       "center_distance_m":  77.67,
+                       "safe_edge_distance_m":  43.67,
+                       "player_speed_reference_mps":  5.2,
+                       "uninterrupted_travel_seconds":  8.4,
+                       "travel_measurement":  "safe_boundary_to_safe_boundary",
+                       "road_half_width_m":  3,
+                       "waypoints_xz_m":  [
+                                              [
+                                                  -16.386,
+                                                  -19.708
+                                              ],
+                                              [
+                                                  24.386,
+                                                  -28.292
+                                              ]
+                                          ],
+                       "spawn_target":  12
+                   },
+                   {
+                       "id":  "route_03",
+                       "from":  "dawn_outpost",
+                       "to":  "mist_hollow",
+                       "bidirectional":  true,
+                       "center_distance_m":  83.95,
+                       "safe_edge_distance_m":  49.95,
+                       "player_speed_reference_mps":  5.2,
+                       "uninterrupted_travel_seconds":  9.6,
+                       "travel_measurement":  "safe_boundary_to_safe_boundary",
+                       "road_half_width_m":  3,
+                       "waypoints_xz_m":  [
+                                              [
+                                                  -30.141,
+                                                  1.581
+                                              ],
+                                              [
+                                                  -19.859,
+                                                  48.419
+                                              ]
+                                          ],
+                       "spawn_target":  12
+                   },
+                   {
+                       "id":  "route_04",
+                       "from":  "mist_hollow",
+                       "to":  "star_shelter",
+                       "bidirectional":  true,
+                       "center_distance_m":  100.5,
+                       "safe_edge_distance_m":  65.5,
+                       "player_speed_reference_mps":  5.2,
+                       "uninterrupted_travel_seconds":  12.6,
+                       "travel_measurement":  "safe_boundary_to_safe_boundary",
+                       "road_half_width_m":  3,
+                       "waypoints_xz_m":  [
+                                              [
+                                                  1.911,
+                                                  67.791
+                                              ],
+                                              [
+                                                  65.094,
+                                                  74.109
+                                              ]
+                                          ],
+                       "spawn_target":  12
+                   },
+                   {
+                       "id":  "route_05",
+                       "from":  "iron_garden",
+                       "to":  "star_shelter",
+                       "bidirectional":  true,
+                       "center_distance_m":  115.88,
+                       "safe_edge_distance_m":  80.88,
+                       "player_speed_reference_mps":  5.2,
+                       "uninterrupted_travel_seconds":  15.6,
+                       "travel_measurement":  "safe_boundary_to_safe_boundary",
+                       "road_half_width_m":  3,
+                       "waypoints_xz_m":  [
+                                              [
+                                                  48.524,
+                                                  -15.224
+                                              ],
+                                              [
+                                                  77.114,
+                                                  58.292
+                                              ]
+                                          ],
+                       "spawn_target":  12
+                   }
+               ],
+    "npc_definitions":  "npcs.json",
+    "spawn_definitions":  "wildlife_spawns.json",
+    "obstacle_rules":  {
+                           "keep_safe_zones_clear":  true,
+                           "road_clear_half_width_m":  3,
+                           "tree_minimum_spacing_m":  3.5,
+                           "spawn_away_from_building_footprints_m":  1
+                       },
+    "runtime_required":  [
+                             "world_data_loader",
+                             "navigation_connectivity",
+                             "npc_travel_simulation",
+                             "remote_respawn_scheduler",
+                             "rumor_carriers",
+                             "atmosphere_aggregator"
+                         ]
 }

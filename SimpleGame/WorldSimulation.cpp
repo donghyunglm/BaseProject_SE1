@@ -267,19 +267,36 @@ bool WorldSimulation::Load(const std::string& root)
 		auto rules = JsonData::Load(root + "/Definitions/rumor_and_atmosphere.json");
 		m_RumorLifetime = rules["rumor_transport"]["ttl_world_seconds"].Float(900.f);
 		m_ConversationRadius = rules["rumor_transport"]["conversation_radius_m"].Float(2.f);
-		if (npcs.size() != 100 || spawns.size() != 100)
+		if (npcs.empty() || spawns.empty())
 		{
 			throw std::runtime_error("Invalid population counts");
 		}
-		for (const auto& spawn : spawns)
+		for (auto& spawn : spawns)
 		{
 			if (!Walkable(spawn.position) || Protected(spawn.position))
 			{
-				throw std::runtime_error("Invalid wildlife spawn");
+				bool relocated = false;
+				for (int step = 0; step < 36 && !relocated; ++step)
+				{
+					float angle = step * PI / 6.f;
+					float radius = 2.f + static_cast<float>(step / 6) * 2.f;
+					WorldPoint candidate(spawn.position.x + cosf(angle) * radius,
+					                     spawn.position.z + sinf(angle) * radius);
+					if (Walkable(candidate) && !Protected(candidate))
+					{
+						spawn.position = candidate;
+						relocated = true;
+					}
+				}
+				if (!relocated)
+				{
+					throw std::runtime_error("Invalid wildlife spawn");
+				}
 			}
 		}
 		Aggregate();
-		std::cout << "[world] settlements=5 npcs=100 wildlife=100" << std::endl;
+		std::cout << "[world] settlements=" << towns.size() << " npcs=" << npcs.size()
+		          << " wildlife=" << spawns.size() << std::endl;
 		return true;
 	}
 	catch (const std::exception& error)

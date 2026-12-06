@@ -6,6 +6,7 @@ uniform vec2 u_Camera;
 uniform vec2 u_Resolution;
 uniform vec2 u_Trail[5];
 uniform vec2 u_Towns[5];
+uniform float u_TownLit[5];
 uniform float u_Time;
 float hash(vec2 p)
 {
@@ -21,15 +22,26 @@ void main()
 	vec2 pixel = (v_TexCoord - 0.5) * u_Resolution;
 	vec2 world = vec2(pixel.x / 60.0 - (pixel.y + 15.0) / 30.0,
 	                  -pixel.x / 60.0 - (pixel.y + 15.0) / 30.0) + u_Camera;
+	// Asymmetric frontier progression routes (non-pentagon branching roads)
 	float pathDistance = 1000.0;
-	float villageDistance = 1000.0;
-	for (int i = 0; i < 5; ++i)
-	{
-		pathDistance = min(pathDistance, segmentDistance(world, u_Towns[i], u_Towns[(i + 1) % 5]));
-		villageDistance = min(villageDistance, length(world - u_Towns[i]));
-	}
+	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[0], u_Towns[1]));
+	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[1], u_Towns[2]));
+	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[1], u_Towns[3]));
+	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[3], u_Towns[4]));
+	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[2], u_Towns[4]));
 	// The lake path joins the first village square to the fixed lakeside shrine.
 	pathDistance = min(pathDistance, segmentDistance(world, u_Towns[0], u_Towns[0] + vec2(20.0, -11.2)));
+	float villageDistance = 1000.0;
+	float warmSettlement = 0.0;
+	float darkOutpost = 0.0;
+	for (int i = 0; i < 5; ++i)
+	{
+		float d = length(world - u_Towns[i]);
+		villageDistance = min(villageDistance, d);
+		float falloff = 1.0 - smoothstep(2.0, 17.5, d);
+		warmSettlement = max(warmSettlement, falloff * u_TownLit[i]);
+		darkOutpost = max(darkOutpost, falloff * (1.0 - u_TownLit[i]));
+	}
 	float service = 1000.0;
 	for(int i=1;i<5;++i) service=min(service,segmentDistance(world,u_Trail[i-1],u_Trail[i]));
 	float noise = hash(floor(world * 3.0));
@@ -49,8 +61,9 @@ void main()
 	vec3 serviceTone = vec3(0.12, 0.24, 0.28) + grain * 0.06;
 	color = mix(color, serviceTone, (1.0 - smoothstep(1.3, 2.2, service)) * 0.88);
 	color = mix(color, cobble, square * 0.78);
-	float warmSettlement = 1.0 - smoothstep(2.0, 17.5, villageDistance);
-	color += vec3(0.21, 0.12, 0.045) * warmSettlement * warmSettlement;
+	// Lit reclaimed settlements glow warmly; unreclaimed ruins carry a faint crimson threat tint.
+	color += vec3(0.22, 0.13, 0.048) * warmSettlement * warmSettlement;
+	color += vec3(0.11, 0.02, 0.025) * darkOutpost * darkOutpost;
 	float mist = sin(world.x * 0.11 + u_Time * 0.06) * sin(world.y * 0.08 - u_Time * 0.04);
 	color *= 0.94 + mist * 0.06;
 	color += vec3(0.015, 0.035, 0.05) * (1.0 - warmSettlement) * (0.5 + 0.5 * mist);

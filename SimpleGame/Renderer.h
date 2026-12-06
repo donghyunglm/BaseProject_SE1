@@ -83,7 +83,12 @@ class Renderer
 	                bool mirror = false,
 	                float alpha = 1.f,
 	                float flash = 0.f);
-	void DrawMeadow(float cameraX, float cameraZ, float time, const float* townCenters, const float* trail);
+	void DrawMeadow(float cameraX,
+	                float cameraZ,
+	                float time,
+	                const float* townCenters,
+	                const float* trail,
+	                const float* townLit = nullptr);
 	void DrawTexturedTriangles(unsigned int texture,
 	                           const float* vertices,
 	                           int vertexCount,
