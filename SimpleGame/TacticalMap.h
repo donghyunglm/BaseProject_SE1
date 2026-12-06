@@ -44,7 +44,8 @@ class TacticalMap
 	          WorldPoint focus,
 	          float zoom,
 	          const std::vector<MapMarker>& markers,
-	          bool labels);
+	          bool labels,
+	          float alpha = 1.f);
 
   private:
 	float SampleExploration(float u, float v) const;

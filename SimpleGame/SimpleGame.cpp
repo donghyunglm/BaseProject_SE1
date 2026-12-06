@@ -290,6 +290,8 @@ namespace
 	float g_MapZoom = 1.f;
 	WorldPoint g_MapFocus;
 	bool g_MapDragging = false;
+	bool g_MapFollowPlayer = true;
+	float g_MapOpacity = 0.92f;
 	int g_MapMouseX = 0, g_MapMouseY = 0;
 	MonitoringServer g_MonitoringServer;
 	PerformanceProfiler g_PerformanceProfiler;
@@ -4108,33 +4110,65 @@ namespace
 	             float height,
 	             float accentRed = 0.25f,
 	             float accentGreen = 0.83f,
-	             float accentBlue = 0.87f)
+	             float accentBlue = 0.87f,
+	             float alphaScale = 1.f)
 	{
 		float x = left + width * 0.5f - g_WindowWidth * 0.5f;
 		float y = g_WindowHeight * 0.5f - top - height * 0.5f;
 		// Soft drop shadow
-		g_Renderer->DrawSolidRect(x + 2.f, y - 3.f, width + 2.f, height + 2.f, 0.0f, 0.01f, 0.02f, 0.42f);
-		// Outer subtle tactical frame
-		g_Renderer->DrawSolidRect(x, y, width, height, 0.24f, 0.45f, 0.52f, 0.62f);
-		// Dark translucent slate interior
 		g_Renderer->DrawSolidRect(
-		    x, y, std::max(0.f, width - 2.f), std::max(0.f, height - 2.f), 0.043f, 0.070f, 0.102f, 0.86f);
+		    x + 2.f, y - 3.f, width + 2.f, height + 2.f, 0.0f, 0.01f, 0.02f, 0.42f * alphaScale);
+		// Outer subtle tactical frame
+		g_Renderer->DrawSolidRect(x, y, width, height, 0.24f, 0.45f, 0.52f, 0.62f * alphaScale);
+		// Dark translucent slate interior
+		g_Renderer->DrawSolidRect(x,
+		                          y,
+		                          std::max(0.f, width - 2.f),
+		                          std::max(0.f, height - 2.f),
+		                          0.043f,
+		                          0.070f,
+		                          0.102f,
+		                          0.86f * alphaScale);
 		// Top accent strip
 		g_Renderer->DrawSolidRect(
-		    x, y + height * 0.5f - 1.5f, width, 3.f, accentRed, accentGreen, accentBlue, 0.96f);
+		    x, y + height * 0.5f - 1.5f, width, 3.f, accentRed, accentGreen, accentBlue, 0.96f * alphaScale);
 		// Bottom tactical corner ticks
 		float tick = std::min(10.f, width * 0.18f);
 		float leftEdge = x - width * 0.5f;
 		float rightEdge = x + width * 0.5f;
 		float bottomEdge = y - height * 0.5f;
-		g_Renderer->DrawSolidRect(
-		    leftEdge + tick * 0.5f, bottomEdge + 1.f, tick, 2.f, accentRed, accentGreen, accentBlue, 0.9f);
-		g_Renderer->DrawSolidRect(
-		    leftEdge + 1.f, bottomEdge + tick * 0.5f, 2.f, tick, accentRed, accentGreen, accentBlue, 0.9f);
-		g_Renderer->DrawSolidRect(
-		    rightEdge - tick * 0.5f, bottomEdge + 1.f, tick, 2.f, accentRed, accentGreen, accentBlue, 0.9f);
-		g_Renderer->DrawSolidRect(
-		    rightEdge - 1.f, bottomEdge + tick * 0.5f, 2.f, tick, accentRed, accentGreen, accentBlue, 0.9f);
+		g_Renderer->DrawSolidRect(leftEdge + tick * 0.5f,
+		                          bottomEdge + 1.f,
+		                          tick,
+		                          2.f,
+		                          accentRed,
+		                          accentGreen,
+		                          accentBlue,
+		                          0.9f * alphaScale);
+		g_Renderer->DrawSolidRect(leftEdge + 1.f,
+		                          bottomEdge + tick * 0.5f,
+		                          2.f,
+		                          tick,
+		                          accentRed,
+		                          accentGreen,
+		                          accentBlue,
+		                          0.9f * alphaScale);
+		g_Renderer->DrawSolidRect(rightEdge - tick * 0.5f,
+		                          bottomEdge + 1.f,
+		                          tick,
+		                          2.f,
+		                          accentRed,
+		                          accentGreen,
+		                          accentBlue,
+		                          0.9f * alphaScale);
+		g_Renderer->DrawSolidRect(rightEdge - 1.f,
+		                          bottomEdge + tick * 0.5f,
+		                          2.f,
+		                          tick,
+		                          accentRed,
+		                          accentGreen,
+		                          accentBlue,
+		                          0.9f * alphaScale);
 	}
 
 	void UiText(float left,
@@ -5094,6 +5128,7 @@ namespace
 
 		if (g_ShowWorldMap)
 		{
+			float backdropAlpha = std::max(0.14f, std::min(0.76f, (g_MapOpacity - 0.18f) * 1.02f));
 			g_Renderer->DrawSolidRect(0.f,
 			                          0.f,
 			                          static_cast<float>(g_WindowWidth),
@@ -5101,11 +5136,11 @@ namespace
 			                          0.012f,
 			                          0.025f,
 			                          0.040f,
-			                          0.86f);
+			                          backdropAlpha);
 			float left = 42.f, top = 38.f;
 			float width = static_cast<float>(g_WindowWidth) - 84.f;
 			float height = static_cast<float>(g_WindowHeight) - 76.f;
-			UiPanel(left, top, width, height, 0.28f, 0.86f, 0.90f);
+			UiPanel(left, top, width, height, 0.28f, 0.86f, 0.90f, g_MapOpacity);
 			UiText(left + 22.f, top + 16.f, L"항로 탐색  //  PLANET SURVEY", 0.36f, 0.89f, 0.92f, 23, true);
 			UiText(left + width - 350.f,
 			       top + 24.f,
@@ -5125,7 +5160,8 @@ namespace
 			                   g_MapFocus,
 			                   g_MapZoom,
 			                   mapMarkers,
-			                   true);
+			                   true,
+			                   g_MapOpacity);
 			UiText(left + 22.f,
 			       top + height - 74.f,
 			       L"추적 중  " + targetName + L"  /  " + std::to_wstring(static_cast<int>(ceilf(distance))) +
@@ -5137,7 +5173,7 @@ namespace
 			       true);
 			UiText(left + 22.f,
 			       top + height - 38.f,
-			       L"휠 확대·축소   마우스 끌기 이동   T 보스 추적   [지도 열림: 시간 정지]",
+			       L"WASD 이동 시 반투명 전환   휠 확대·축소   마우스 끌기 탐색   T 보스 추적",
 			       0.62f,
 			       0.76f,
 			       0.82f,
@@ -7726,10 +7762,16 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
-		if (g_ShowWorldMap || g_Talk.open || g_Journal || g_Title || g_InventoryOpen)
+		if (g_Talk.open || g_Journal || g_Title || g_InventoryOpen)
 		{
 			g_LeftMouseDown = false;
 			return;
+		}
+		if (g_ShowWorldMap)
+		{
+			g_LeftMouseDown = false;
+			g_AttackRequested = false;
+			g_MeleeRequested = false;
 		}
 		float realDelta = deltaTime;
 		if (g_OverdriveTimer > 0.f)
@@ -8121,11 +8163,31 @@ namespace
 			g_TacticalMap.RevealArea({playerPosition.x, playerPosition.z}, 24.f);
 			g_LastMapRevealPos = playerPosition;
 		}
+		if (g_ShowWorldMap)
+		{
+			if (inputLength > 0.f && !g_MapDragging)
+			{
+				g_MapFollowPlayer = true;
+			}
+			if (g_MapFollowPlayer && !g_MapDragging)
+			{
+				float mapFollowBlend = 1.f - expf(-8.f * realDelta);
+				g_MapFocus.x += (playerPosition.x - g_MapFocus.x) * mapFollowBlend;
+				g_MapFocus.z += (playerPosition.z - g_MapFocus.z) * mapFollowBlend;
+			}
+			float targetOpacity = (g_PlayerMoving || inputLength > 0.f) ? 0.36f : 0.92f;
+			float opacityBlend = 1.f - expf(-9.5f * realDelta);
+			g_MapOpacity += (targetOpacity - g_MapOpacity) * opacityBlend;
+		}
+		else
+		{
+			g_MapOpacity = 0.92f;
+		}
 		float cameraBlend = 1.f - expf(-CAMERA_FOLLOW_RESPONSE * deltaTime);
 		g_CameraPosition.x += (playerPosition.x - g_CameraPosition.x) * cameraBlend;
 		g_CameraPosition.z += (playerPosition.z - g_CameraPosition.z) * cameraBlend;
 
-		if (g_AttackRequested || g_KeyDown[' '] || g_LeftMouseDown)
+		if (!g_ShowWorldMap && (g_AttackRequested || g_KeyDown[' '] || g_LeftMouseDown))
 		{
 			TryAttack();
 		}
@@ -8334,7 +8396,8 @@ namespace
 			glutLeaveMainLoop();
 			return;
 		}
-		if (g_ShowWorldMap && key != 'm' && key != 't')
+		if (g_ShowWorldMap && key != 'm' && key != 't' && key != 'w' && key != 'a' && key != 's' &&
+		    key != 'd' && key != 'q' && key != 'r')
 		{
 			return;
 		}
@@ -8391,11 +8454,14 @@ namespace
 				Vec2 pos = GetActorPosition(g_PlayerActor);
 				g_MapZoom = 1.65f;
 				g_MapFocus = {pos.x, pos.z};
+				g_MapFollowPlayer = true;
+				g_MapOpacity = 0.92f;
 			}
 			else
 			{
 				g_MapZoom = 1.f;
 				g_MapFocus = {0.f, 0.f};
+				g_MapFollowPlayer = true;
 			}
 		}
 		if (key == 'j' && g_WorldTime - g_PlayerJumpStart >= 1.333f)
@@ -8479,7 +8545,7 @@ namespace
 
 	void SpecialKeyDown(int key, int, int)
 	{
-		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap || g_InventoryOpen)
+		if (g_Title || g_Journal || g_Talk.open || g_InventoryOpen)
 		{
 			return;
 		}
@@ -8499,6 +8565,7 @@ namespace
 			{
 				return;
 			}
+			g_MapFollowPlayer = false;
 			float mapHeight = std::max(100.f, static_cast<float>(g_WindowHeight) - 230.f);
 			WorldPoint worldSpan = g_TacticalMap.WorldSpan();
 			float worldPerPixelX = worldSpan.x / (mapHeight * g_MapZoom);
@@ -8952,6 +9019,7 @@ int main(int argc, char** argv)
 		g_TacticalMap.RevealArea({-74.f, -60.f}, 24.f);
 		g_TacticalMap.RevealArea({-54.f, -38.f}, 24.f);
 		g_ShowWorldMap = true;
+		g_MapFollowPlayer = false;
 		g_MapFocus = {-72.f, -62.f};
 		g_MapZoom = 1.65f;
 	}

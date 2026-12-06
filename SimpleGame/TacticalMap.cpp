@@ -719,7 +719,8 @@ void TacticalMap::Draw(Renderer& renderer,
                        WorldPoint focus,
                        float zoom,
                        const std::vector<MapMarker>& markers,
-                       bool labels)
+                       bool labels,
+                       float alpha)
 {
 	if (!m_Texture)
 	{
@@ -781,7 +782,8 @@ void TacticalMap::Draw(Renderer& renderer,
 	                    y1,
 	                    u0,
 	                    1.f - v0};
-	renderer.DrawTexturedTriangles(m_Texture, vertices, 6);
+	renderer.DrawTexturedTriangles(m_Texture, vertices, 6, 1.f, 1.f, 1.f, false, alpha);
+	float markerAlpha = std::max(0.55f, std::min(1.f, alpha + 0.35f));
 
 	glEnable(GL_SCISSOR_TEST);
 	glScissor(static_cast<int>(left),
@@ -869,27 +871,27 @@ void TacticalMap::Draw(Renderer& renderer,
 		renderer.DrawEllipse(sx, sy, 7.f, 7.f, 0.04f, 0.09f, 0.12f, 0.92f, 16);
 		if (marker.kind == 0)
 		{
-			renderer.DrawSprite(1, 0, sx, sy, labels ? 44.f : 26.f, labels ? 44.f : 26.f);
-			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, 1.f);
+			renderer.DrawSprite(1, 0, sx, sy, labels ? 44.f : 26.f, labels ? 44.f : 26.f, false, markerAlpha);
+			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, markerAlpha);
 		}
 		else if (marker.kind == 5)
 		{
-			renderer.DrawSprite(1, 0, sx, sy, labels ? 36.f : 22.f, labels ? 36.f : 22.f, false, 0.62f);
-			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, 1.f);
+			renderer.DrawSprite(1, 0, sx, sy, labels ? 36.f : 22.f, labels ? 36.f : 22.f, false, 0.62f * markerAlpha);
+			renderer.DrawSolidRect(sx, sy, 7.f, 7.f, red, green, blue, markerAlpha);
 		}
 		else if (marker.kind == 3)
 		{
 			if (!explored)
 			{
 				// Subtle pulsing signal ring for tracked objectives still inside unexplored black fog
-				renderer.DrawEllipse(sx, sy, 13.f, 13.f, red, green, blue, 0.24f, 20);
+				renderer.DrawEllipse(sx, sy, 13.f, 13.f, red, green, blue, 0.24f * markerAlpha, 20);
 			}
 			renderer.DrawSolidTriangle(
-			    sx, sy + 5.f, sx - 5.f, sy - 4.f, sx + 5.f, sy - 4.f, red, green, blue, 1.f);
+			    sx, sy + 5.f, sx - 5.f, sy - 4.f, sx + 5.f, sy - 4.f, red, green, blue, markerAlpha);
 		}
 		else
 		{
-			renderer.DrawEllipse(sx, sy, 4.2f, 4.2f, red, green, blue, 1.f, 16);
+			renderer.DrawEllipse(sx, sy, 4.2f, 4.2f, red, green, blue, markerAlpha, 16);
 		}
 
 		if (marker.kind == 0 || marker.kind == 5 || (labels && (zoom >= 1.6f || marker.kind == 3)))
@@ -918,7 +920,8 @@ void TacticalMap::Draw(Renderer& renderer,
 			{
 				float pillX = tx + textWidth * 0.5f - windowWidth * 0.5f;
 				float pillY = windowHeight * 0.5f - labelScreenY + 1.f;
-				renderer.DrawSolidRect(pillX, pillY, textWidth + 12.f, 20.f, 0.03f, 0.06f, 0.09f, 0.80f);
+				renderer.DrawSolidRect(
+				    pillX, pillY, textWidth + 12.f, 20.f, 0.03f, 0.06f, 0.09f, 0.80f * alpha);
 			}
 			font.Draw(renderer,
 			          windowWidth,

@@ -95,7 +95,8 @@ class Renderer
 	                           float red = 1.f,
 	                           float green = 1.f,
 	                           float blue = 1.f,
-	                           bool monochrome = false);
+	                           bool monochrome = false,
+	                           float alpha = 1.f);
 	unsigned int GetDrawCallCount() const;
 	RendererProfileSnapshot GetProfileSnapshot() const;
 

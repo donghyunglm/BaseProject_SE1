@@ -293,7 +293,8 @@ void Renderer::DrawTexturedTriangles(unsigned int texture,
                                      float red,
                                      float green,
                                      float blue,
-                                     bool monochrome)
+                                     bool monochrome,
+                                     float alpha)
 {
 	glDisable(GL_DEPTH_TEST);
 	glUseProgram(m_SpriteShader);
@@ -305,7 +306,7 @@ void Renderer::DrawTexturedTriangles(unsigned int texture,
 	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Center"), 0.f, 0.f);
 	glUniform2f(glGetUniformLocation(m_SpriteShader, "u_Size"), 1.f, 1.f);
 	glUniform4f(glGetUniformLocation(m_SpriteShader, "u_UvRect"), 0.f, 0.f, 1.f, 1.f);
-	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Alpha"), 1.f);
+	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Alpha"), alpha);
 	glUniform1f(glGetUniformLocation(m_SpriteShader, "u_Flash"), 0.f);
 	int position = glGetAttribLocation(m_SpriteShader, "a_Position");
 	int uv = glGetAttribLocation(m_SpriteShader, "a_TexCoord");
