@@ -11,7 +11,8 @@ struct MapMarker
 {
 	WorldPoint position;
 	std::wstring label;
-	// 0 reclaimed settlement, 1 lake, 2 boss/beacon, 3 tracked objective, 4 player, 5 unreclaimed settlement
+	// 0 reclaimed settlement, 1 lake, 2 boss/beacon, 3 tracked objective, 4 player,
+	// 5 unreclaimed settlement, 6 custom user pin
 	int kind = 0;
 	WorldPoint facing = {0.f, 1.f};
 };
@@ -34,6 +35,14 @@ class TacticalMap
 	WorldPoint WorldSpan() const;
 	WorldPoint Project(WorldPoint position) const;
 	WorldPoint Unproject(float u, float v) const;
+	WorldPoint ScreenToWorldOnMap(float mx,
+	                              float my,
+	                              float left,
+	                              float top,
+	                              float width,
+	                              float height,
+	                              WorldPoint focus,
+	                              float zoom) const;
 	void Draw(Renderer& renderer,
 	          FontRenderer& font,
 	          int windowWidth,

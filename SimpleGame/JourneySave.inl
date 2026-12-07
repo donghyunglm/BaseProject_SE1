@@ -79,8 +79,10 @@ struct JourneySnapshot
 	Signal signal = Signal::Silent;
 	CoreAbility ability = CORE_ABILITY_NONE;
 	Expedition trip{};
-	int cores = 0, combat = 0, respawnTown = 0;
-	bool boss = false, finalBoss = false, sanctumEnding = false, collected[3]{}, unlocked[CORE_ABILITY_COUNT]{};
+	int cores = 0, combat = 0, respawnTown = 0, exchangeEscalation = 0, chosenEnding = 0;
+	bool boss = false, finalBoss = false, sanctumEnding = false, hasPin = false, collected[3]{},
+	     unlocked[CORE_ABILITY_COUNT]{};
+	Vec2 customPin{};
 	bool reclaimed[5]{true, false, false, false, false};
 	int inventory[ITEM_COUNT]{};
 	int upgrades[4]{};
@@ -142,7 +144,7 @@ struct JourneySnapshot
 		{
 			ar.field(v);
 		}
-		Fields(ar, respawnTown, finalBoss, sanctumEnding);
+		Fields(ar, respawnTown, finalBoss, sanctumEnding, exchangeEscalation, chosenEnding, hasPin, customPin.x, customPin.z);
 		for (auto& v : reclaimed)
 		{
 			ar.field(v);
@@ -289,9 +291,13 @@ void SaveJourney()
 		std::ofstream out(g_VerifySave ? "../output/integration/test-journey.tmp" : "Saves/journey.tmp",
 		                  std::ios::binary | std::ios::trunc);
 		out.exceptions(std::ios::failbit | std::ios::badbit);
-		out << "AFTERLIGHT 3 " << std::setprecision(9);
+		out << "AFTERLIGHT 4 " << std::setprecision(9);
 		JourneySnapshot snap;
 		snap.exploredBits = g_TacticalMap.ExportExploredBits();
+		snap.exchangeEscalation = g_ExchangeEscalation;
+		snap.chosenEnding = g_ChosenEnding;
+		snap.hasPin = g_HasCustomPin;
+		snap.customPin = g_CustomPin;
 		snap.visited = g_SitesVisited;
 		snap.seed = g_WorldSeed;
 		snap.random = g_RandomState;
@@ -355,7 +361,7 @@ bool LoadJourney()
 		std::string tag;
 		int version = 0;
 		in >> tag >> version;
-		if (tag != "AFTERLIGHT" || version != 3)
+		if (tag != "AFTERLIGHT" || version != 4)
 		{
 			throw std::runtime_error("Unknown save");
 		}
@@ -403,6 +409,10 @@ bool LoadJourney()
 		g_BossDefeated = g_FirstLevelComplete = snap.boss;
 		g_FinalBossDefeated = snap.finalBoss;
 		g_SanctumEndingReached = snap.sanctumEnding;
+		g_ExchangeEscalation = std::max(0, std::min(4, snap.exchangeEscalation));
+		g_ChosenEnding = std::max(0, std::min(3, snap.chosenEnding));
+		g_HasCustomPin = snap.hasPin;
+		g_CustomPin = snap.customPin;
 		g_ActiveRespawnTown = std::max(0, std::min(4, snap.respawnTown));
 		g_PlayerDisplayHealth = g_PlayerStats.health;
 		std::copy_n(snap.collected, 3, g_CoreCollected);

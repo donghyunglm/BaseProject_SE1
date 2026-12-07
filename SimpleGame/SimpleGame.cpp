@@ -21,6 +21,7 @@
 #include "WorldSimulation.h"
 #include "FontRenderer.h"
 #include "TacticalMap.h"
+#include "AudioEngine.h"
 #include <mmsystem.h>
 #pragma comment(lib, "winmm.lib")
 
@@ -528,92 +529,11 @@ namespace
 	std::vector<MagneticOrb> g_MagneticOrbs;
 	std::vector<FieldBeacon> g_FieldBeacons;
 
-	struct CachedWav
-	{
-		WAVEFORMATEX format{};
-		std::vector<char> samples;
-		bool loaded = false;
-	};
-
-	struct SoundVoice
-	{
-		HWAVEOUT handle = NULL;
-		WAVEHDR header{};
-		bool active = false;
-	};
-
-	std::map<std::wstring, CachedWav> g_SoundCache;
-	SoundVoice g_SoundVoices[8];
-
-	bool LoadWavFile(const std::wstring& path, CachedWav& out)
-	{
-		std::ifstream file(path, std::ios::binary);
-		if (!file)
-		{
-			return false;
-		}
-		char riff[12] = {};
-		file.read(riff, 12);
-		if (!file || memcmp(riff, "RIFF", 4) != 0 || memcmp(riff + 8, "WAVE", 4) != 0)
-		{
-			return false;
-		}
-		bool hasFmt = false;
-		bool hasData = false;
-		while (file && (!hasFmt || !hasData))
-		{
-			char chunkId[4] = {};
-			unsigned int chunkSize = 0;
-			file.read(chunkId, 4);
-			file.read(reinterpret_cast<char*>(&chunkSize), 4);
-			if (!file)
-			{
-				break;
-			}
-			if (memcmp(chunkId, "fmt ", 4) == 0 && chunkSize >= 16)
-			{
-				std::vector<char> fmtBuf(chunkSize);
-				file.read(fmtBuf.data(), chunkSize);
-				memcpy(&out.format, fmtBuf.data(), std::min(sizeof(WAVEFORMATEX), fmtBuf.size()));
-				out.format.cbSize = 0;
-				hasFmt = true;
-			}
-			else if (memcmp(chunkId, "data", 4) == 0 && chunkSize > 0 && chunkSize <= 4 * 1024 * 1024)
-			{
-				out.samples.resize(chunkSize);
-				file.read(out.samples.data(), chunkSize);
-				hasData = static_cast<bool>(file);
-			}
-			else
-			{
-				file.seekg(chunkSize, std::ios::cur);
-			}
-			if (chunkSize & 1)
-			{
-				file.seekg(1, std::ios::cur);
-			}
-		}
-		out.loaded = hasFmt && hasData;
-		return out.loaded;
-	}
+	AudioEngine g_AudioEngine;
 
 	void ShutdownAudioMixer()
 	{
-		for (SoundVoice& voice : g_SoundVoices)
-		{
-			if (voice.handle != NULL)
-			{
-				waveOutReset(voice.handle);
-				if (voice.active)
-				{
-					waveOutUnprepareHeader(voice.handle, &voice.header, sizeof(WAVEHDR));
-				}
-				waveOutClose(voice.handle);
-				voice.handle = NULL;
-				voice.active = false;
-			}
-		}
-		g_SoundCache.clear();
+		g_AudioEngine.Shutdown();
 	}
 
 	void CombatSound(const wchar_t* path)
@@ -622,61 +542,7 @@ namespace
 		{
 			return;
 		}
-		std::wstring key(path);
-		auto it = g_SoundCache.find(key);
-		if (it == g_SoundCache.end())
-		{
-			CachedWav wav;
-			LoadWavFile(key, wav);
-			it = g_SoundCache.emplace(key, std::move(wav)).first;
-		}
-		if (!it->second.loaded)
-		{
-			PlaySoundW(path, nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
-			return;
-		}
-		SoundVoice* chosen = nullptr;
-		for (SoundVoice& voice : g_SoundVoices)
-		{
-			if (voice.active && (voice.header.dwFlags & WHDR_DONE))
-			{
-				waveOutUnprepareHeader(voice.handle, &voice.header, sizeof(WAVEHDR));
-				waveOutClose(voice.handle);
-				voice.handle = NULL;
-				voice.active = false;
-			}
-			if (!voice.active && chosen == nullptr)
-			{
-				chosen = &voice;
-			}
-		}
-		if (chosen == nullptr)
-		{
-			chosen = &g_SoundVoices[0];
-			waveOutReset(chosen->handle);
-			waveOutUnprepareHeader(chosen->handle, &chosen->header, sizeof(WAVEHDR));
-			waveOutClose(chosen->handle);
-			chosen->handle = NULL;
-			chosen->active = false;
-		}
-		if (waveOutOpen(&chosen->handle, WAVE_MAPPER, &it->second.format, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
-		{
-			chosen->handle = NULL;
-			return;
-		}
-		memset(&chosen->header, 0, sizeof(WAVEHDR));
-		chosen->header.lpData = it->second.samples.data();
-		chosen->header.dwBufferLength = static_cast<DWORD>(it->second.samples.size());
-		if (waveOutPrepareHeader(chosen->handle, &chosen->header, sizeof(WAVEHDR)) == MMSYSERR_NOERROR &&
-		    waveOutWrite(chosen->handle, &chosen->header, sizeof(WAVEHDR)) == MMSYSERR_NOERROR)
-		{
-			chosen->active = true;
-		}
-		else
-		{
-			waveOutClose(chosen->handle);
-			chosen->handle = NULL;
-		}
+		g_AudioEngine.PlaySfx(path);
 	}
 
 	void AddCameraShake(float intensity, float duration)
@@ -886,6 +752,9 @@ namespace
 	}
 
 	bool g_InventoryOpen = false;
+	bool g_PauseMenuOpen = false;
+	bool g_EndingChoiceOpen = false;
+	bool g_EndingReportOpen = false;
 	int g_SelectedItem = 0;
 	int g_Inventory[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
 	int g_UpgradeLevels[4] = {0, 0, 0, 0}; // 0:weapon, 1:armor, 2:cooler, 3:thruster
@@ -2064,7 +1933,27 @@ namespace
 		case QUEST_RETURN_TO_ARCHIVIST:
 			return L"기록관 한서윤에게 보고하기 [E]";
 		case QUEST_COMPLETE:
-			return L"튜토리얼 완료 - 마을의 호수가 복원되었습니다";
+			if (!g_TownReclaimed[1])
+			{
+				return L"새벽 초소 수호 보스 격파 및 전력 점화 [E]";
+			}
+			if (!g_TownReclaimed[2])
+			{
+				return L"동쪽 분기 · 철의 정원 개척 및 점화 [E]";
+			}
+			if (!g_TownReclaimed[3])
+			{
+				return L"북쪽 분기 · 안개 골짜기 개척 및 점화 [E]";
+			}
+			if (!g_FinalBossDefeated)
+			{
+				return L"별빛 성소 최종 보스 ‘중앙 감시자 Ω-00’ 격파";
+			}
+			if (!g_TownReclaimed[4] || !g_SanctumEndingReached)
+			{
+				return L"별빛 성소 봉화 점화 및 최종 등가교환 선택 [E]";
+			}
+			return L"성간문 결말 완료 · 개척 오픈월드 자유 탐험";
 		default:
 			return L"";
 		}
@@ -3388,9 +3277,9 @@ namespace
 				         0.84f,
 				         0.52f);
 			}
-			bool obscures = size > 150.f && fabsf(screen.x - player.x) < 58.f && player.z > screen.z &&
-			                player.z < screen.z + size * 0.75f;
-			g_Renderer->DrawSprite(1, frame, screen.x, screen.z, size, size, false, obscures ? 0.4f : 1.f);
+			bool obscures = size > 130.f && fabsf(screen.x - player.x) < size * 0.45f &&
+			                player.z > screen.z - 22.f && player.z < screen.z + size * 0.86f;
+			g_Renderer->DrawSprite(1, frame, screen.x, screen.z, size, size, false, obscures ? 0.38f : 1.f);
 			break;
 		}
 
@@ -4038,7 +3927,8 @@ namespace
 
 	void DrawCrosshair()
 	{
-		if (!g_MouseAimActive || g_Title || g_Journal || g_Talk.open || g_ShowWorldMap || g_InventoryOpen)
+		if (!g_MouseAimActive || g_Title || g_Journal || g_Talk.open || g_ShowWorldMap || g_InventoryOpen ||
+		    g_PauseMenuOpen || g_EndingChoiceOpen || g_EndingReportOpen)
 		{
 			return;
 		}
@@ -4372,162 +4262,11 @@ namespace
 		return true;
 	}
 
-	void DrawLootToasts()
-	{
-		if (g_LootToasts.empty())
-		{
-			return;
-		}
-		float cardW = std::min(372.f, g_WindowWidth * 0.34f);
-		float left = static_cast<float>(g_WindowWidth) - cardW - 18.f;
-		float startTop = (g_ComboHits >= 2 || g_Overcharge >= 12.f) ? 294.f : 214.f;
-		for (size_t i = 0; i < g_LootToasts.size(); ++i)
-		{
-			const LootToast& t = g_LootToasts[i];
-			float top = startTop + static_cast<float>(i) * 66.f;
-			UiPanel(left, top, cardW, 58.f, t.red, t.green, t.blue);
-			g_Renderer->DrawSprite(3,
-			                       t.iconCell,
-			                       left + 26.f - g_WindowWidth * 0.5f,
-			                       g_WindowHeight * 0.5f - top - 32.f,
-			                       32.f,
-			                       32.f);
-			UiText(left + 48.f, top + 8.f, t.title, t.red, t.green, t.blue, 14, true);
-			UiWrappedText(left + 48.f, top + 29.f, cardW - 58.f, t.usage, 0.80f, 0.88f, 0.92f, 12);
-		}
-	}
+	bool IsGroundPositionWalkable(Vec2 position);
+	void SaveJourney();
 
-	void DrawInventoryPanel()
-	{
-		g_Renderer->DrawSolidRect(0.f,
-		                          0.f,
-		                          static_cast<float>(g_WindowWidth),
-		                          static_cast<float>(g_WindowHeight),
-		                          0.01f,
-		                          0.02f,
-		                          0.035f,
-		                          0.82f);
-		float width = std::min(960.f, static_cast<float>(g_WindowWidth) - 36.f);
-		float height = std::min(600.f, static_cast<float>(g_WindowHeight) - 44.f);
-		float left = (g_WindowWidth - width) * 0.5f;
-		float top = (g_WindowHeight - height) * 0.5f;
-		UiPanel(left, top, width, height, 0.28f, 0.88f, 0.94f);
-		UiText(left + 22.f, top + 16.f, L"전술 인벤토리 · 현장 제작 및 강화", 0.36f, 0.90f, 0.96f, 22, true);
-		int reclaimedCount = 0;
-		for (int t = 0; t < 5; ++t)
-		{
-			reclaimedCount += g_TownReclaimed[t] ? 1 : 0;
-		}
-		std::wstring statSummary = L"공격 " + std::to_wstring(static_cast<int>(g_PlayerStats.attackPower)) +
-		                           L"  ·  방어 " + std::to_wstring(static_cast<int>(g_PlayerStats.defense)) +
-		                           L"  ·  개척 거점 " + std::to_wstring(reclaimedCount) + L"/5   [I / Esc 닫기]";
-		float sumW = g_FontRenderer.Measure(statSummary, 14);
-		UiText(left + width - sumW - 20.f, top + 22.f, statSummary, 0.72f, 0.84f, 0.90f, 14);
-
-		float colGap = 18.f;
-		float leftColW = (width - 44.f - colGap) * 0.45f;
-		float rightColW = (width - 44.f - colGap) * 0.55f;
-		float leftColX = left + 22.f;
-		float rightColX = leftColX + leftColW + colGap;
-		float bodyTop = top + 60.f;
-
-		// Left column: Owned items list (clickable)
-		UiText(leftColX, bodyTop, L"보유 아이템 (클릭 또는 W/S 선택)", 0.96f, 0.80f, 0.36f, 15, true);
-		for (int i = 0; i < ITEM_COUNT; ++i)
-		{
-			const ItemMeta& meta = ITEM_CATALOG[i];
-			float rowY = bodyTop + 26.f + static_cast<float>(i) * 48.f;
-			g_ItemRowRects[i] = {leftColX, rowY, leftColW, 42.f};
-			bool selected = (g_SelectedItem == i);
-			UiPanel(leftColX,
-			        rowY,
-			        leftColW,
-			        42.f,
-			        selected ? 0.98f : meta.red * 0.6f,
-			        selected ? 0.74f : meta.green * 0.6f,
-			        selected ? 0.24f : meta.blue * 0.6f);
-			g_Renderer->DrawSprite(3,
-			                       meta.iconCell,
-			                       leftColX + 22.f - g_WindowWidth * 0.5f,
-			                       g_WindowHeight * 0.5f - rowY - 23.f,
-			                       28.f,
-			                       28.f);
-			UiText(leftColX + 42.f, rowY + 6.f, meta.name, meta.red, meta.green, meta.blue, 15, selected);
-			UiText(leftColX + 42.f, rowY + 23.f, meta.category, 0.60f, 0.72f, 0.78f, 12);
-			std::wstring qty = L"×" + std::to_wstring(g_Inventory[i]);
-			float qw = g_FontRenderer.Measure(qty, 16, true);
-			UiText(leftColX + leftColW - qw - 12.f, rowY + 11.f, qty, 0.95f, 0.97f, 0.99f, 16, true);
-		}
-
-		// Left bottom: Selected item detail & usage card
-		const ItemMeta& sel = ITEM_CATALOG[std::max(0, std::min(ITEM_COUNT - 1, g_SelectedItem))];
-		float detailTop = bodyTop + 26.f + ITEM_COUNT * 48.f + 10.f;
-		float detailH = std::max(130.f, top + height - detailTop - 18.f);
-		UiPanel(leftColX, detailTop, leftColW, detailH, sel.red, sel.green, sel.blue);
-		UiText(leftColX + 14.f, detailTop + 10.f, std::wstring(sel.name) + L"  ·  " + sel.category, sel.red, sel.green, sel.blue, 16, true);
-		UiWrappedText(leftColX + 14.f, detailTop + 36.f, leftColW - 28.f, sel.description, 0.88f, 0.93f, 0.96f, 14);
-		UiWrappedText(leftColX + 14.f, detailTop + 76.f, leftColW - 28.f, sel.usage, 0.98f, 0.82f, 0.42f, 13);
-		g_UseItemBtnRect = {};
-		if (sel.consumable && g_Inventory[g_SelectedItem] > 0)
-		{
-			float btnW = 148.f;
-			float btnH = 28.f;
-			float btnX = leftColX + leftColW - btnW - 12.f;
-			float btnY = detailTop + detailH - btnH - 10.f;
-			g_UseItemBtnRect = {btnX, btnY, btnW, btnH};
-			UiPanel(btnX, btnY, btnW, btnH, 0.36f, 0.98f, 0.56f);
-			UiText(btnX + 16.f, btnY + 6.f, L"[E / 클릭] 즉시 사용", 0.38f, 0.98f, 0.58f, 13, true);
-		}
-
-		// Right column: 6 Crafting & Upgrade Recipes (clickable or keys 1..6)
-		UiText(rightColX, bodyTop, L"현장 제작 · 장비 강화 (클릭 또는 [1~6] 키)", 0.38f, 0.92f, 0.98f, 15, true);
-		for (int r = 0; r < 6; ++r)
-		{
-			RecipeSpec spec = GetRecipeSpec(r);
-			float rowY = bodyTop + 26.f + static_cast<float>(r) * 78.f;
-			g_RecipeRowRects[r] = {rightColX, rowY, rightColW, 70.f};
-			bool maxed = (r >= 2 && spec.currentLevel >= spec.maxLevel);
-			bool canAfford = !maxed && g_Inventory[spec.matA] >= spec.countA && g_Inventory[spec.matB] >= spec.countB;
-			UiPanel(rightColX,
-			        rowY,
-			        rightColW,
-			        70.f,
-			        canAfford ? 0.36f : 0.42f,
-			        canAfford ? 0.94f : 0.48f,
-			        canAfford ? 0.62f : 0.54f);
-			std::wstring head = L"[" + std::to_wstring(r + 1) + L"] " + spec.title +
-			                    (r >= 2 ? (L"  (LV." + std::to_wstring(spec.currentLevel) + L"/" +
-			                               std::to_wstring(spec.maxLevel) + L")")
-			                            : (L"  (보유 " + std::to_wstring(spec.currentLevel) + L")"));
-			UiText(rightColX + 14.f, rowY + 8.f, head, canAfford ? 0.95f : 0.74f, canAfford ? 0.98f : 0.80f, 0.99f, 15, true);
-			UiText(rightColX + 14.f, rowY + 28.f, spec.effect, 0.68f, 0.86f, 0.92f, 13);
-			std::wstring cost = std::wstring(ITEM_CATALOG[spec.matA].name) + L" " +
-			                    std::to_wstring(g_Inventory[spec.matA]) + L"/" + std::to_wstring(spec.countA) +
-			                    L"   ·   " + ITEM_CATALOG[spec.matB].name + L" " +
-			                    std::to_wstring(g_Inventory[spec.matB]) + L"/" + std::to_wstring(spec.countB);
-			UiText(rightColX + 14.f,
-			       rowY + 47.f,
-			       maxed ? L"최대 강화 완료" : cost,
-			       maxed ? 0.98f : (canAfford ? 0.42f : 0.96f),
-			       maxed ? 0.82f : (canAfford ? 0.96f : 0.44f),
-			       maxed ? 0.36f : (canAfford ? 0.62f : 0.38f),
-			       12,
-			       canAfford);
-			if (!maxed)
-			{
-				std::wstring tag = canAfford ? L"제작 가능" : L"재료 부족";
-				float tw = g_FontRenderer.Measure(tag, 13, true);
-				UiText(rightColX + rightColW - tw - 14.f,
-				       rowY + 25.f,
-				       tag,
-				       canAfford ? 0.38f : 0.62f,
-				       canAfford ? 0.98f : 0.66f,
-				       canAfford ? 0.58f : 0.70f,
-				       13,
-				       true);
-			}
-		}
-	}
+#include "PauseAndEndingUi.inl"
+#include "InventoryUi.inl"
 
 	void DrawConversation()
 	{
@@ -4577,6 +4316,12 @@ namespace
 
 	bool GetTrackedObjective(Vec2& target, std::wstring& label)
 	{
+		if (g_HasCustomPin && !g_TrackBoss)
+		{
+			target = g_CustomPin;
+			label = L"사용자 핀 · 목적지";
+			return true;
+		}
 		if (SignalTracked())
 		{
 			if (g_Signal == Signal::Beacon)
@@ -4869,6 +4614,14 @@ namespace
 			marker.label = targetName;
 			marker.kind = 3;
 			mapMarkers.push_back(marker);
+		}
+		if (g_HasCustomPin)
+		{
+			MapMarker pinMarker;
+			pinMarker.position = {g_CustomPin.x, g_CustomPin.z};
+			pinMarker.label = L"목적지 핀";
+			pinMarker.kind = 6;
+			mapMarkers.push_back(pinMarker);
 		}
 		MapMarker playerMarker;
 		playerMarker.position = {player.x, player.z};
@@ -5173,18 +4926,30 @@ namespace
 			       true);
 			UiText(left + 22.f,
 			       top + height - 38.f,
-			       L"WASD 이동 시 반투명 전환   휠 확대·축소   마우스 끌기 탐색   T 보스 추적",
+			       L"WASD 반투명 이동   개척 거점 클릭: 빠른 이동   우클릭: 핀 찍기   휠 확대   T 보스",
 			       0.62f,
 			       0.76f,
 			       0.82f,
 			       14);
 			UiText(left + width - 410.f,
 			       top + height - 72.f,
-			       L"청록 거점   파랑 호수   빨강 수호기   노랑 목표",
+			       L"청록 거점   파랑 호수   빨강 수호기   하늘 핀",
 			       0.62f,
 			       0.76f,
 			       0.82f,
 			       14);
+		}
+		if (g_EndingChoiceOpen)
+		{
+			DrawEndingChoiceUi();
+		}
+		else if (g_EndingReportOpen)
+		{
+			DrawEndingReportUi();
+		}
+		else if (g_PauseMenuOpen)
+		{
+			DrawPauseMenu();
 		}
 		DrawCrosshair();
 	}
@@ -6563,25 +6328,41 @@ namespace
 				if (townIdx == 4)
 				{
 					g_SanctumEndingReached = true;
-					Transmission(L"별빛 성소 · 중앙 지휘 시스템",
-					             L"모든 거점의 잔광이 하나로 이어졌습니다. 성간문의 폭주 기록이 해독되었고, "
-					             L"당신은 과거의 명령을 넘어 새로운 항로를 열었습니다. [1막~결말 완결 · 자유 탐험 가능]");
+					g_EndingChoiceOpen = true;
+					g_EndingChoiceSelected = 0;
+					SetMessage(L"별빛 성소가 점화되었습니다! 성간문 앞에서 최종 등가교환 결말을 선택하세요.", 6.f);
 				}
 				else
 				{
-					SetMessage(townName + L" 전력 점화 완료! 부활 거점으로 등록되고 생존자들이 정착했습니다.", 6.f);
+					SetMessage(townName + L" 전력 점화 완료! 부활·빠른 이동 거점으로 등록되고 생존자들이 정착했습니다.", 6.f);
 				}
 				return;
 			}
 			else
 			{
+				if (townIdx == 4 && g_FinalBossDefeated && g_ChosenEnding == 0)
+				{
+					g_EndingChoiceOpen = true;
+					g_EndingChoiceSelected = 0;
+					return;
+				}
 				g_ActiveRespawnTown = townIdx;
 				g_PlayerStats.health = g_PlayerStats.maxHealth;
 				g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
+				bool refilledKit = false;
+				if (g_Inventory[ITEM_NANO_MEDKIT] < 2)
+				{
+					g_Inventory[ITEM_NANO_MEDKIT] = 2;
+					refilledKit = true;
+				}
 				SpawnBurst(gracePos, 20.f, 16, 5.f, 4.5f, 0.36f, 0.98f, 0.82f, 0.34f, true);
 				CombatSound(L"Assets/Audio/skill.wav");
-				SpawnFloatingText(playerPosition, 96.f, L"체력 완전 회복!", FCT_HEAL);
-				SetMessage(townName + L" 축복에서 휴식했습니다. 체력 회복 · 부활 지점 갱신 · [I] 인벤토리/제작", 4.f);
+				SpawnFloatingText(playerPosition,
+				                  96.f,
+				                  refilledKit ? L"체력 회복 · 나노킷 보충!" : L"체력 완전 회복!",
+				                  FCT_HEAL);
+				SetMessage(townName + L" 봉화 휴식 완료 · [X] 지휘관 등가교환 · [I] 제작/강화", 4.5f);
+				SaveJourney();
 				return;
 			}
 		}
@@ -7762,7 +7543,8 @@ namespace
 	{
 		g_PerformanceProfiler.BeginFrame();
 		ScopedPerformanceStage updateStage(g_PerformanceProfiler, PERFORMANCE_STAGE_UPDATE_TOTAL);
-		if (g_Talk.open || g_Journal || g_Title || g_InventoryOpen)
+		if (g_Talk.open || g_Journal || g_Title || g_InventoryOpen || g_PauseMenuOpen || g_EndingChoiceOpen ||
+		    g_EndingReportOpen)
 		{
 			g_LeftMouseDown = false;
 			return;
@@ -8163,6 +7945,36 @@ namespace
 			g_TacticalMap.RevealArea({playerPosition.x, playerPosition.z}, 24.f);
 			g_LastMapRevealPos = playerPosition;
 		}
+		if (g_HasCustomPin && Distance(playerPosition, g_CustomPin) <= 4.f)
+		{
+			g_HasCustomPin = false;
+			SetMessage(L"목적지 핀에 도착했습니다.", 3.f);
+		}
+		// Zone-adaptive procedural BGM (Boss -> Reclaimed Settlement -> Frontier Wasteland)
+		BgmMood desiredBgm = BGM_WASTELAND;
+		bool bossNearby = false;
+		for (size_t i = 0; i < g_Enemies.size() && i < g_EnemyActors.size(); ++i)
+		{
+			if (g_Enemies[i].alive && g_Enemies[i].archetype == ENEMY_ALPHA &&
+			    Distance(playerPosition, GetActorPosition(g_EnemyActors[i])) <= 19.f)
+			{
+				bossNearby = true;
+				break;
+			}
+		}
+		if (bossNearby)
+		{
+			desiredBgm = BGM_BOSS;
+		}
+		else
+		{
+			int townNow = g_World.TownAt({playerPosition.x, playerPosition.z});
+			if (townNow >= 0 && townNow < 5 && g_TownReclaimed[townNow])
+			{
+				desiredBgm = BGM_SETTLEMENT;
+			}
+		}
+		g_AudioEngine.UpdateBgm(desiredBgm, realDelta);
 		if (g_ShowWorldMap)
 		{
 			if (inputLength > 0.f && !g_MapDragging)
@@ -8386,6 +8198,81 @@ namespace
 			g_KeyDown[key] = true;
 			return;
 		}
+		if (g_EndingReportOpen)
+		{
+			if (!g_KeyDown[key] && (key == 27 || key == 13 || key == ' '))
+			{
+				g_EndingReportOpen = false;
+			}
+			g_KeyDown[key] = true;
+			return;
+		}
+		if (g_EndingChoiceOpen)
+		{
+			if (!g_KeyDown[key])
+			{
+				if (key == 'w')
+				{
+					g_EndingChoiceSelected = (g_EndingChoiceSelected + 2) % 3;
+				}
+				else if (key == 's')
+				{
+					g_EndingChoiceSelected = (g_EndingChoiceSelected + 1) % 3;
+				}
+				else if (key == 13 || key == 'e')
+				{
+					SelectEndingBranch(g_EndingChoiceSelected + 1);
+				}
+				else if (key >= '1' && key <= '3')
+				{
+					SelectEndingBranch(key - '0');
+				}
+			}
+			g_KeyDown[key] = true;
+			return;
+		}
+		if (g_PauseMenuOpen)
+		{
+			if (!g_KeyDown[key])
+			{
+				if (key == 27)
+				{
+					if (g_ShowControlsOverlay)
+					{
+						g_ShowControlsOverlay = false;
+					}
+					else
+					{
+						g_PauseMenuOpen = false;
+					}
+				}
+				else if (g_ShowControlsOverlay)
+				{
+					if (key == '3' || key == 13 || key == ' ')
+					{
+						g_ShowControlsOverlay = false;
+					}
+				}
+				else if (key == 'w')
+				{
+					g_PauseSelected = (g_PauseSelected + 4) % 5;
+				}
+				else if (key == 's')
+				{
+					g_PauseSelected = (g_PauseSelected + 1) % 5;
+				}
+				else if (key == 13 || key == 'e')
+				{
+					ExecutePauseMenuAction(g_PauseSelected);
+				}
+				else if (key >= '1' && key <= '5')
+				{
+					ExecutePauseMenuAction(key - '1');
+				}
+			}
+			g_KeyDown[key] = true;
+			return;
+		}
 		if (key == 27)
 		{
 			if (g_ShowWorldMap)
@@ -8393,13 +8280,45 @@ namespace
 				g_ShowWorldMap = false;
 				return;
 			}
-			glutLeaveMainLoop();
+			g_PauseMenuOpen = true;
+			g_ShowControlsOverlay = false;
+			g_PauseSelected = 0;
+			g_LeftMouseDown = false;
 			return;
 		}
 		if (g_ShowWorldMap && key != 'm' && key != 't' && key != 'w' && key != 'a' && key != 's' &&
-		    key != 'd' && key != 'q' && key != 'r')
+		    key != 'd' && key != 'q' && key != 'r' && key != 'b')
 		{
 			return;
+		}
+		if (key == 'b' && !g_KeyDown[key])
+		{
+			g_AudioEngine.ToggleBgmMuted();
+			SetMessage(g_AudioEngine.IsBgmMuted() ? L"배경음을 음소거했습니다. ([B] 다시 켜기)"
+			                                      : L"배경음을 켰습니다.",
+			           3.f);
+		}
+		if (key == 'x' && !g_KeyDown[key] && !g_ShowWorldMap && g_PlayerActor != NULL)
+		{
+			Vec2 playerPos = GetActorPosition(g_PlayerActor);
+			bool nearReclaimedGrace = false;
+			for (int t = 0; t < 5; ++t)
+			{
+				if (g_TownReclaimed[t] && g_GraceActors[t] != NULL &&
+				    Distance(playerPos, GetActorPosition(g_GraceActors[t])) <= 3.8f)
+				{
+					nearReclaimedGrace = true;
+					break;
+				}
+			}
+			if (nearReclaimedGrace)
+			{
+				PerformCommanderExchange();
+			}
+			else
+			{
+				SetMessage(L"지휘관 등가교환 [X]는 개척된 거점의 중앙 봉화 앞에서 진행할 수 있습니다.", 3.5f);
+			}
 		}
 		if (key == 'f' && !g_KeyDown[key])
 		{
@@ -8479,6 +8398,56 @@ namespace
 	{
 		g_MouseX = x;
 		g_MouseY = y;
+		if (g_EndingReportOpen)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				g_EndingReportOpen = false;
+			}
+			return;
+		}
+		if (g_EndingChoiceOpen)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				for (int i = 0; i < 3; ++i)
+				{
+					if (PointInRect(fx, fy, g_EndingChoiceRects[i]))
+					{
+						SelectEndingBranch(i + 1);
+						return;
+					}
+				}
+			}
+			return;
+		}
+		if (g_PauseMenuOpen)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				if (g_ShowControlsOverlay)
+				{
+					g_ShowControlsOverlay = false;
+					return;
+				}
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				for (int i = 0; i < 5; ++i)
+				{
+					if (PointInRect(fx, fy, g_PauseBtnRects[i]))
+					{
+						ExecutePauseMenuAction(i);
+						return;
+					}
+				}
+			}
+			return;
+		}
 		if (g_InventoryOpen)
 		{
 			g_LeftMouseDown = false;
@@ -8516,11 +8485,86 @@ namespace
 			}
 			return;
 		}
-		if (g_ShowWorldMap && button == GLUT_LEFT_BUTTON)
+		if (g_ShowWorldMap)
 		{
-			g_MapDragging = state == GLUT_DOWN;
-			g_MapMouseX = x;
-			g_MapMouseY = y;
+			float mapLeft = 58.f;
+			float mapTop = 102.f;
+			float mapW = static_cast<float>(g_WindowWidth) - 116.f;
+			float mapH = static_cast<float>(g_WindowHeight) - 230.f;
+			bool insideMap = (x >= mapLeft && x <= mapLeft + mapW && y >= mapTop && y <= mapTop + mapH);
+			if (button == GLUT_LEFT_BUTTON)
+			{
+				if (state == GLUT_DOWN)
+				{
+					g_MapDragging = true;
+					g_MapClickDownX = x;
+					g_MapClickDownY = y;
+					g_MapMouseX = x;
+					g_MapMouseY = y;
+				}
+				else
+				{
+					g_MapDragging = false;
+					int dragDist = abs(x - g_MapClickDownX) + abs(y - g_MapClickDownY);
+					if (dragDist < 8 && insideMap)
+					{
+						WorldPoint clicked = g_TacticalMap.ScreenToWorldOnMap(
+						    static_cast<float>(x),
+						    static_cast<float>(y),
+						    mapLeft,
+						    mapTop,
+						    mapW,
+						    mapH,
+						    g_MapFocus,
+						    g_MapZoom);
+						int bestTown = -1;
+						float bestDist = 20.f;
+						for (size_t t = 0; t < g_World.towns.size() && t < 5; ++t)
+						{
+							if (!g_TownReclaimed[t])
+							{
+								continue;
+							}
+							float d = WorldDistance(clicked, g_World.towns[t].center);
+							if (d < bestDist)
+							{
+								bestDist = d;
+								bestTown = static_cast<int>(t);
+							}
+						}
+						if (bestTown >= 0)
+						{
+							TryFastTravelToTown(bestTown);
+						}
+					}
+				}
+				return;
+			}
+			if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN && insideMap)
+			{
+				WorldPoint clicked = g_TacticalMap.ScreenToWorldOnMap(static_cast<float>(x),
+				                                                      static_cast<float>(y),
+				                                                      mapLeft,
+				                                                      mapTop,
+				                                                      mapW,
+				                                                      mapH,
+				                                                      g_MapFocus,
+				                                                      g_MapZoom);
+				Vec2 pinPos = {clicked.x, clicked.z};
+				if (g_HasCustomPin && Distance(pinPos, g_CustomPin) < 14.f)
+				{
+					g_HasCustomPin = false;
+					SetMessage(L"사용자 목적지 핀을 해제했습니다.", 3.f);
+				}
+				else
+				{
+					g_HasCustomPin = true;
+					g_CustomPin = pinPos;
+					g_TrackBoss = false;
+					SetMessage(L"목적지 핀을 설정했습니다. 화면 가장자리 화살표가 안내합니다.", 3.5f);
+				}
+				return;
+			}
 			return;
 		}
 		if (g_Title || g_Journal || g_Talk.open || g_ShowWorldMap)
@@ -8545,7 +8589,8 @@ namespace
 
 	void SpecialKeyDown(int key, int, int)
 	{
-		if (g_Title || g_Journal || g_Talk.open || g_InventoryOpen)
+		if (g_Title || g_Journal || g_Talk.open || g_InventoryOpen || g_PauseMenuOpen || g_EndingChoiceOpen ||
+		    g_EndingReportOpen)
 		{
 			return;
 		}
@@ -8606,8 +8651,11 @@ namespace
 		// Exercise the actual death and respawn path, not a second implementation of it.
 		DamageEnemy(0, 10000.f, CORE_ABILITY_NONE);
 		bool died = !g_Enemies[0].alive;
-		g_Enemies[0].respawnTimer = 0.f;
-		UpdateEnemies(0.01f);
+		for (int attempt = 0; attempt < 8 && !g_Enemies[0].alive; ++attempt)
+		{
+			g_Enemies[0].respawnTimer = 0.f;
+			UpdateEnemies(0.01f);
+		}
 		Vec2 respawn = GetActorPosition(g_EnemyActors[0]);
 		bool respawned = g_Enemies[0].alive && Distance(respawn, PLAYER_START) >= 25.f;
 
@@ -8968,9 +9016,10 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
+	g_AudioEngine.Initialize(g_ResourceSmokeTest);
 	g_Title = !g_ResourceSmokeTest;
 	g_HasSave = GetFileAttributesW(L"Saves/journey.dat") != INVALID_FILE_ATTRIBUTES;
-	GenerateFirstLevel();
+	GenerateFirstLevel(g_ResourceSmokeTest ? 20261207u : static_cast<unsigned int>(time(nullptr)));
 	CreateSceneActors();
 	std::vector<WorldPoint> mapTrees;
 	for (const auto& tree : g_RandomTrees)

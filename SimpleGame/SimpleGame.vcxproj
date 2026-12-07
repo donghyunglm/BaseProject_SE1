@@ -162,6 +162,9 @@
 	<ClInclude Include="Actor.h" />
     <ClInclude Include="JsonData.h" />
     <ClInclude Include="JourneySave.inl" />
+    <ClInclude Include="AudioEngine.h" />
+    <ClInclude Include="InventoryUi.inl" />
+    <ClInclude Include="PauseAndEndingUi.inl" />
     <ClInclude Include="MeshAssets.h" />
     <ClInclude Include="WorldSimulation.h" />
     <ClInclude Include="FontRenderer.h" />
@@ -176,6 +179,7 @@
   </ItemGroup>
   <ItemGroup>
 	<ClCompile Include="Actor.cpp" />
+    <ClCompile Include="AudioEngine.cpp" />
     <ClCompile Include="MeshAssets.cpp" />
     <ClCompile Include="WorldSimulation.cpp" />
     <ClCompile Include="FontRenderer.cpp" />

@@ -113,6 +113,46 @@ WorldPoint TacticalMap::Unproject(float u, float v) const
 	return {cx + (downM + rightM) * MAP_INV_SQRT2, cz + (downM - rightM) * MAP_INV_SQRT2};
 }
 
+WorldPoint TacticalMap::ScreenToWorldOnMap(float mx,
+                                           float my,
+                                           float left,
+                                           float top,
+                                           float width,
+                                           float height,
+                                           WorldPoint focus,
+                                           float zoom) const
+{
+	zoom = std::max(1.f, std::min(7.f, zoom));
+	float aspect = width / std::max(1.f, height);
+	float spanV = 1.f / zoom;
+	float spanU = spanV * aspect;
+	WorldPoint center = Project(focus);
+	float u0 = center.x - spanU * 0.5f;
+	float v0 = center.z - spanV * 0.5f;
+	if (spanU <= 1.f)
+	{
+		u0 = std::max(0.f, std::min(1.f - spanU, u0));
+	}
+	else
+	{
+		u0 = std::max(0.f, std::min(1.f, center.x)) - spanU * 0.5f;
+	}
+	if (spanV <= 1.f)
+	{
+		v0 = std::max(0.f, std::min(1.f - spanV, v0));
+	}
+	else
+	{
+		v0 = std::max(0.f, std::min(1.f, center.z)) - spanV * 0.5f;
+	}
+	float u = u0 + (mx - left) / std::max(1.f, width) * spanU;
+	float v = v0 + (my - top) / std::max(1.f, height) * spanV;
+	WorldPoint p = Unproject(u, v);
+	p.x = std::max(m_Min.x + 2.f, std::min(m_Max.x - 2.f, p.x));
+	p.z = std::max(m_Min.z + 2.f, std::min(m_Max.z - 2.f, p.z));
+	return p;
+}
+
 bool TacticalMap::Initialize(const WorldSimulation& world,
                              const std::vector<WorldPoint>& trees,
                              const std::vector<WorldPoint>& landmarks,
@@ -855,8 +895,8 @@ void TacticalMap::Draw(Renderer& renderer,
 	{
 		bool explored = IsExplored(marker.position);
 		// Hide undiscovered landmarks, bosses, lakes and unreclaimed outposts in black fog-of-war.
-		// Always show player (4), reclaimed settlements (0), and active tracked signal (3).
-		if (!explored && marker.kind != 0 && marker.kind != 3 && marker.kind != 4)
+		// Always show player (4), reclaimed settlements (0), active tracked signal (3), and custom pin (6).
+		if (!explored && marker.kind != 0 && marker.kind != 3 && marker.kind != 4 && marker.kind != 6)
 		{
 			continue;
 		}
@@ -894,6 +934,12 @@ void TacticalMap::Draw(Renderer& renderer,
 			red = 1.f;
 			green = 0.82f;
 			blue = 0.32f;
+		}
+		else if (marker.kind == 6)
+		{
+			red = 0.34f;
+			green = 0.96f;
+			blue = 0.98f;
 		}
 
 		if (marker.kind == 4)
@@ -950,12 +996,28 @@ void TacticalMap::Draw(Renderer& renderer,
 			renderer.DrawSolidTriangle(
 			    sx, sy + 5.f, sx - 5.f, sy - 4.f, sx + 5.f, sy - 4.f, red, green, blue, markerAlpha);
 		}
+		else if (marker.kind == 6)
+		{
+			renderer.DrawEllipse(sx, sy, 12.f, 12.f, red, green, blue, 0.28f * markerAlpha, 20);
+			renderer.DrawSolidQuad(sx,
+			                       sy + 6.5f,
+			                       sx + 6.5f,
+			                       sy,
+			                       sx,
+			                       sy - 6.5f,
+			                       sx - 6.5f,
+			                       sy,
+			                       red,
+			                       green,
+			                       blue,
+			                       markerAlpha);
+		}
 		else
 		{
 			renderer.DrawEllipse(sx, sy, 4.2f, 4.2f, red, green, blue, markerAlpha, 16);
 		}
 
-		if (marker.kind == 0 || marker.kind == 5 || (labels && (zoom >= 1.6f || marker.kind == 3)))
+		if (marker.kind == 0 || marker.kind == 5 || (labels && (zoom >= 1.6f || marker.kind == 3 || marker.kind == 6)))
 		{
 			int size = labels ? 16 : 12;
 			std::wstring text =
@@ -969,7 +1031,7 @@ void TacticalMap::Draw(Renderer& renderer,
 				tx = x - textWidth * 0.5f;
 				labelScreenY = y - 26.f;
 			}
-			else if (labels && marker.kind == 3)
+			else if (labels && (marker.kind == 3 || marker.kind == 6))
 			{
 				tx = x + 12.f;
 				labelScreenY = y + 14.f;
@@ -995,16 +1057,16 @@ void TacticalMap::Draw(Renderer& renderer,
 			          0.05f,
 			          size,
 			          true);
-			float tr = marker.kind == 3 ? 1.f : (marker.kind == 5 ? 0.98f : 0.92f);
-			float tg = marker.kind == 3 ? 0.86f : (marker.kind == 5 ? 0.68f : 0.95f);
-			float tb = marker.kind == 3 ? 0.44f : (marker.kind == 5 ? 0.48f : 0.87f);
+			float tr = marker.kind == 6 ? 0.42f : (marker.kind == 3 ? 1.f : (marker.kind == 5 ? 0.98f : 0.92f));
+			float tg = marker.kind == 6 ? 0.96f : (marker.kind == 3 ? 0.86f : (marker.kind == 5 ? 0.68f : 0.95f));
+			float tb = marker.kind == 6 ? 1.f : (marker.kind == 3 ? 0.44f : (marker.kind == 5 ? 0.48f : 0.87f));
 			font.Draw(renderer, windowWidth, windowHeight, tx, ty, text, tr, tg, tb, size, true);
 		}
 	}
 
-	// Clean compass indicator in top-right corner of map viewport
-	float compassX = left + width - 22.f;
+	// Screen-aligned directional indicator matching WASD up axis
+	float compassX = left + width - 38.f;
 	float compassY = windowHeight - (top + 22.f);
-	font.Draw(renderer, windowWidth, windowHeight, compassX, compassY, L"N", 0.45f, 0.86f, 0.90f, 13, true);
+	font.Draw(renderer, windowWidth, windowHeight, compassX, compassY, L"▲ W", 0.45f, 0.86f, 0.90f, 13, true);
 	glDisable(GL_SCISSOR_TEST);
 }
