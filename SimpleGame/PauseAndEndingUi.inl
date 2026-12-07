@@ -10,7 +10,6 @@ Vec2 g_CustomPin = {0.f, 0.f};
 int g_MapClickDownX = 0;
 int g_MapClickDownY = 0;
 
-int g_ExchangeEscalation = 0; // Equivalent exchanges fed to Central Command (strengthens Omega-00)
 int g_EndingChoiceSelected = 0;
 int g_ChosenEnding = 0; // 0 none, 1 seal core, 2 reopen gate, 3 shared community exchange
 UiRect g_EndingChoiceRects[3]{};

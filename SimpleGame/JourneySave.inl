@@ -256,7 +256,9 @@ struct JourneySnapshot
 			       e.alive,
 			       e.provoked,
 			       e.respawnTimer,
-			       e.slowTimer);
+			       e.slowTimer,
+			       e.bossVariant,
+			       e.finalBoss);
 			if (id != spawn.id)
 			{
 				throw std::runtime_error("Unknown enemy");

@@ -202,6 +202,7 @@ namespace
 		int level = 1;
 		bool elite = false;
 		bool finalBoss = false;
+		int bossVariant = 0; // 0:A-03, 1:V-01(Dawn), 2:B-07(Iron), 3:S-09(Mist), 4:Omega-00(Star)
 		bool peaceful = false;
 		bool hound = false;
 		bool phaseTwo = false;
@@ -755,6 +756,7 @@ namespace
 	bool g_PauseMenuOpen = false;
 	bool g_EndingChoiceOpen = false;
 	bool g_EndingReportOpen = false;
+	int g_ExchangeEscalation = 0;
 	int g_SelectedItem = 0;
 	int g_Inventory[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
 	int g_UpgradeLevels[4] = {0, 0, 0, 0}; // 0:weapon, 1:armor, 2:cooler, 3:thruster
@@ -1641,6 +1643,28 @@ namespace
 		return 1;
 	}
 
+	const wchar_t* GetBossBannerTitle(const Enemy& enemy)
+	{
+		if (enemy.finalBoss || enemy.bossVariant == 4)
+		{
+			return g_ExchangeEscalation >= 2 ? L"중앙 감시자 Ω-00  ·  ESCALATED OVERSEER"
+			                                 : L"중앙 감시자 Ω-00  ·  FINAL OVERSEER";
+		}
+		if (enemy.bossVariant == 1)
+		{
+			return L"돌격 지휘기 V-01  ·  VANGUARD CHARGER";
+		}
+		if (enemy.bossVariant == 2)
+		{
+			return L"공성 포격기 B-07  ·  SIEGE ARTILLERY";
+		}
+		if (enemy.bossVariant == 3)
+		{
+			return L"환영 암살기 S-09  ·  PHANTOM STALKER";
+		}
+		return L"봉인 수호기 A-03  ·  COMMAND WALKER";
+	}
+
 	const wchar_t* GetEnemyLabel(const Enemy& enemy)
 	{
 		if (enemy.peaceful)
@@ -1649,9 +1673,21 @@ namespace
 		}
 		if (enemy.archetype == ENEMY_ALPHA)
 		{
-			if (enemy.finalBoss)
+			if (enemy.finalBoss || enemy.bossVariant == 4)
 			{
 				return enemy.phaseTwo ? L"중앙 감시자 Ω-00 [폭주]" : L"중앙 감시자 Ω-00";
+			}
+			if (enemy.bossVariant == 1)
+			{
+				return enemy.phaseTwo ? L"돌격 지휘기 V-01 [과부하]" : L"돌격 지휘기 V-01";
+			}
+			if (enemy.bossVariant == 2)
+			{
+				return enemy.phaseTwo ? L"공성 포격기 B-07 [과부하]" : L"공성 포격기 B-07";
+			}
+			if (enemy.bossVariant == 3)
+			{
+				return enemy.phaseTwo ? L"환영 암살기 S-09 [과부하]" : L"환영 암살기 S-09";
 			}
 			return enemy.phaseTwo ? L"봉인 수호기 A-03 [과부하]" : L"봉인 수호기 A-03";
 		}
@@ -1837,14 +1873,55 @@ namespace
 			if (isFinalBoss)
 			{
 				enemy.finalBoss = true;
+				enemy.bossVariant = 4;
 				enemy.level = 5;
-				enemy.maxHealth = 420.f;
+				enemy.maxHealth = 420.f + static_cast<float>(g_ExchangeEscalation) * 55.f;
 				enemy.health = enemy.maxHealth;
 				enemy.displayHealth = enemy.maxHealth;
 				enemy.scale = 1.85f;
 				enemy.experienceReward = 260;
 			}
 			g_Enemies.push_back(enemy);
+		}
+		// Assign 3 unique named Commander Mid-Bosses guarding Dawn Outpost, Iron Garden, and Mist Hollow
+		const float midBossHp[3] = {240.f, 300.f, 270.f};
+		const int midBossLv[3] = {3, 4, 4};
+		const float midBossScale[3] = {1.52f, 1.65f, 1.50f};
+		for (int m = 0; m < 3 && m + 1 < static_cast<int>(g_World.towns.size()); ++m)
+		{
+			Vec2 townCenter = {g_World.towns[m + 1].center.x, g_World.towns[m + 1].center.z};
+			size_t bestIdx = g_Enemies.size();
+			float bestDist = 1e9f;
+			for (size_t idx = 10; idx + 1 < g_Enemies.size(); ++idx)
+			{
+				if (g_Enemies[idx].archetype == ENEMY_ALPHA || g_Enemies[idx].peaceful)
+				{
+					continue;
+				}
+				float d = Distance(g_Enemies[idx].home, townCenter);
+				if (d < bestDist)
+				{
+					bestDist = d;
+					bestIdx = idx;
+				}
+			}
+			if (bestIdx < g_Enemies.size())
+			{
+				Enemy& mb = g_Enemies[bestIdx];
+				ConfigureEnemy(&mb, ENEMY_ALPHA, midBossLv[m], false, false, false);
+				mb.bossVariant = m + 1;
+				mb.level = midBossLv[m];
+				mb.maxHealth = midBossHp[m];
+				mb.health = midBossHp[m];
+				mb.displayHealth = midBossHp[m];
+				mb.scale = midBossScale[m];
+				mb.experienceReward = 140 + m * 25;
+				if (m == 1)
+				{
+					mb.maxShield = 110.f;
+					mb.shield = 110.f;
+				}
+			}
 		}
 		g_FieldBeacons.clear();
 		g_MagneticOrbs.clear();
@@ -2632,44 +2709,72 @@ namespace
 
 		if (enemy.attackState == ENEMY_ATTACK_WINDUP)
 		{
+			float maxWindup = boss ? 0.68f : 0.50f;
+			float fill = std::max(0.18f, std::min(1.f, 1.f - enemy.attackStateTimer / maxWindup));
 			if (enemy.archetype == ENEMY_SPITTER || (boss && enemy.bossPattern == 2))
 			{
-				// Visible red laser sight line aiming at target
+				// Visible red laser sight corridor + expanding target impact ring
 				Vec2 targetScreen = WorldToScreen(enemy.attackTarget.x, enemy.attackTarget.z);
 				float dx = targetScreen.x - screen.x;
 				float dy = targetScreen.z - screen.z;
 				float len = sqrtf(dx * dx + dy * dy);
 				if (len > 1.f)
 				{
-					float nx = -dy / len * 1.4f;
-					float ny = dx / len * 1.4f;
+					float laneHalf = boss ? 6.5f : 2.2f;
+					float nx = -dy / len * laneHalf;
+					float ny = dx / len * laneHalf;
 					g_Renderer->DrawSolidQuad(screen.x + nx,
-					                          screen.z + 26.f + ny,
+					                          screen.z + 24.f + ny,
 					                          targetScreen.x + nx,
 					                          targetScreen.z + 18.f + ny,
 					                          targetScreen.x - nx,
 					                          targetScreen.z + 18.f - ny,
 					                          screen.x - nx,
-					                          screen.z + 26.f - ny,
+					                          screen.z + 24.f - ny,
 					                          1.f,
-					                          0.20f,
-					                          0.22f,
-					                          0.72f);
+					                          0.18f,
+					                          0.18f,
+					                          0.26f + fill * 0.34f);
+					float cn = -dy / len * 1.4f;
+					float cy = dx / len * 1.4f;
+					g_Renderer->DrawSolidQuad(screen.x + cn,
+					                          screen.z + 24.f + cy,
+					                          targetScreen.x + cn,
+					                          targetScreen.z + 18.f + cy,
+					                          targetScreen.x - cn,
+					                          targetScreen.z + 18.f - cy,
+					                          screen.x - cn,
+					                          screen.z + 24.f - cy,
+					                          1.f,
+					                          0.42f,
+					                          0.28f,
+					                          0.85f);
 				}
+				float ringR = boss ? 34.f : 22.f;
 				g_Renderer->DrawEllipse(
-				    targetScreen.x, targetScreen.z + 2.f, 22.f, 10.f, 1.f, 0.16f, 0.24f, 0.42f, 20);
+				    targetScreen.x, targetScreen.z + 2.f, ringR, ringR * 0.46f, 1.f, 0.16f, 0.20f, 0.26f, 22);
+				g_Renderer->DrawEllipse(targetScreen.x,
+				                        targetScreen.z + 2.f,
+				                        ringR * fill,
+				                        ringR * 0.46f * fill,
+				                        1.f,
+				                        0.28f,
+				                        0.18f,
+				                        0.52f,
+				                        22);
 			}
-			else if (enemy.archetype == ENEMY_STALKER)
+			else if (enemy.archetype == ENEMY_STALKER || (boss && enemy.bossVariant == 1 && enemy.bossPattern == 0))
 			{
-				// Dash trajectory telegraph
+				// High-visibility dash trajectory corridor with advancing danger wave
 				Vec2 targetScreen = WorldToScreen(enemy.attackTarget.x, enemy.attackTarget.z);
 				float dx = targetScreen.x - screen.x;
 				float dy = targetScreen.z - screen.z;
 				float len = sqrtf(dx * dx + dy * dy);
 				if (len > 1.f)
 				{
-					float nx = -dy / len * 5.f;
-					float ny = dx / len * 5.f;
+					float halfW = boss ? 11.f : 6.f;
+					float nx = -dy / len * halfW;
+					float ny = dx / len * halfW;
 					g_Renderer->DrawSolidQuad(screen.x + nx,
 					                          screen.z + 4.f + ny,
 					                          targetScreen.x + nx,
@@ -2679,24 +2784,47 @@ namespace
 					                          screen.x - nx,
 					                          screen.z + 4.f - ny,
 					                          1.f,
-					                          0.34f,
+					                          0.24f,
+					                          0.14f,
+					                          0.24f + fill * 0.28f);
+					Vec2 tip = {screen.x + dx * fill, screen.z + dy * fill};
+					g_Renderer->DrawSolidQuad(screen.x + nx * 0.65f,
+					                          screen.z + 4.f + ny * 0.65f,
+					                          tip.x + nx * 0.65f,
+					                          tip.z + 4.f + ny * 0.65f,
+					                          tip.x - nx * 0.65f,
+					                          tip.z + 4.f - ny * 0.65f,
+					                          screen.x - nx * 0.65f,
+					                          screen.z + 4.f - ny * 0.65f,
+					                          1.f,
+					                          0.36f,
 					                          0.16f,
-					                          0.36f);
+					                          0.52f);
 				}
 			}
 			else
 			{
+				// Dual-layer expanding AoE danger circle (exact detonation telegraph)
 				Vec2 warningPosition = (boss && enemy.bossPattern == 0) ? enemy.attackTarget : position;
 				Vec2 warningScreen = WorldToScreen(warningPosition.x, warningPosition.z);
-				float warningRadius = boss ? 54.f : 34.f;
+				float warningRadius = boss ? (enemy.bossVariant == 2 ? 70.f : 58.f) : 36.f;
 				g_Renderer->DrawEllipse(warningScreen.x,
 				                        warningScreen.z + 2.f,
 				                        warningRadius,
 				                        warningRadius * 0.46f,
-				                        0.98f,
+				                        1.f,
 				                        0.16f,
-				                        0.12f,
-				                        0.38f,
+				                        0.14f,
+				                        0.26f,
+				                        28);
+				g_Renderer->DrawEllipse(warningScreen.x,
+				                        warningScreen.z + 2.f,
+				                        warningRadius * fill,
+				                        warningRadius * 0.46f * fill,
+				                        1.f,
+				                        0.28f,
+				                        0.14f,
+				                        0.46f + fill * 0.22f,
 				                        28);
 			}
 		}
@@ -4591,7 +4719,7 @@ namespace
 				Vec2 p = GetActorPosition(g_EnemyActors[i]);
 				MapMarker marker;
 				marker.position = {p.x, p.z};
-				marker.label = L"수호기 A-03";
+				marker.label = GetEnemyLabel(g_Enemies[i]);
 				marker.kind = 2;
 				mapMarkers.push_back(marker);
 			}
@@ -4662,8 +4790,7 @@ namespace
 			UiPanel(g_WindowWidth * 0.5f - bossWidth * 0.5f, 18.f, bossWidth, 54.f, 0.93f, 0.30f, 0.25f);
 			UiText(g_WindowWidth * 0.5f - bossWidth * 0.5f + 16.f,
 			       26.f,
-			       enemy.finalBoss ? L"중앙 감시자 Ω-00  ·  FINAL OVERSEER"
-			                       : L"봉인 수호기 A-03  ·  COMMAND WALKER",
+			       GetBossBannerTitle(enemy),
 			       0.98f,
 			       0.56f,
 			       0.48f,
@@ -6609,23 +6736,62 @@ namespace
 		}
 
 		case ENEMY_ALPHA:
+		{
+			const wchar_t* bossName = GetEnemyLabel(*enemy);
+			bool escalatedOmega = (enemy->finalBoss && g_ExchangeEscalation >= 2);
 			if (enemy->bossPattern == 0)
 			{
-				// Leap slam shockwave
-				SpawnBurst(enemyPosition, 18.f, 22, 7.8f, 6.8f, 0.48f, 1.f, 0.28f, 0.16f, true);
-				AddCameraShake(0.32f, 0.24f);
-				CombatSound(L"Assets/Audio/breach.wav");
-				if (Distance(enemyPosition, playerPosition) <= 2.4f)
+				// Variant 3 (Phantom Stalker S-09): shadow-blink flank + 5-way crescent volley
+				if (enemy->bossVariant == 3)
 				{
-					DamagePlayer(22.f, L"봉인 수호기 A-03의 도약 충격파에 맞았습니다.");
+					Vec2 flank = Normalize({enemyPosition.x - playerPosition.x, enemyPosition.z - playerPosition.z});
+					Vec2 blinkPos = {playerPosition.x - flank.x * 3.2f, playerPosition.z - flank.z * 3.2f};
+					if (IsGroundPositionWalkable(blinkPos) && !IsInsideProtectedArea(blinkPos))
+					{
+						SpawnBurst(enemyPosition, 20.f, 12, 5.f, 4.5f, 0.30f, 0.62f, 0.32f, 1.f, true);
+						SetActorPosition(g_EnemyActors[enemyIndex], blinkPos);
+						enemyPosition = blinkPos;
+					}
+					Vec2 aim = Normalize({playerPosition.x - enemyPosition.x, playerPosition.z - enemyPosition.z});
+					for (int b = -2; b <= 2; ++b)
+					{
+						float a = static_cast<float>(b) * 0.22f;
+						Vec2 d = {aim.x * cosf(a) - aim.z * sinf(a), aim.x * sinf(a) + aim.z * cosf(a)};
+						SpawnEnemyProjectile(
+						    enemyPosition, d, 12.f, 13.f, 1.4f, false, enemyIndex, 0.72f, 0.36f, 1.f);
+					}
+					CombatSound(L"Assets/Audio/skill.wav");
+				}
+				else
+				{
+					// Leap / Vanguard Charge slam shockwave
+					float slamRadius = enemy->bossVariant == 2 ? 3.2f : 2.5f;
+					SpawnBurst(enemyPosition, 18.f, 24, 8.2f, 7.0f, 0.48f, 1.f, 0.28f, 0.16f, true);
+					AddCameraShake(0.32f, 0.24f);
+					CombatSound(L"Assets/Audio/breach.wav");
+					if (Distance(enemyPosition, playerPosition) <= slamRadius)
+					{
+						std::wstring msg = std::wstring(bossName) + L"의 충격파에 맞았습니다.";
+						DamagePlayer(enemy->finalBoss ? 26.f : 22.f, msg.c_str());
+					}
+					if (enemy->bossVariant == 2)
+					{
+						// Siege Artillery B-07 leaves a burning hazard field on impact
+						enemy->fieldCenter = enemyPosition;
+						enemy->fieldTime = 2.6f;
+					}
 				}
 			}
 			else if (enemy->bossPattern == 1)
 			{
-				// Radial plasma barrage (3 bolts in phase 1, 5 bolts in phase 2)
+				// Radial plasma barrage (scales by variant, phaseTwo, and Omega escalation)
 				Vec2 baseDir = Normalize({playerPosition.x - enemyPosition.x, playerPosition.z - enemyPosition.z});
-				int count = enemy->phaseTwo ? 5 : 3;
-				float step = enemy->phaseTwo ? 0.24f : 0.30f;
+				int count = enemy->bossVariant == 2 ? (enemy->phaseTwo ? 7 : 5) : (enemy->phaseTwo ? 5 : 3);
+				if (escalatedOmega)
+				{
+					count += 2;
+				}
+				float step = enemy->bossVariant == 2 ? 0.20f : (enemy->phaseTwo ? 0.24f : 0.30f);
 				float startAngle = -step * static_cast<float>(count - 1) * 0.5f;
 				for (int b = 0; b < count; ++b)
 				{
@@ -6633,25 +6799,40 @@ namespace
 					float c = cosf(a);
 					float s = sinf(a);
 					Vec2 d = {baseDir.x * c - baseDir.z * s, baseDir.x * s + baseDir.z * c};
-					SpawnEnemyProjectile(
-					    enemyPosition, d, enemy->phaseTwo ? 11.5f : 9.5f, 15.f, 1.8f, false, enemyIndex, 1.f, 0.36f, 0.18f);
+					SpawnEnemyProjectile(enemyPosition,
+					                     d,
+					                     enemy->phaseTwo ? 11.8f : 9.6f,
+					                     enemy->finalBoss ? 17.f : 15.f,
+					                     1.8f,
+					                     enemy->bossVariant == 2 && (b == count / 2),
+					                     enemyIndex,
+					                     1.f,
+					                     0.36f,
+					                     0.18f);
 				}
 				SpawnBurst(enemyPosition, 28.f, 12, 5.f, 4.5f, 0.28f, 1.f, 0.42f, 0.18f, false);
 				CombatSound(L"Assets/Audio/shot.wav");
 			}
 			else
 			{
-				// High-speed sniper rail shot
+				// High-speed sniper rail shot (triple fan beam for escalated Omega-00)
 				Vec2 aimDir = Normalize({enemy->attackTarget.x - enemyPosition.x, enemy->attackTarget.z - enemyPosition.z});
-				SpawnEnemyProjectile(
-				    enemyPosition, aimDir, 17.5f, 20.f, 1.2f, true, enemyIndex, 1.f, 0.18f, 0.22f);
-				Vec2 beamEnd = {enemyPosition.x + aimDir.x * 11.f, enemyPosition.z + aimDir.z * 11.f};
-				SpawnBeam(enemyPosition, beamEnd, 0.22f, 7.f, 1.f, 0.22f, 0.18f);
-				AddCameraShake(0.22f, 0.18f);
+				int beams = escalatedOmega ? 3 : 1;
+				for (int r = 0; r < beams; ++r)
+				{
+					float a = beams == 3 ? (static_cast<float>(r - 1) * 0.18f) : 0.f;
+					Vec2 d = {aimDir.x * cosf(a) - aimDir.z * sinf(a), aimDir.x * sinf(a) + aimDir.z * cosf(a)};
+					SpawnEnemyProjectile(
+					    enemyPosition, d, 17.5f, enemy->finalBoss ? 22.f : 19.f, 1.2f, true, enemyIndex, 1.f, 0.18f, 0.22f);
+					Vec2 beamEnd = {enemyPosition.x + d.x * 11.f, enemyPosition.z + d.z * 11.f};
+					SpawnBeam(enemyPosition, beamEnd, 0.22f, 7.f, 1.f, 0.22f, 0.18f);
+				}
+				AddCameraShake(0.24f, 0.18f);
 				CombatSound(L"Assets/Audio/breach.wav");
 			}
 			enemy->bossPattern = (enemy->bossPattern + 1) % 3;
 			break;
+		}
 		}
 
 		enemy->attackState = ENEMY_ATTACK_RECOVERY;
