@@ -313,6 +313,10 @@ namespace
 	bool g_SmallSmokeTest = false;
 	bool g_MapSmokeTest = false;
 	bool g_InventorySmokeTest = false;
+	bool g_ModulesSmokeTest = false;
+	bool g_PauseSmokeTest = false;
+	bool g_JournalSmokeTest = false;
+	bool g_EndingSmokeTest = false;
 	int g_ResourceSmokeFrames = 0;
 	Actor* g_WildernessRoot = NULL;
 	Actor* g_ProjectileRoot = NULL;
@@ -765,6 +769,10 @@ namespace
 	UiRect g_ItemRowRects[ITEM_COUNT]{};
 	UiRect g_RecipeRowRects[6]{};
 	UiRect g_UseItemBtnRect{};
+	UiRect g_TitleContinueRect{};
+	UiRect g_TitleNewRect{};
+	UiRect g_TalkChoiceRects[2]{};
+	UiRect g_TalkCloseRect{};
 
 	void PushLootToast(const std::wstring& title,
 	                   const std::wstring& usage,
@@ -1788,6 +1796,8 @@ namespace
 		enemy->displayHealth = enemy->maxHealth;
 	}
 
+	void InitExplorationObjects();
+
 	void GenerateFirstLevel(unsigned int seed = static_cast<unsigned int>(time(nullptr)))
 	{
 		g_WorldSeed = seed;
@@ -1938,6 +1948,7 @@ namespace
 			Vec2 mid = {(a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f};
 			g_FieldBeacons.push_back({mid, beaconNames[i], 3, 0, false});
 		}
+		InitExplorationObjects();
 	}
 
 	float TileNoise(int x, int z)
@@ -4392,8 +4403,12 @@ namespace
 
 	bool IsGroundPositionWalkable(Vec2 position);
 	void SaveJourney();
+	void GainExperience(int amount);
+	void DamageEnemy(size_t enemyIndex, float damage, CoreAbility coreAbility);
+	void Transmission(const std::wstring& speaker, const std::wstring& line);
 
 #include "PauseAndEndingUi.inl"
+#include "FrontierFeatures.inl"
 #include "InventoryUi.inl"
 
 	void DrawConversation()
@@ -4422,12 +4437,16 @@ namespace
 		UiText(
 		    left + inset, top + 16.f, g_Talk.speaker + L"  ·  " + g_Talk.role, 0.38f, 0.88f, 0.92f, 20, true);
 		UiWrappedText(left + inset, top + 52.f, width - inset - 20.f, g_Talk.line, 0.90f, 0.94f, 0.96f, 17);
+		g_TalkChoiceRects[0] = {};
+		g_TalkChoiceRects[1] = {};
 		if (!g_Talk.question.empty())
 		{
+			g_TalkChoiceRects[0] = {left + inset - 6.f, top + 120.f, width - inset - 16.f, 24.f};
 			UiText(left + inset, top + 124.f, L"[1] " + g_Talk.question, 0.98f, 0.78f, 0.36f, 16, true);
 		}
 		if (g_Talk.routing || g_Choice == 1 || g_Choice == 2)
 		{
+			g_TalkChoiceRects[1] = {left + inset - 6.f, top + 144.f, width - inset - 16.f, 24.f};
 			UiText(left + inset,
 			       top + 148.f,
 			       g_Choice == 1   ? L"[2] 객실 녹음 복구"
@@ -4439,7 +4458,8 @@ namespace
 			       16,
 			       true);
 		}
-		UiText(left + inset, top + 173.f, L"E / Esc  대화 마치기", 0.56f, 0.68f, 0.73f, 14);
+		g_TalkCloseRect = {left + inset - 6.f, top + 169.f, 220.f, 24.f};
+		UiText(left + inset, top + 173.f, L"E / Esc / 클릭  대화 마치기", 0.56f, 0.68f, 0.73f, 14);
 	}
 
 	bool GetTrackedObjective(Vec2& target, std::wstring& label)
@@ -4556,79 +4576,61 @@ namespace
 		glDisable(GL_DEPTH_TEST);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		if (g_Title || g_Journal)
+		if (g_Title)
 		{
 			g_Renderer->DrawSolidRect(0.f,
 			                          0.f,
 			                          static_cast<float>(g_WindowWidth),
 			                          static_cast<float>(g_WindowHeight),
-			                          0.012f,
-			                          0.022f,
-			                          0.036f,
-			                          0.74f);
-			float w = std::min(660.f, g_WindowWidth - 28.f);
+			                          0.010f,
+			                          0.018f,
+			                          0.032f,
+			                          0.78f);
+			float w = std::min(620.f, g_WindowWidth - 28.f);
 			float x = (g_WindowWidth - w) * 0.5f;
-			float y = g_WindowHeight * 0.24f;
-			UiPanel(x, y, w, 286.f, 0.28f, 0.85f, 0.89f);
-			UiText(x + 24.f,
-			       y + 18.f,
-			       g_Title ? L"잔광의 항로  //  AFTERLIGHT" : L"항해 수첩  ·  열일곱 호",
-			       0.38f,
-			       0.89f,
-			       0.93f,
-			       24,
-			       true);
-			if (g_Title)
-			{
-				UiText(x + 24.f,
-				       y + 52.f,
-				       L"전쟁 이후의 행성 · 2.5D 오픈월드 액션 RPG",
-				       0.58f,
-				       0.72f,
-				       0.78f,
-				       15);
-				UiText(x + 24.f,
-				       y + 102.f,
-				       g_HasSave ? L"[1]  이어하기" : L"[1]  기록된 항로가 없습니다",
-				       g_HasSave ? 0.98f : 0.46f,
-				       g_HasSave ? 0.80f : 0.54f,
-				       g_HasSave ? 0.36f : 0.58f,
-				       19,
-				       g_HasSave);
-				UiText(x + 24.f, y + 146.f, L"[2]  새 게임 시작", 0.92f, 0.96f, 0.98f, 19, true);
-				UiWrappedText(x + 24.f, y + 196.f, w - 48.f, g_Message, 0.72f, 0.82f, 0.86f, 15);
-				UiText(x + 24.f, y + 252.f, L"ESC 종료", 0.52f, 0.64f, 0.70f, 14);
-			}
-			else
-			{
-				UiText(x + 24.f,
-				       y + 72.f,
-				       g_Trip.tag ? L"금속 이름표 · 열일곱 호 / 좌석 08" : L"정비로 · 울타리에 매달린 물건",
-				       0.96f,
-				       0.82f,
-				       0.46f,
-				       17,
-				       true);
-				UiWrappedText(x + 24.f,
-				              y + 112.f,
-				              w - 48.f,
-				              g_Trip.decoded ? L"녹음 · 돌아오지 말라는 명령을 어겨 줘서 고마워요, 지휘관."
-				                             : L"회전 안테나 · 전파가 잠깐씩 끊긴다. 정지장을 겹쳐 보자.",
-				              0.86f,
-				              0.92f,
-				              0.95f,
-				              16);
-				UiText(x + 24.f,
-				       y + 178.f,
-				       g_Trip.manifest && g_Trip.tag ? L"명부 대조 · 좌석 08 한이솔"
-				       : g_Trip.gate                 ? L"수송로 정비문 개방 완료"
-				                                     : L"수송로 · 잠긴 정비문",
-				       0.46f,
-				       0.88f,
-				       0.90f,
-				       17);
-				UiText(x + 24.f, y + 242.f, L"N / Esc  수첩 닫기", 0.56f, 0.68f, 0.73f, 15);
-			}
+			float y = g_WindowHeight * 0.22f;
+			UiPanel(x, y, w, 336.f, 0.28f, 0.88f, 0.94f);
+			UiText(x + 26.f, y + 20.f, L"잔광의 항로  //  AFTERLIGHT", 0.40f, 0.92f, 0.96f, 26, true);
+			UiText(x + 26.f,
+			       y + 56.f,
+			       L"우주 전쟁 이후의 개척형 2.5D 오픈월드 액션 RPG",
+			       0.66f,
+			       0.80f,
+			       0.86f,
+			       15);
+			g_TitleContinueRect = {x + 24.f, y + 102.f, w - 48.f, 46.f};
+			UiPanel(x + 24.f,
+			        y + 102.f,
+			        w - 48.f,
+			        46.f,
+			        g_HasSave ? 0.98f : 0.34f,
+			        g_HasSave ? 0.78f : 0.40f,
+			        g_HasSave ? 0.32f : 0.46f);
+			UiText(x + 42.f,
+			       y + 114.f,
+			       g_HasSave ? L"[1 / 클릭]  저장된 항로 이어하기" : L"[1]  기록된 항로가 없습니다",
+			       g_HasSave ? 1.f : 0.50f,
+			       g_HasSave ? 0.86f : 0.56f,
+			       g_HasSave ? 0.40f : 0.62f,
+			       18,
+			       g_HasSave);
+			g_TitleNewRect = {x + 24.f, y + 160.f, w - 48.f, 46.f};
+			UiPanel(x + 24.f, y + 160.f, w - 48.f, 46.f, 0.34f, 0.90f, 0.96f);
+			UiText(x + 42.f, y + 172.f, L"[2 / 클릭]  새 개척 여정 시작", 0.94f, 0.97f, 0.99f, 18, true);
+			UiWrappedText(x + 26.f,
+			              y + 224.f,
+			              w - 52.f,
+			              L"WASD 이동 · LMB 사격 · RMB 패링 베기 · Shift 대시 · F 코어 기술 · I 제작/모듈 · M 실시간 지도",
+			              0.68f,
+			              0.82f,
+			              0.88f,
+			              13);
+			UiText(x + 26.f, y + 296.f, L"ESC 종료   ·   [B] 배경음 전환", 0.52f, 0.66f, 0.72f, 14);
+			return;
+		}
+		if (g_Journal)
+		{
+			DrawCodexJournal();
 			return;
 		}
 		if (g_InventoryOpen)
@@ -4993,6 +4995,7 @@ namespace
 			UiText(keyX + 12.f, bottom + 58.f, L"[LMB] 사격  [RMB] 베기  [Shift] 대시", 0.64f, 0.78f, 0.84f, 12);
 		}
 		DrawLootToasts();
+		DrawAmbientMotesAndBanners(player);
 
 		// Slim transient toast notification (only when message is active)
 		if (g_MessageTimer > 0.f && !g_Message.empty())
@@ -5093,6 +5096,10 @@ namespace
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 			DrawWorldActors();
+			if (g_PlayerActor != NULL)
+			{
+				DrawExplorationWorldObjects(GetActorPosition(g_PlayerActor));
+			}
 
 			{
 				ScopedPerformanceStage postProcessStage(g_PerformanceProfiler,
@@ -5113,8 +5120,12 @@ namespace
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
 				glReadPixels(0, 0, g_WindowWidth, g_WindowHeight, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
 				const char* snapshot =
-				    g_InventorySmokeTest ? "../output/integration/inventory.ppm"
-				    : g_MapSmokeTest     ? "../output/integration/map.ppm"
+				    g_ModulesSmokeTest     ? "../output/integration/modules.ppm"
+				    : g_PauseSmokeTest     ? "../output/integration/pause.ppm"
+				    : g_JournalSmokeTest   ? "../output/integration/journal.ppm"
+				    : g_EndingSmokeTest    ? "../output/integration/ending.ppm"
+				    : g_InventorySmokeTest ? "../output/integration/inventory.ppm"
+				    : g_MapSmokeTest       ? "../output/integration/map.ppm"
 				    : g_LakeSmokeTest
 				        ? "../output/integration/lake.ppm"
 				        : (g_SmallSmokeTest ? "../output/integration/small.ppm"
@@ -5203,7 +5214,12 @@ namespace
 		g_DashEmpowerTimer = 0.95f;
 		g_PlayerInvulnerabilityTimer = DODGE_INVULNERABILITY;
 		g_DashGhostTimer = 0.f;
-		SpawnBurst(GetActorPosition(g_PlayerActor), 10.f, 10, 4.8f, 4.2f, 0.30f, 0.34f, 0.90f, 0.96f, true);
+		Vec2 dashOrigin = GetActorPosition(g_PlayerActor);
+		if (IsModuleEquipped(MOD_AFTERIMAGE_MINE))
+		{
+			g_AfterimageMines.push_back({dashOrigin, 0.45f, 0.45f});
+		}
+		SpawnBurst(dashOrigin, 10.f, 10, 4.8f, 4.2f, 0.30f, 0.34f, 0.90f, 0.96f, true);
 		CombatSound(L"Assets/Audio/skill.wav");
 	}
 
@@ -5214,6 +5230,7 @@ namespace
 		{
 			if (g_DodgeTimer > 0.f)
 			{
+				++g_TotalJustDodges;
 				g_AttackCooldown = 0.f;
 				SpawnFloatingText(playerPos, 96.f, L"회피 반격!", FCT_STATUS);
 				SpawnBurst(playerPos, 20.f, 10, 4.8f, 4.2f, 0.30f, 0.32f, 0.92f, 0.98f, true);
@@ -5247,9 +5264,11 @@ namespace
 			g_PlayerStats.experienceToNextLevel += 40;
 			g_PlayerStats.maxHealth += 20.f;
 			g_PlayerStats.health = g_PlayerStats.maxHealth;
+			g_PlayerDisplayHealth = g_PlayerStats.maxHealth;
 			g_PlayerStats.attackPower += 5.f;
 			g_PlayerStats.defense += 1.f;
 			g_PlayerStats.moveSpeed += 0.15f;
+			TriggerLevelUpBanner(g_PlayerStats.level);
 
 			std::wostringstream message;
 			message << L"레벨 " << g_PlayerStats.level
@@ -5387,6 +5406,14 @@ namespace
 			critical = true;
 		}
 
+		if (IsModuleEquipped(MOD_EXECUTIONER_OPTICS) && !resisted &&
+		    (enemy.health <= enemy.maxHealth * 0.40f || enemy.stunTimer > 0.f || shieldBroken))
+		{
+			damage *= 1.6f;
+			critical = true;
+			SpawnFloatingText(enemyPosForFx, 114.f, L"처형 치명!", FCT_CRIT);
+		}
+
 		CombatSound(critical || shieldBroken ? L"Assets/Audio/breach.wav" : L"Assets/Audio/impact.wav");
 		if (coreAbility == CORE_ABILITY_STASIS)
 		{
@@ -5461,7 +5488,7 @@ namespace
 			SpawnFloatingText(enemyPosForFx, 138.f, L"2페이즈 과부하!", FCT_STATUS);
 			SpawnBurst(enemyPosForFx, 28.f, 22, 8.f, 6.5f, 0.52f, 1.f, 0.24f, 0.16f, true);
 			AddCameraShake(0.32f, 0.26f);
-			SetMessage(L"봉인 수호기 A-03 출력 상승! 탄막과 저격에 주의하세요.", 4.f);
+			SetMessage(std::wstring(GetEnemyLabel(enemy)) + L" 출력 상승! 강화된 패턴에 주의하세요.", 4.f);
 		}
 
 		if (enemy.health > 0.f)
@@ -5475,6 +5502,19 @@ namespace
 
 		Vec2 enemyPosition = GetActorPosition(g_EnemyActors[enemyIndex]);
 		bool isBoss = enemy.archetype == ENEMY_ALPHA;
+		if (!enemy.peaceful)
+		{
+			++g_TotalKills;
+			if (IsModuleEquipped(MOD_VAMPIRIC_MATRIX) && g_PlayerActor != NULL)
+			{
+				float vampHeal = std::max(6.f, g_PlayerStats.maxHealth * 0.08f);
+				g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + vampHeal);
+				g_HealFlashTimer = 0.25f;
+				Vec2 pPos = GetActorPosition(g_PlayerActor);
+				SpawnBurst(pPos, 20.f, 8, 4.5f, 3.8f, 0.28f, 0.36f, 0.96f, 0.56f, true);
+				SpawnFloatingText(pPos, 92.f, L"흡혈 +" + std::to_wstring(static_cast<int>(vampHeal)), FCT_HEAL);
+			}
+		}
 		SpawnBurst(enemyPosition,
 		           24.f,
 		           isBoss ? 28 : 16,
@@ -5798,6 +5838,10 @@ namespace
 			{
 				cooldown *= 0.84f;
 			}
+			if (IsModuleEquipped(MOD_OVERDRIVE_CAPACITOR) && g_Overcharge >= 75.f)
+			{
+				cooldown *= 0.78f;
+			}
 			g_AttackCooldown = cooldown;
 			g_AttackEffectTimer = 0.12f;
 			g_PlayerAttackStart = g_WorldTime;
@@ -5887,8 +5931,17 @@ namespace
 		g_MeleeCooldown = parriedCount > 0 ? 0.24f : 0.46f;
 		if (parriedCount > 0)
 		{
+			g_TotalParries += parriedCount;
 			RegisterComboHit(24.f);
 			SpawnFloatingText(origin, 102.f, L"패링 반사!", FCT_STATUS);
+			if (IsModuleEquipped(MOD_PARRY_OVERCLOCK))
+			{
+				g_DodgeCooldown = 0.f;
+				g_PlayerStats.health = std::min(g_PlayerStats.maxHealth, g_PlayerStats.health + 15.f);
+				g_Overcharge = std::min(100.f, g_Overcharge + 35.f);
+				g_HealFlashTimer = 0.36f;
+				SpawnFloatingText(origin, 122.f, L"반사 증폭! +15 HP", FCT_HEAL);
+			}
 			AddCameraShake(0.24f, 0.18f);
 			TriggerHitStop(0.045f);
 			CombatSound(L"Assets/Audio/breach.wav");
@@ -5974,6 +6027,30 @@ namespace
 					GetAbilityColor(projectile.coreAbility, er, eg, eb);
 					SpawnBurst(hitPosition, 20.f, 12, 6.2f, 5.f, 0.36f, er, eg, eb, true);
 					SpawnScorch(hitPosition, 0.85f, 3.2f, er, eg, eb, false);
+				}
+
+				if (projectile.empowered && IsModuleEquipped(MOD_CHAIN_ARC))
+				{
+					int arcs = 0;
+					for (size_t e = 0; e < g_Enemies.size() && e < g_EnemyActors.size() && arcs < 2; ++e)
+					{
+						if (e == hitEnemyIndex || !g_Enemies[e].alive || g_Enemies[e].peaceful)
+						{
+							continue;
+						}
+						Vec2 otherPos = GetActorPosition(g_EnemyActors[e]);
+						if (Distance(hitPosition, otherPos) <= 6.5f)
+						{
+							SpawnBeam(hitPosition, otherPos, 0.22f, 5.5f, 0.42f, 0.92f, 1.f);
+							SpawnBurst(otherPos, 24.f, 8, 5.f, 4.2f, 0.26f, 0.44f, 0.94f, 1.f, true);
+							DamageEnemy(e, projectile.damage * 0.65f, projectile.coreAbility);
+							++arcs;
+						}
+					}
+					if (arcs > 0)
+					{
+						SpawnFloatingText(hitPosition, 112.f, L"연쇄 아크!", FCT_STATUS);
+					}
 				}
 
 				if (projectile.coreAbility == CORE_ABILITY_OVERLOAD)
@@ -6316,6 +6393,10 @@ namespace
 			return;
 		}
 
+		if (TryInteractExplorationObjects(playerPosition))
+		{
+			return;
+		}
 		if (g_Signal == Signal::Heard &&
 		    Distance(playerPosition, GetActorPosition(g_PurifierActor)) <= INTERACTION_DISTANCE)
 		{
@@ -8156,6 +8237,7 @@ namespace
 			}
 		}
 		g_AudioEngine.UpdateBgm(desiredBgm, realDelta);
+		UpdateExplorationAndModules(realDelta, playerPosition);
 		if (g_ShowWorldMap)
 		{
 			if (inputLength > 0.f && !g_MapDragging)
@@ -8314,9 +8396,14 @@ namespace
 						SaveJourney();
 					}
 				}
+				else if (key == 'q')
+				{
+					g_InventoryTab = 1 - g_InventoryTab;
+				}
 				else if (key >= '1' && key <= '6')
 				{
-					if (TryCraftRecipe(key - '1'))
+					bool ok = (g_InventoryTab == 0) ? TryCraftRecipe(key - '1') : TryCraftOrToggleModule(key - '1');
+					if (ok)
 					{
 						SaveJourney();
 					}
@@ -8325,7 +8412,8 @@ namespace
 			g_KeyDown[key] = true;
 			return;
 		}
-		if (!g_Talk.open && !g_ShowWorldMap && ((key == 'n' && !g_KeyDown[key]) || (g_Journal && key == 27)))
+		if (!g_Talk.open && !g_ShowWorldMap && !g_PauseMenuOpen && !g_EndingChoiceOpen && !g_EndingReportOpen &&
+		    ((key == 'n' && !g_KeyDown[key]) || (g_Journal && key == 27)))
 		{
 			g_Journal = !g_Journal;
 			g_KeyDown[key] = true;
@@ -8333,6 +8421,11 @@ namespace
 		}
 		if (g_Journal)
 		{
+			if (!g_KeyDown[key] && key >= '1' && key <= '3')
+			{
+				g_JournalTab = key - '1';
+			}
+			g_KeyDown[key] = true;
 			return;
 		}
 		if (g_Talk.open)
@@ -8629,6 +8722,73 @@ namespace
 			}
 			return;
 		}
+		if (g_Title)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				if (PointInRect(fx, fy, g_TitleContinueRect) && g_HasSave && LoadJourney())
+				{
+					g_Title = false;
+					SaveJourney();
+				}
+				else if (PointInRect(fx, fy, g_TitleNewRect))
+				{
+					g_Title = false;
+					SaveJourney();
+				}
+			}
+			return;
+		}
+		if (g_Journal)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				for (int t = 0; t < 3; ++t)
+				{
+					if (PointInRect(fx, fy, g_JournalTabRects[t]))
+					{
+						g_JournalTab = t;
+						return;
+					}
+				}
+			}
+			return;
+		}
+		if (g_Talk.open)
+		{
+			g_LeftMouseDown = false;
+			if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
+			{
+				float fx = static_cast<float>(x);
+				float fy = static_cast<float>(y);
+				if (PointInRect(fx, fy, g_TalkChoiceRects[0]))
+				{
+					KeyDown('1', x, y);
+					KeyUp('1', x, y);
+					return;
+				}
+				if (PointInRect(fx, fy, g_TalkChoiceRects[1]))
+				{
+					unsigned char k = (g_Choice == 2) ? 'e' : '2';
+					KeyDown(k, x, y);
+					KeyUp(k, x, y);
+					return;
+				}
+				if (PointInRect(fx, fy, g_TalkCloseRect))
+				{
+					KeyDown('e', x, y);
+					KeyUp('e', x, y);
+					return;
+				}
+			}
+			return;
+		}
 		if (g_InventoryOpen)
 		{
 			g_LeftMouseDown = false;
@@ -8636,6 +8796,14 @@ namespace
 			{
 				float fx = static_cast<float>(x);
 				float fy = static_cast<float>(y);
+				for (int t = 0; t < 2; ++t)
+				{
+					if (PointInRect(fx, fy, g_InvTabRects[t]))
+					{
+						g_InventoryTab = t;
+						return;
+					}
+				}
 				for (int i = 0; i < ITEM_COUNT; ++i)
 				{
 					if (PointInRect(fx, fy, g_ItemRowRects[i]))
@@ -8652,15 +8820,32 @@ namespace
 					}
 					return;
 				}
-				for (int r = 0; r < 6; ++r)
+				if (g_InventoryTab == 0)
 				{
-					if (PointInRect(fx, fy, g_RecipeRowRects[r]))
+					for (int r = 0; r < 6; ++r)
 					{
-						if (TryCraftRecipe(r))
+						if (PointInRect(fx, fy, g_RecipeRowRects[r]))
 						{
-							SaveJourney();
+							if (TryCraftRecipe(r))
+							{
+								SaveJourney();
+							}
+							return;
 						}
-						return;
+					}
+				}
+				else
+				{
+					for (int m = 0; m < TACTICAL_MODULE_COUNT; ++m)
+					{
+						if (PointInRect(fx, fy, g_ModuleRowRects[m]))
+						{
+							if (TryCraftOrToggleModule(m))
+							{
+								SaveJourney();
+							}
+							return;
+						}
 					}
 				}
 			}
@@ -9065,13 +9250,26 @@ namespace
 		g_Overcharge = 0.f;
 		g_OverdriveTimer = 0.f;
 		g_CombatFaceTimer = 0.f;
+		g_ZoneBannerTimer = 0.f;
+		g_LevelUpBannerTimer = 0.f;
+		g_HealFlashTimer = 0.f;
+		g_TotalKills = 0;
+		g_TotalParries = 0;
+		g_TotalJustDodges = 0;
+		g_AfterimageMines.clear();
 		g_ShotComboCount = 0;
 		const int defaultInv[ITEM_COUNT] = {3, 1, 0, 0, 2, 1};
+		std::copy_n(defaultInv, ITEM_COUNT, g_Inventory);
+		// Verify Tactical Module craft + equip + unequip cycle cleanly
+		bool moduleTest = TryCraftOrToggleModule(MOD_AFTERIMAGE_MINE) && IsModuleEquipped(MOD_AFTERIMAGE_MINE) &&
+		                  TryCraftOrToggleModule(MOD_AFTERIMAGE_MINE) && !IsModuleEquipped(MOD_AFTERIMAGE_MINE);
+		g_ModuleUnlocked[MOD_AFTERIMAGE_MINE] = false;
+		g_ModuleEquipped[MOD_AFTERIMAGE_MINE] = false;
 		std::copy_n(defaultInv, ITEM_COUNT, g_Inventory);
 		g_Message = L"추락한 수송선의 정착지, 잿빛 나루터. 기록관 한서윤을 만나세요.";
 		g_MessageTimer = 6.f;
 		return died && respawned && projectileHit && quest && navigation && tracking && controls && font &&
-		       skills && inventoryCrafting;
+		       skills && inventoryCrafting && moduleTest;
 	}
 
 	void Reshape(int width, int height)
@@ -9151,6 +9349,26 @@ int main(int argc, char** argv)
 		{
 			g_ResourceSmokeTest = true;
 			g_InventorySmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-modules")
+		{
+			g_ResourceSmokeTest = true;
+			g_ModulesSmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-pause")
+		{
+			g_ResourceSmokeTest = true;
+			g_PauseSmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-journal")
+		{
+			g_ResourceSmokeTest = true;
+			g_JournalSmokeTest = true;
+		}
+		if (std::string(argv[index]) == "--smoke-test-ending")
+		{
+			g_ResourceSmokeTest = true;
+			g_EndingSmokeTest = true;
 		}
 	}
 	glutInit(&argc, argv);
@@ -9257,6 +9475,25 @@ int main(int argc, char** argv)
 	if (g_InventorySmokeTest)
 	{
 		g_InventoryOpen = true;
+		g_InventoryTab = 0;
+	}
+	if (g_ModulesSmokeTest)
+	{
+		g_InventoryOpen = true;
+		g_InventoryTab = 1;
+	}
+	if (g_PauseSmokeTest)
+	{
+		g_PauseMenuOpen = true;
+	}
+	if (g_JournalSmokeTest)
+	{
+		g_Journal = true;
+		g_JournalTab = 0;
+	}
+	if (g_EndingSmokeTest)
+	{
+		g_EndingChoiceOpen = true;
 	}
 	if (g_SmallSmokeTest)
 	{

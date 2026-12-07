@@ -115,58 +115,150 @@ void DrawInventoryPanel()
 		UiText(btnX + 16.f, btnY + 6.f, L"[E / 클릭] 즉시 사용", 0.38f, 0.98f, 0.58f, 13, true);
 	}
 
-	// Right column: 6 Crafting & Upgrade Recipes (clickable or keys 1..6)
-	UiText(rightColX, bodyTop, L"현장 제작 · 장비 강화 (클릭 또는 [1~6] 키)", 0.38f, 0.92f, 0.98f, 15, true);
-	for (int r = 0; r < 6; ++r)
+	// Right column: 2-tab switcher (Craft/Upgrade vs Tactical Modules)
+	float tabW = (rightColW - 10.f) * 0.5f;
+	g_InvTabRects[0] = {rightColX, bodyTop - 4.f, tabW, 28.f};
+	g_InvTabRects[1] = {rightColX + tabW + 10.f, bodyTop - 4.f, tabW, 28.f};
+	UiPanel(rightColX,
+	        bodyTop - 4.f,
+	        tabW,
+	        28.f,
+	        g_InventoryTab == 0 ? 0.36f : 0.32f,
+	        g_InventoryTab == 0 ? 0.94f : 0.50f,
+	        g_InventoryTab == 0 ? 0.98f : 0.58f);
+	UiText(rightColX + 12.f,
+	       bodyTop + 2.f,
+	       L"제작 · 장비 강화 [1~6]",
+	       g_InventoryTab == 0 ? 0.42f : 0.68f,
+	       g_InventoryTab == 0 ? 0.96f : 0.78f,
+	       0.98f,
+	       13,
+	       g_InventoryTab == 0);
+	std::wstring modTabLabel = L"전술 모듈 (장착 " + std::to_wstring(CountEquippedModules()) + L"/2) [Q]";
+	UiPanel(rightColX + tabW + 10.f,
+	        bodyTop - 4.f,
+	        tabW,
+	        28.f,
+	        g_InventoryTab == 1 ? 0.98f : 0.32f,
+	        g_InventoryTab == 1 ? 0.78f : 0.50f,
+	        g_InventoryTab == 1 ? 0.30f : 0.58f);
+	UiText(rightColX + tabW + 22.f,
+	       bodyTop + 2.f,
+	       modTabLabel,
+	       g_InventoryTab == 1 ? 1.f : 0.68f,
+	       g_InventoryTab == 1 ? 0.88f : 0.78f,
+	       g_InventoryTab == 1 ? 0.40f : 0.86f,
+	       13,
+	       g_InventoryTab == 1);
+
+	if (g_InventoryTab == 0)
 	{
-		RecipeSpec spec = GetRecipeSpec(r);
-		float rowY = bodyTop + 26.f + static_cast<float>(r) * 78.f;
-		g_RecipeRowRects[r] = {rightColX, rowY, rightColW, 70.f};
-		bool maxed = (r >= 2 && spec.currentLevel >= spec.maxLevel);
-		bool canAfford =
-		    !maxed && g_Inventory[spec.matA] >= spec.countA && g_Inventory[spec.matB] >= spec.countB;
-		UiPanel(rightColX,
-		        rowY,
-		        rightColW,
-		        70.f,
-		        canAfford ? 0.36f : 0.42f,
-		        canAfford ? 0.94f : 0.48f,
-		        canAfford ? 0.62f : 0.54f);
-		std::wstring head = L"[" + std::to_wstring(r + 1) + L"] " + spec.title +
-		                    (r >= 2 ? (L"  (LV." + std::to_wstring(spec.currentLevel) + L"/" +
-		                               std::to_wstring(spec.maxLevel) + L")")
-		                            : (L"  (보유 " + std::to_wstring(spec.currentLevel) + L")"));
-		UiText(rightColX + 14.f,
-		       rowY + 8.f,
-		       head,
-		       canAfford ? 0.95f : 0.74f,
-		       canAfford ? 0.98f : 0.80f,
-		       0.99f,
-		       15,
-		       true);
-		UiText(rightColX + 14.f, rowY + 28.f, spec.effect, 0.68f, 0.86f, 0.92f, 13);
-		std::wstring cost = std::wstring(ITEM_CATALOG[spec.matA].name) + L" " +
-		                    std::to_wstring(g_Inventory[spec.matA]) + L"/" + std::to_wstring(spec.countA) +
-		                    L"   ·   " + ITEM_CATALOG[spec.matB].name + L" " +
-		                    std::to_wstring(g_Inventory[spec.matB]) + L"/" + std::to_wstring(spec.countB);
-		UiText(rightColX + 14.f,
-		       rowY + 47.f,
-		       maxed ? L"최대 강화 완료" : cost,
-		       maxed ? 0.98f : (canAfford ? 0.42f : 0.96f),
-		       maxed ? 0.82f : (canAfford ? 0.96f : 0.44f),
-		       maxed ? 0.36f : (canAfford ? 0.62f : 0.38f),
-		       12,
-		       canAfford);
-		if (!maxed)
+		for (int m = 0; m < TACTICAL_MODULE_COUNT; ++m)
 		{
-			std::wstring tag = canAfford ? L"제작 가능" : L"재료 부족";
-			float tw = g_FontRenderer.Measure(tag, 13, true);
-			UiText(rightColX + rightColW - tw - 14.f,
-			       rowY + 25.f,
-			       tag,
-			       canAfford ? 0.38f : 0.62f,
-			       canAfford ? 0.98f : 0.66f,
-			       canAfford ? 0.58f : 0.70f,
+			g_ModuleRowRects[m] = {};
+		}
+		for (int r = 0; r < 6; ++r)
+		{
+			RecipeSpec spec = GetRecipeSpec(r);
+			float rowY = bodyTop + 30.f + static_cast<float>(r) * 76.f;
+			g_RecipeRowRects[r] = {rightColX, rowY, rightColW, 68.f};
+			bool maxed = (r >= 2 && spec.currentLevel >= spec.maxLevel);
+			bool canAfford =
+			    !maxed && g_Inventory[spec.matA] >= spec.countA && g_Inventory[spec.matB] >= spec.countB;
+			UiPanel(rightColX,
+			        rowY,
+			        rightColW,
+			        68.f,
+			        canAfford ? 0.36f : 0.42f,
+			        canAfford ? 0.94f : 0.48f,
+			        canAfford ? 0.62f : 0.54f);
+			std::wstring head = L"[" + std::to_wstring(r + 1) + L"] " + spec.title +
+			                    (r >= 2 ? (L"  (LV." + std::to_wstring(spec.currentLevel) + L"/" +
+			                               std::to_wstring(spec.maxLevel) + L")")
+			                            : (L"  (보유 " + std::to_wstring(spec.currentLevel) + L")"));
+			UiText(rightColX + 14.f,
+			       rowY + 8.f,
+			       head,
+			       canAfford ? 0.95f : 0.74f,
+			       canAfford ? 0.98f : 0.80f,
+			       0.99f,
+			       15,
+			       true);
+			UiText(rightColX + 14.f, rowY + 28.f, spec.effect, 0.68f, 0.86f, 0.92f, 13);
+			std::wstring cost = std::wstring(ITEM_CATALOG[spec.matA].name) + L" " +
+			                    std::to_wstring(g_Inventory[spec.matA]) + L"/" + std::to_wstring(spec.countA) +
+			                    L"   ·   " + ITEM_CATALOG[spec.matB].name + L" " +
+			                    std::to_wstring(g_Inventory[spec.matB]) + L"/" + std::to_wstring(spec.countB);
+			UiText(rightColX + 14.f,
+			       rowY + 46.f,
+			       maxed ? L"최대 강화 완료" : cost,
+			       maxed ? 0.98f : (canAfford ? 0.42f : 0.96f),
+			       maxed ? 0.82f : (canAfford ? 0.96f : 0.44f),
+			       maxed ? 0.36f : (canAfford ? 0.62f : 0.38f),
+			       12,
+			       canAfford);
+			if (!maxed)
+			{
+				std::wstring tag = canAfford ? L"제작 가능" : L"재료 부족";
+				float tw = g_FontRenderer.Measure(tag, 13, true);
+				UiText(rightColX + rightColW - tw - 14.f,
+				       rowY + 24.f,
+				       tag,
+				       canAfford ? 0.38f : 0.62f,
+				       canAfford ? 0.98f : 0.66f,
+				       canAfford ? 0.58f : 0.70f,
+				       13,
+				       true);
+			}
+		}
+	}
+	else
+	{
+		for (int r = 0; r < 6; ++r)
+		{
+			g_RecipeRowRects[r] = {};
+		}
+		for (int m = 0; m < TACTICAL_MODULE_COUNT; ++m)
+		{
+			const TacticalModuleMeta& mod = MODULE_CATALOG[m];
+			float rowY = bodyTop + 30.f + static_cast<float>(m) * 76.f;
+			g_ModuleRowRects[m] = {rightColX, rowY, rightColW, 68.f};
+			bool unlocked = g_ModuleUnlocked[m];
+			bool equipped = unlocked && g_ModuleEquipped[m];
+			bool canCraft =
+			    !unlocked && g_Inventory[mod.matA] >= mod.countA && g_Inventory[mod.matB] >= mod.countB;
+			UiPanel(rightColX,
+			        rowY,
+			        rightColW,
+			        68.f,
+			        equipped ? 0.98f : (unlocked ? mod.red : (canCraft ? 0.36f : 0.40f)),
+			        equipped ? 0.80f : (unlocked ? mod.green : (canCraft ? 0.92f : 0.44f)),
+			        equipped ? 0.28f : (unlocked ? mod.blue : (canCraft ? 0.62f : 0.50f)));
+			std::wstring head = L"[" + std::to_wstring(m + 1) + L"] " + mod.name + L"  ·  " + mod.tag;
+			UiText(rightColX + 14.f, rowY + 8.f, head, mod.red, mod.green, mod.blue, 15, true);
+			UiText(rightColX + 14.f, rowY + 28.f, mod.effect, 0.84f, 0.92f, 0.96f, 12);
+			std::wstring foot =
+			    unlocked ? (equipped ? L"현재 장착 중 (클릭하여 해제)" : L"보유 중 (클릭하여 즉시 장착)")
+			             : (std::wstring(ITEM_CATALOG[mod.matA].name) + L" " +
+			                std::to_wstring(g_Inventory[mod.matA]) + L"/" + std::to_wstring(mod.countA) +
+			                L"   ·   " + ITEM_CATALOG[mod.matB].name + L" " +
+			                std::to_wstring(g_Inventory[mod.matB]) + L"/" + std::to_wstring(mod.countB));
+			UiText(rightColX + 14.f,
+			       rowY + 46.f,
+			       foot,
+			       equipped ? 1.f : (unlocked ? 0.52f : (canCraft ? 0.42f : 0.94f)),
+			       equipped ? 0.86f : (unlocked ? 0.94f : (canCraft ? 0.96f : 0.44f)),
+			       equipped ? 0.36f : (unlocked ? 0.98f : (canCraft ? 0.62f : 0.38f)),
+			       12,
+			       equipped || canCraft);
+			std::wstring badge = equipped ? L"장착 중" : (unlocked ? L"장착" : (canCraft ? L"제작 가능" : L"잠김"));
+			float bw = g_FontRenderer.Measure(badge, 13, true);
+			UiText(rightColX + rightColW - bw - 14.f,
+			       rowY + 24.f,
+			       badge,
+			       equipped ? 1.f : (unlocked || canCraft ? 0.40f : 0.58f),
+			       equipped ? 0.84f : (unlocked || canCraft ? 0.98f : 0.62f),
+			       equipped ? 0.30f : (unlocked || canCraft ? 0.64f : 0.66f),
 			       13,
 			       true);
 		}

@@ -80,12 +80,17 @@ struct JourneySnapshot
 	CoreAbility ability = CORE_ABILITY_NONE;
 	Expedition trip{};
 	int cores = 0, combat = 0, respawnTown = 0, exchangeEscalation = 0, chosenEnding = 0;
+	int totalKills = 0, totalParries = 0, totalJustDodges = 0;
 	bool boss = false, finalBoss = false, sanctumEnding = false, hasPin = false, collected[3]{},
 	     unlocked[CORE_ABILITY_COUNT]{};
 	Vec2 customPin{};
 	bool reclaimed[5]{true, false, false, false, false};
 	int inventory[ITEM_COUNT]{};
 	int upgrades[4]{};
+	bool moduleUnlocked[TACTICAL_MODULE_COUNT]{};
+	bool moduleEquipped[TACTICAL_MODULE_COUNT]{};
+	bool cacheOpened[10]{};
+	bool holoRead[6]{};
 	bool beaconPurified[5]{};
 	int beaconKills[5]{};
 	std::vector<unsigned int> exploredBits;
@@ -144,7 +149,34 @@ struct JourneySnapshot
 		{
 			ar.field(v);
 		}
-		Fields(ar, respawnTown, finalBoss, sanctumEnding, exchangeEscalation, chosenEnding, hasPin, customPin.x, customPin.z);
+		Fields(ar,
+		       respawnTown,
+		       finalBoss,
+		       sanctumEnding,
+		       exchangeEscalation,
+		       chosenEnding,
+		       hasPin,
+		       customPin.x,
+		       customPin.z,
+		       totalKills,
+		       totalParries,
+		       totalJustDodges);
+		for (auto& v : moduleUnlocked)
+		{
+			ar.field(v);
+		}
+		for (auto& v : moduleEquipped)
+		{
+			ar.field(v);
+		}
+		for (auto& v : cacheOpened)
+		{
+			ar.field(v);
+		}
+		for (auto& v : holoRead)
+		{
+			ar.field(v);
+		}
 		for (auto& v : reclaimed)
 		{
 			ar.field(v);
@@ -293,13 +325,26 @@ void SaveJourney()
 		std::ofstream out(g_VerifySave ? "../output/integration/test-journey.tmp" : "Saves/journey.tmp",
 		                  std::ios::binary | std::ios::trunc);
 		out.exceptions(std::ios::failbit | std::ios::badbit);
-		out << "AFTERLIGHT 4 " << std::setprecision(9);
+		out << "AFTERLIGHT 5 " << std::setprecision(9);
 		JourneySnapshot snap;
 		snap.exploredBits = g_TacticalMap.ExportExploredBits();
 		snap.exchangeEscalation = g_ExchangeEscalation;
 		snap.chosenEnding = g_ChosenEnding;
 		snap.hasPin = g_HasCustomPin;
 		snap.customPin = g_CustomPin;
+		snap.totalKills = g_TotalKills;
+		snap.totalParries = g_TotalParries;
+		snap.totalJustDodges = g_TotalJustDodges;
+		std::copy_n(g_ModuleUnlocked, TACTICAL_MODULE_COUNT, snap.moduleUnlocked);
+		std::copy_n(g_ModuleEquipped, TACTICAL_MODULE_COUNT, snap.moduleEquipped);
+		for (size_t c = 0; c < 10 && c < g_SupplyCaches.size(); ++c)
+		{
+			snap.cacheOpened[c] = g_SupplyCaches[c].opened;
+		}
+		for (size_t h = 0; h < 6 && h < g_MemoryHolograms.size(); ++h)
+		{
+			snap.holoRead[h] = g_MemoryHolograms[h].collected;
+		}
 		snap.visited = g_SitesVisited;
 		snap.seed = g_WorldSeed;
 		snap.random = g_RandomState;
@@ -363,7 +408,7 @@ bool LoadJourney()
 		std::string tag;
 		int version = 0;
 		in >> tag >> version;
-		if (tag != "AFTERLIGHT" || version != 4)
+		if (tag != "AFTERLIGHT" || version != 5)
 		{
 			throw std::runtime_error("Unknown save");
 		}
@@ -415,6 +460,19 @@ bool LoadJourney()
 		g_ChosenEnding = std::max(0, std::min(3, snap.chosenEnding));
 		g_HasCustomPin = snap.hasPin;
 		g_CustomPin = snap.customPin;
+		g_TotalKills = std::max(0, snap.totalKills);
+		g_TotalParries = std::max(0, snap.totalParries);
+		g_TotalJustDodges = std::max(0, snap.totalJustDodges);
+		std::copy_n(snap.moduleUnlocked, TACTICAL_MODULE_COUNT, g_ModuleUnlocked);
+		std::copy_n(snap.moduleEquipped, TACTICAL_MODULE_COUNT, g_ModuleEquipped);
+		for (size_t c = 0; c < 10 && c < g_SupplyCaches.size(); ++c)
+		{
+			g_SupplyCaches[c].opened = snap.cacheOpened[c];
+		}
+		for (size_t h = 0; h < 6 && h < g_MemoryHolograms.size(); ++h)
+		{
+			g_MemoryHolograms[h].collected = snap.holoRead[h];
+		}
 		g_ActiveRespawnTown = std::max(0, std::min(4, snap.respawnTown));
 		g_PlayerDisplayHealth = g_PlayerStats.health;
 		std::copy_n(snap.collected, 3, g_CoreCollected);
